@@ -1,7 +1,7 @@
 % =============================================================================
 % MỤC 2 — FUNCTIONAL REQUIREMENTS                   Phụ trách: TV2
 % Task: T08, T09, T17  ·  Hạn: danh sách UC 14/10 (G1), đủ đặc tả 17/10 (G2)
-% Dùng macro \usecase{...} trong config/macros.tex cho mọi đặc tả.
+% Dùng usecasespec trong config/macros.tex; mẫu tại templates/usecase-template.tex.
 % =============================================================================
 \section{Yêu cầu chức năng}
 
@@ -9,15 +9,10 @@
 \placeholderfig{Sơ đồ use case tổng quát}{fig:usecase-overview}
 
 \subsection{Quản lý người dùng và mã QR}
-\todo{UC: quản lý hồ sơ nhân viên, cấp/thu hồi secret QR, hiển thị QR động trên app/web, cấp QR tạm qua email.}
+\todo{UC: quản lý hồ sơ nhân viên, cấp/thu hồi chứng danh QR, hiển thị QR động trên app/web, cấp QR tạm qua email.}
 
-% Ví dụ dùng macro -- sửa hoặc xoá khi viết thật:
-\usecase{UC-01}{Hiển thị mã QR động}{Employee}
-  {Nhân viên đã đăng nhập app/web portal.}
-  {1. Mở màn hình QR. 2. Hệ thống sinh mã từ employeeId, timestamp và HMAC. 3. Mã tự làm mới mỗi 30 giây.}
-  {Mất kết nối: app vẫn sinh mã từ secret đã lưu.}
-  {Mã hợp lệ trong chu kỳ hiện tại.}
-  {Chống dùng lại ảnh chụp màn hình (anti-replay).}
+% Minh họa T03 theo phương án đề xuất, chưa phải đặc tả đã duyệt.
+\input{sections/uc/UC-01}
 
 \subsection{Quản lý trạm cổng}
 \todo{UC: đăng ký kiosk/cổng, gán nhà máy, theo dõi trạng thái, bảo vệ mở cổng thủ công có ghi lý do.}

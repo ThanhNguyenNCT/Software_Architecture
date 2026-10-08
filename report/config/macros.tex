@@ -51,3 +51,36 @@
   \end{tabularx}
   \caption{Đặc tả #1: #2}\label{tab:#1}
   \end{table}}
+
+% --- Đặc tả UC nhiều trang. Giữ nguyên macro \usecase cũ ở trên.
+% Dùng bộ thu body vì xltabular phải nhận đầy đủ các hàng trước khi tính cột X.
+% Mỗi hàng cần ngắn hơn một trang; không bọc môi trường này trong float.
+\NewDocumentEnvironment{usecasespec}{m m +b}{%
+  \subsubsection{#1: #2}\label{uc:#1}
+  \begingroup
+  \small
+  \singlespacing
+  \renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{5pt}
+  \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{1.1cm}|>{\raggedright\arraybackslash}X|}
+    \caption{Đặc tả #1: #2}\label{tab:#1}\\
+    \hline
+    \rowcolor{gray!20}\textbf{Trường} & \textbf{Bước} & \textbf{Nội dung} \\ \hline
+    \endfirsthead
+    \multicolumn{3}{l}{\small\textit{#1: #2 (tiếp)}}\\
+    \hline
+    \rowcolor{gray!20}\textbf{Trường} & \textbf{Bước} & \textbf{Nội dung} \\ \hline
+    \endhead
+    \multicolumn{3}{r}{\small\textit{Còn tiếp ở trang sau}}\\
+    \endfoot
+    \endlastfoot
+    #3
+  \end{xltabular}
+  \endgroup
+}{}
+\newcommand{\ucfield}[2]{%
+  \multicolumn{2}{|>{\raggedright\arraybackslash}p{\dimexpr3.6cm+2\tabcolsep+\arrayrulewidth\relax}|}{\textbf{#1}} & #2 \\ \hline}
+\newcommand{\ucflow}[1]{%
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{#1}} \\* \hline}
+\newcommand{\ucstep}[2]{ & #1 & #2 \\ \hline}
+\newcommand{\ucbranch}[2]{\ucfield{#1}{#2}}
