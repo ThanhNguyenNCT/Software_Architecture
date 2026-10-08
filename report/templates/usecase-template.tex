@@ -1,0 +1,26 @@
+% Chỉ sao chép; KHÔNG input template vào main.tex.
+% Đổi UC-XX, điền đủ trường và xóa placeholder trước khi đưa vào báo cáo.
+% Hướng dẫn: docs/tv2-conventions.md. Một bước/nhánh mỗi hàng.
+\begin{usecasespec}{UC-XX}{Động từ + mục tiêu nghiệp vụ}
+\ucfield{Trạng thái}{Nháp. Người viết: ...; người review: ...; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Kết quả actor muốn đạt: ...}
+\ucfield{Actor chính}{Tên chuẩn và mã ACT: ...}
+\ucfield{Actor phụ}{Tên/mã actor có tương tác; hoặc Không có.}
+\ucfield{Trigger}{Sự kiện khởi đầu: ...}
+\ucfield{Tiền điều kiện}{Trạng thái cần có trước khi bắt đầu: ...}
+\ucfield{Dependencies}{UC hoặc tiền đề liên quan; không mặc định là include/extend: ...}
+\ucflow{Luồng chính}
+\ucstep{1}{Actor yêu cầu ...}
+\ucstep{2}{Hệ thống kiểm tra ...}
+\ucstep{3}{Hệ thống thực hiện và thông báo kết quả ...}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 2}{Điều kiện thay thế: ...; phản hồi: ...; tiếp tục bước 3 hoặc kết thúc: ...}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Điều kiện lỗi: ...; phản hồi: ...; trạng thái dữ liệu giữ lại: ...; kết thúc thất bại.}
+\ucfield{Hậu điều kiện thành công}{Kết quả quan sát được / dữ liệu đã lưu: ...}
+\ucfield{Hậu điều kiện thất bại}{Bảo đảm tối thiểu, dữ liệu và thao tác đã xảy ra không thể hoàn tác: ...}
+\ucfield{FR liên quan}{Mã có thật và nguồn Đề gốc / Nhóm bổ sung; chưa có mã thì ghi rõ: ...}
+\ucfield{Quy tắc liên quan}{Quy tắc nghiệp vụ / quyết định đề xuất và nguồn: ...}
+\ucfield{NFR liên quan}{Mã do TV3 cấp hoặc Chờ TV3 cấp mã; yêu cầu áp dụng: ...}
+\ucfield{Điểm cần review}{ID quyết định/câu hỏi, ảnh hưởng, người phối hợp hoặc Không có: ...}
+\end{usecasespec}

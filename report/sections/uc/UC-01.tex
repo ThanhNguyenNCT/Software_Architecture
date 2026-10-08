@@ -1,0 +1,29 @@
+% UC minh họa mẫu T03, chưa phải đặc tả được nhóm phê duyệt.
+\begin{usecasespec}{UC-01}{Hiển thị mã QR động}
+\ucfield{Trạng thái}{Nháp, minh họa mẫu T03 theo phương án đề xuất ngày 08/10/2026. Người viết: TV2; review: TV5 Lê Đức Tâm. Ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Nhân viên xem mã QR động gắn với nhà máy để trình tại trạm cổng.}
+\ucfield{Actor chính}{Employee (ACT-01) -- Nhân viên.}
+\ucfield{Actor phụ}{Không có actor ngoài tương tác trực tiếp trong UC này.}
+\ucfield{Trigger}{Nhân viên chọn chức năng xem mã QR trên app/web portal.}
+\ucfield{Tiền điều kiện}{Nhân viên có tài khoản và đã đăng nhập. Phiên và quyền hiện tại được kiểm tra lại trong luồng, không mặc định còn hiệu lực.}
+\ucfield{Dependencies}{Chức năng đăng nhập và dữ liệu quyền sử dụng tại nhà máy. Chưa gán ID UC phụ thuộc trong T03; không khẳng định quan hệ include/extend.}
+\ucflow{Luồng chính}
+\ucstep{1}{Nhân viên yêu cầu xem QR cho nhà máy đã chọn.}
+\ucstep{2}{Hệ thống kiểm tra phiên đăng nhập hiện tại.}
+\ucstep{3}{Hệ thống kiểm tra tài khoản còn hoạt động và có quyền sử dụng tại nhà máy đã chọn.}
+\ucstep{4}{Hệ thống yêu cầu cấp mã theo chính sách QR động và kiểm tra khả năng cung cấp mã còn hiệu lực.}
+\ucstep{5}{Hệ thống hiển thị QR, nhà máy áp dụng và thông tin thời hạn/làm mới; nhân viên có thể trình mã tại cổng. Khi màn hình tiếp tục mở sang chu kỳ mới, thực hiện lại từ bước 2 để làm mới mã.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 4}{Mất kết nối trung tâm nhưng dịch vụ tại nhà máy còn truy cập được và dữ liệu quyền còn trong giới hạn cho phép: hệ thống cấp mã theo chính sách offline giới hạn; tiếp tục bước 5.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Phiên đăng nhập hết hạn/không hợp lệ: hệ thống ẩn QR đang hiển thị và yêu cầu đăng nhập lại; kết thúc thất bại. Sau đăng nhập, nhân viên có thể bắt đầu lại bước 1.}
+\ucbranch{E2 tại bước 3}{Tài khoản bị khóa hoặc không có quyền tại nhà máy: hệ thống không cung cấp QR, ẩn mã cũ và thông báo bị từ chối; kết thúc thất bại, không tạo giao dịch chấm công.}
+\ucbranch{E3 tại bước 4}{Không thể cấp mã, dữ liệu quyền quá hạn hoặc không có kết nối tới dịch vụ cấp: hệ thống thông báo chưa thể làm mới. Mã cũ chỉ được giữ tới hạn nếu chưa được biết là bị dùng/thu hồi; hết hạn thì ẩn. Không tự sinh mã trên thiết bị; kết thúc lần cấp thất bại. Khi kết nối phục hồi, thực hiện lại từ bước 2.}
+\ucbranch{E4 tại bước 5}{Màn hình không hiển thị được QR: hệ thống báo lỗi hiển thị, không thông báo đã có mã sử dụng được. Mã có thể đã được cấp nhưng chưa được dùng; không tạo giao dịch chấm công. Kết thúc thất bại; nhân viên có thể thử lại từ bước 1.}
+\ucfield{Hậu điều kiện thành công}{QR và thông tin hiệu lực được hiển thị theo chính sách đề xuất; việc quét sau đó vẫn phải được kiểm tra. Chỉ hiển thị mã không mở cổng và không tạo giao dịch chấm công.}
+\ucfield{Hậu điều kiện thất bại}{Không thông báo cấp/hiển thị thành công khi thao tác thất bại; không mở cổng hoặc tạo giao dịch chấm công. Mã cũ được xử lý theo từng ngoại lệ, không mặc định thu hồi toàn bộ mã chỉ vì lỗi màn hình.}
+\ucfield{FR liên quan}{Nhóm User and QR Code Management trong đề M1, trang 2; điện thoại có thể hiển thị QR trên app/web/email ở trang 1. Chưa cấp mã FR trong T03 (thuộc T08).}
+\ucfield{Quy tắc liên quan}{OQ-01: cấp mã phía hệ thống, chu kỳ làm mới 30 giây; OQ-03: chỉ tiếp tục khi mất WAN trong giới hạn dữ liệu quyền 30 phút. OQ-02 chống dùng lại thuộc UC quét cổng, không được bảo đảm chỉ bằng thao tác hiển thị.}
+\ucfield{NFR liên quan}{Chờ TV3 cấp mã. Áp dụng kiểm soát quyền, audit và bảo vệ dữ liệu cá nhân (đề trang 2). Giới hạn kiosk 2 giây được kiểm tra ở luồng quét cổng, không gán lại cho thời gian nhân viên xem QR.}
+\ucfield{Điểm cần review}{OQ-01/OQ-03 đã có phương án tại \path{docs/t01-decisions.md}, chờ TV3/TV5 review; không còn giả định app giữ secret. TV1 xác nhận quy ước chung; TV3 cấp mã NFR.}
+\end{usecasespec}

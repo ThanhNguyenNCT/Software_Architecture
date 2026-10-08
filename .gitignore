@@ -44,3 +44,13 @@ pnpm-debug.log*
 Thumbs.db
 ~$*
 *.tmp
+
+#Tran Dang Khoa
+implementation-plan-t01-t03.md
+t01-decisions.md
+t01-t03-review.md
+tasks-tran-dang-khoa.md
+TMC M1 – Kế hoạch nhóm.xlsx
+tv2-conventions.md
+
+tmp/
