@@ -1,0 +1,31 @@
+% =============================================================================
+% MỤC 6 — LOGICAL ARCHITECTURE                       Phụ trách: TV5
+% Task: T14, T20–T23  ·  Hạn: 21/10 (G3)
+% Đề yêu cầu trình bày TỪNG BƯỚC cách dựng kiến trúc, không chỉ đưa sơ đồ cuối.
+% =============================================================================
+\section{Kiến trúc logic}
+
+\subsection{Quy trình xây dựng kiến trúc logic}
+\todo{Các bước: xác định component (actor/action hoặc workflow approach), gán yêu cầu cho component, phân tích characteristics, tái cấu trúc component.}
+
+\subsection{Mô hình miền (domain model)}
+\placeholderfig{Mô hình miền}{fig:domain-model}
+
+\subsection{Sơ đồ container}
+\placeholderfig{Sơ đồ container (C4 -- Level 2)}{fig:container}
+
+\subsection{Sơ đồ component}
+\placeholderfig{Sơ đồ component (C4 -- Level 3)}{fig:component}
+
+\subsection{Các luồng xử lý chính}
+\subsubsection{Quét QR và mở cổng}
+\placeholderfig{Sequence: quét QR và mở cổng}{fig:seq-scan}
+\subsubsection{Sinh và kiểm tra QR động}
+\placeholderfig{Sequence: sinh và kiểm tra QR động}{fig:seq-qr}
+\subsubsection{Gửi dữ liệu chấm công cho HR cuối tháng}
+\placeholderfig{Sequence: gửi dữ liệu HR}{fig:seq-hr}
+\subsubsection{Đồng bộ outbox khi có mạng trở lại}
+\placeholderfig{Sequence: đồng bộ outbox}{fig:seq-outbox}
+
+\subsection{Mô hình dữ liệu}
+\placeholderfig{Sơ đồ ERD}{fig:erd}

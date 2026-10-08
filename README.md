@@ -1,0 +1,186 @@
+# TMC QR Attendance & Access Control System
+
+Bài tập lớn môn **Kiến trúc phần mềm** (HK261, 2026–2027) — Trường Đại học Bách Khoa, ĐHQG-HCM.
+
+Thiết kế kiến trúc và hiện thực hệ thống **chấm công và kiểm soát ra vào bằng mã QR** cho Công ty Cổ phần Sản xuất TMC (2 nhà máy: Bình Dương ~800 nhân viên, Long An ~600 nhân viên).
+
+---
+
+## Mục lục
+
+- [Tổng quan](#tổng-quan)
+- [Milestones](#milestones)
+- [Cấu trúc repository](#cấu-trúc-repository)
+- [Nhóm và phân công](#nhóm-và-phân-công)
+- [Build báo cáo](#build-báo-cáo)
+- [Quy trình làm việc với Git](#quy-trình-làm-việc-với-git)
+- [Quy ước viết báo cáo](#quy-ước-viết-báo-cáo)
+- [Mã nguồn (Milestone 2)](#mã-nguồn-milestone-2)
+- [Giả định thiết kế đã chốt](#giả-định-thiết-kế-đã-chốt)
+- [Tài liệu](#tài-liệu)
+
+---
+
+## Tổng quan
+
+Nhân viên dùng điện thoại hiển thị **mã QR động** (đổi mỗi 30 giây). Khi quét tại cổng, kiosk kiểm tra mã, gọi API của hệ thống cổng xoay (turnstile) để mở cổng và ghi lại sự kiện vào/ra thành giao dịch chấm công. Cuối tháng, dữ liệu chấm công được gửi sang hệ thống HR/Payroll trước **12:00 ngày 1**.
+
+| | |
+|---|---|
+| **Actor** | Employee, Production Supervisor, HR Staff, Security Guard, System Administrator, Executive Management |
+| **Hệ thống ngoài** | HR/Payroll System (nhận dữ liệu qua API), Turnstile Control System (API mở/đóng cổng) |
+| **Chức năng chính** | Quản lý người dùng & mã QR · Quản lý trạm cổng · Ghi nhận sự kiện chấm công · Báo cáo & audit · Quản trị hệ thống |
+| **NFR chính** | Kiosk phản hồi ≤ 2 giây (~800 giao dịch / 30 phút / nhà máy lúc đổi ca) · Không mất bản ghi chấm công · RBAC + audit log · Bảo vệ dữ liệu cá nhân |
+| **Ngoài phạm vi** | Quản lý khách (visitor), tính lương |
+
+Đề bài đầy đủ: [`docs/requirements/SA_CC_hk261_Assignment_M1.pdf`](docs/requirements/SA_CC_hk261_Assignment_M1.pdf)
+
+## Milestones
+
+| Milestone | Nội dung | Hạn | Sản phẩm |
+|---|---|---|---|
+| **M1** | Phân tích yêu cầu, thiết kế kiến trúc | **12:00 AM CN 25/10/2026** (nhóm nộp trước 22:00 T7 24/10) | Báo cáo PDF trên LMS — nguồn ở [`report/`](report/) |
+| **M2** | Hoàn thiện thiết kế, hiện thực và kiểm thử | Chưa công bố | Mã nguồn ở [`code/`](code/) + báo cáo cập nhật |
+
+Các mốc nội bộ của M1:
+
+| Mốc | Ngày | Điều kiện đạt |
+|---|---|---|
+| G0 | 09/10 | Đủ tên thành viên, chốt giả định, có mẫu UC & ADR |
+| G1 | 14/10 | Chốt use case, chốt driving characteristics, bản nháp bối cảnh |
+| G2 | 17/10 | Chốt architecture style, đủ đặc tả use case |
+| G3 | 21/10 | Đủ bản nháp mọi mục (logical, physical, ADR, truy vết) |
+| G4 | 23/10 | Review chéo xong, ghép bản cuối |
+| Nộp | 24/10 | Xuất PDF, nộp LMS trước 22:00 |
+
+## Cấu trúc repository
+
+```
+.
+├── README.md
+├── docs/
+│   └── requirements/          # Đề bài các milestone
+├── report/                    # Báo cáo LaTeX
+│   ├── main.tex               # File chính — chỉ \input các section
+│   ├── .latexmkrc             # Cấu hình build (output vào build/)
+│   ├── config/
+│   │   ├── layout.tex         # Header, footer, đánh số mục
+│   │   ├── titlepage.tex      # Trang bìa
+│   │   └── macros.tex         # \todo, \placeholderfig, \diagram, \usecase, môi trường adr
+│   ├── sections/              # Mỗi mục một file, mỗi file một người phụ trách
+│   ├── diagrams/
+│   │   ├── src/               # File nguồn sơ đồ (.drawio, .puml)
+│   │   └── export/            # Ảnh export (.png/.pdf) để \diagram{...}
+│   └── assets/                # Logo, ảnh tĩnh
+└── code/                      # Mã nguồn Milestone 2
+    ├── backend/               # Spring Boot
+    ├── web-portal/            # React — portal nhân viên, HR, quản trị, báo cáo
+    ├── kiosk/                 # React — ứng dụng kiosk tại cổng
+    ├── mocks/
+    │   ├── turnstile-api/     # Giả lập hệ thống cổng xoay
+    │   └── hr-api/            # Giả lập hệ thống HR/Payroll
+    └── infra/                 # docker-compose, cấu hình môi trường
+```
+
+## Nhóm và phân công
+
+| Mã | Thành viên | Phụ trách | File trong `report/sections/` |
+|---|---|---|---|
+| TV1 | _..._ | Bối cảnh hệ thống, Design Principles, biên tập báo cáo | `01-context.tex`, `09-design-principles.tex`, `appendix.tex` |
+| TV2 | _..._ | Functional Requirements, truy vết use case ↔ component | `02-functional-requirements.tex`, `10-traceability.tex` |
+| TV3 | _..._ | NFR, Architecture Characteristics | `03-non-functional-requirements.tex`, `04-architecture-characteristics.tex`, `10-traceability.tex` |
+| TV4 | _..._ | So sánh và chọn architecture style | `05-architecture-styles.tex`, ADR về style trong `08-architecture-decisions.tex` |
+| TV5 | _..._ | Logical architecture | `06-logical-architecture.tex` |
+| TV6 | _..._ | Physical architecture, Architecture Decisions | `07-physical-architecture.tex`, `08-architecture-decisions.tex` |
+
+Review chéo: TV1 ↔ TV6 · TV2 ↔ TV5 · TV3 ↔ TV4.
+
+**Kế hoạch chi tiết, task, timeline, checklist:** [Google Sheets — TMC M1 Kế hoạch nhóm](https://docs.google.com/spreadsheets/d/1ae-Mp0f8V1_gIDsziMolFrdX_mhFdn3cHwIvmvrW9Vc/edit). Cập nhật trạng thái task mỗi khi xong việc.
+
+## Build báo cáo
+
+### Yêu cầu
+
+- TeX distribution có gói `vntex` (tiếng Việt): [MiKTeX](https://miktex.org/) (Windows) hoặc [TeX Live](https://tug.org/texlive/) (Linux/macOS).
+- `latexmk` (có sẵn trong MiKTeX và TeX Live; MiKTeX cần Perl).
+
+### Build local
+
+```bash
+cd report
+latexmk            # build -> report/build/main.pdf
+latexmk -pvc       # tự build lại mỗi khi lưu file
+latexmk -c         # dọn file trung gian
+```
+
+Không dùng latexmk thì chạy: `pdflatex main` → `bibtex main` → `pdflatex main` ×2.
+
+### Build trên Overleaf
+
+Nén thư mục `report/` thành zip → Overleaf: *New Project → Upload Project*. Compiler: **pdfLaTeX**, main document: `main.tex`.
+
+### Trước khi nộp
+
+1. Trong `config/macros.tex`, đổi `\showtodostrue` thành `\showtodosfalse` và tìm lại xem còn `\todo` hay `\placeholderfig` nào không.
+2. Build sạch: `latexmk -C && latexmk`, kiểm tra không còn `??` (tham chiếu lỗi) trong PDF.
+
+## Quy trình làm việc với Git
+
+- **Không push thẳng lên `main`.** Mỗi người làm trên nhánh riêng, mở Pull Request, người review chéo approve rồi mới merge.
+- Đặt tên nhánh: `<loại>/<mã-tv>-<nội-dung>`, ví dụ `report/tv2-use-cases`, `report/tv5-sequence`, `code/tv3-rbac`.
+- Commit message theo [Conventional Commits](https://www.conventionalcommits.org/):
+
+  ```
+  docs(report): thêm đặc tả UC-03 ghi nhận sự kiện chấm công
+  feat(backend): kiểm tra QR động bằng HMAC
+  fix(kiosk): retry outbox khi mất mạng
+  ```
+
+- Mỗi người chỉ sửa file section của mình. Cần sửa phần của người khác thì comment trong PR.
+- `git pull --rebase origin main` trước khi mở PR để tránh conflict.
+- Không commit `report/build/`, file `.pdf` build ra, `node_modules/`, `target/`, `.env`.
+
+## Quy ước viết báo cáo
+
+| Hạng mục | Quy ước |
+|---|---|
+| Ngôn ngữ | Tiếng Việt, giữ nguyên thuật ngữ tiếng Anh (use case, container, ADR, fitness function, ...) |
+| Sơ đồ | Vẽ bằng draw.io hoặc PlantUML theo [C4 model](https://c4model.com). Lưu nguồn vào `diagrams/src/`, export PNG vào `diagrams/export/` rồi chèn bằng `\diagram{file}{Caption}{fig:label}{0.9}` |
+| Label | `fig:...` cho hình, `tab:...` cho bảng, `sec:...` cho mục |
+| Use case | Dùng macro `\usecase{UC-xx}{...}` — mẫu ở `02-functional-requirements.tex` |
+| ADR | Dùng môi trường `adr` — mẫu ở `08-architecture-decisions.tex` |
+| Việc chưa xong | Đánh dấu bằng `\todo{...}` (hiện chữ đỏ trong PDF) |
+| Tên component | Dùng đúng tên trong bảng component do TV5 giữ, không tự đặt tên khác |
+| Tài liệu tham khảo | Thêm vào `sections/ref.bib`, trích bằng `\cite{key}` |
+
+## Mã nguồn (Milestone 2)
+
+Khung thư mục đã có sẵn ở [`code/`](code/). Stack dự kiến:
+
+| Thành phần | Công nghệ |
+|---|---|
+| Backend | Java 21, Spring Boot 3, Spring Security, Spring Data JPA |
+| Frontend (web portal, kiosk) | React + TypeScript (Vite) |
+| Cơ sở dữ liệu | PostgreSQL |
+| Message broker | RabbitMQ |
+| Triển khai demo | Docker Compose trên 1 laptop |
+
+Cách chia service/module trong backend sẽ chốt theo ADR về architecture style (mốc G2, 17/10). Chi tiết: [`code/README.md`](code/README.md).
+
+## Giả định thiết kế đã chốt
+
+- **QR động**: `employeeId + timestamp + HMAC`, đổi mã mỗi 30 giây, chấp nhận lệch ±1 chu kỳ, mỗi mã chỉ dùng 1 lần.
+- **Kiosk tự kiểm tra QR** bằng secret đã lưu sẵn, không cần gọi server → đạt ≤ 2 giây.
+- **Offline giới hạn**: kiosk vẫn mở cổng và lưu sự kiện vào outbox; có mạng lại thì gửi lên, server bỏ qua bản trùng nhờ `eventId`.
+- **On-premise**: mỗi nhà máy 1 edge server + 1 server trung tâm, 2 nhà máy nối qua VPN.
+- **Tích hợp HR**: hệ thống tự đẩy dữ liệu lúc 00:30 ngày 1 hằng tháng (có retry) + API để HR tự lấy lại khi đối soát.
+- **Demo**: 1 laptop; điện thoại cùng wifi hiển thị QR; webcam làm máy quét; Turnstile API và HR API là mock.
+
+Muốn thay đổi giả định nào phải báo cả nhóm trước vì ảnh hưởng nhiều mục của báo cáo.
+
+## Tài liệu
+
+- M. Richards, N. Ford — *Fundamentals of Software Architecture*, O'Reilly, 2020.
+- L. Bass, P. Clements, R. Kazman — *Software Architecture in Practice*, 4th ed., Addison-Wesley, 2021.
+- S. Brown — [The C4 model](https://c4model.com).
+- M. Nygard — [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011.

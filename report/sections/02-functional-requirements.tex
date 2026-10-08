@@ -1,0 +1,38 @@
+% =============================================================================
+% MỤC 2 — FUNCTIONAL REQUIREMENTS                   Phụ trách: TV2
+% Task: T08, T09, T17  ·  Hạn: danh sách UC 14/10 (G1), đủ đặc tả 17/10 (G2)
+% Dùng macro \usecase{...} trong config/macros.tex cho mọi đặc tả.
+% =============================================================================
+\section{Yêu cầu chức năng}
+
+\subsection{Sơ đồ use case tổng quát}
+\placeholderfig{Sơ đồ use case tổng quát}{fig:usecase-overview}
+
+\subsection{Quản lý người dùng và mã QR}
+\todo{UC: quản lý hồ sơ nhân viên, cấp/thu hồi secret QR, hiển thị QR động trên app/web, cấp QR tạm qua email.}
+
+% Ví dụ dùng macro -- sửa hoặc xoá khi viết thật:
+\usecase{UC-01}{Hiển thị mã QR động}{Employee}
+  {Nhân viên đã đăng nhập app/web portal.}
+  {1. Mở màn hình QR. 2. Hệ thống sinh mã từ employeeId, timestamp và HMAC. 3. Mã tự làm mới mỗi 30 giây.}
+  {Mất kết nối: app vẫn sinh mã từ secret đã lưu.}
+  {Mã hợp lệ trong chu kỳ hiện tại.}
+  {Chống dùng lại ảnh chụp màn hình (anti-replay).}
+
+\subsection{Quản lý trạm cổng}
+\todo{UC: đăng ký kiosk/cổng, gán nhà máy, theo dõi trạng thái, bảo vệ mở cổng thủ công có ghi lý do.}
+
+\subsection{Ghi nhận sự kiện chấm công}
+\todo{UC: quét QR vào/ra, chống anti-passback, ghi sự kiện, đồng bộ outbox.}
+
+\subsection{Báo cáo và audit}
+\todo{UC: báo cáo chấm công tháng, đối soát, HR điều chỉnh có duyệt, gửi dữ liệu HR, xem audit log.}
+
+\subsection{Quản trị hệ thống}
+\todo{UC: quản lý vai trò và quyền (RBAC), cấu hình ca làm việc, cấu hình hệ thống.}
+
+\subsection{Yêu cầu chức năng bổ sung}
+\todo{QR động, anti-passback, mở cổng thủ công, quản lý ca, HR điều chỉnh chấm công -- nêu lý do đề xuất.}
+
+\subsection{User stories}
+\todo{User story kèm acceptance criteria cho các UC chính.}

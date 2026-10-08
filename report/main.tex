@@ -1,0 +1,79 @@
+% =============================================================================
+%  Báo cáo Assignment M1 – Kiến trúc phần mềm
+%  Hệ thống chấm công & kiểm soát ra vào bằng mã QR – TMC
+%
+%  Build: latexmk   (xem README.md ở thư mục gốc repo)
+%  Mỗi thành viên chỉ sửa file sections/ của mình (xem bảng phân công trong README).
+% =============================================================================
+\documentclass[a4paper,12pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{a4wide,amssymb,latexsym,array,hhline,fancyhdr}
+\usepackage{lastpage}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx,longtable,booktabs,caption}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+\onehalfspacing
+
+\graphicspath{{assets/}{diagrams/export/}}
+
+\input{config/layout}
+\input{config/macros}
+
+\begin{document}
+\input{config/titlepage}
+\newpage
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\addcontentsline{toc}{section}{Danh sách hình ảnh}
+\listoftables
+\addcontentsline{toc}{section}{Danh sách bảng}
+\newpage
+
+\input{sections/00-members}
+\newpage
+\input{sections/01-context}            % TV1
+\newpage
+\input{sections/02-functional-requirements}      % TV2
+\newpage
+\input{sections/03-non-functional-requirements}  % TV3
+\newpage
+\input{sections/04-architecture-characteristics} % TV3
+\newpage
+\input{sections/05-architecture-styles}          % TV4
+\newpage
+\input{sections/06-logical-architecture}         % TV5
+\newpage
+\input{sections/07-physical-architecture}        % TV6
+\newpage
+\input{sections/08-architecture-decisions}       % TV6 (+ TV4)
+\newpage
+\input{sections/09-design-principles}            % TV1
+\newpage
+\input{sections/10-traceability}                 % TV2 + TV3
+\newpage
+
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{sections/ref}
+
+\newpage
+\appendix
+\input{sections/appendix}                        % TV1
+
+\end{document}

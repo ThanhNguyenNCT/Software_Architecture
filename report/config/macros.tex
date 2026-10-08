@@ -1,0 +1,53 @@
+% =============================================================================
+%  Macro dùng chung — KHÔNG tự định nghĩa macro riêng trong file section,
+%  thêm vào đây để cả nhóm dùng chung.
+% =============================================================================
+
+% --- Đánh dấu việc chưa làm. Đổi \showtodostrue -> \showtodosfalse trước khi nộp.
+\newif\ifshowtodos
+\showtodostrue
+\newcommand{\todo}[1]{\ifshowtodos{\color{red}\textbf{[TODO]} #1}\fi}
+
+% --- Ô giữ chỗ cho hình chưa vẽ: \placeholderfig{Tên hình}{label}
+\newcommand{\placeholderfig}[2]{%
+  \begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][5cm][c]{0.8\textwidth}{\centering\color{gray}\large Hình chưa có: #1}}
+    \caption{#1}\label{#2}
+  \end{figure}}
+
+% --- Chèn hình đã export: \diagram{file trong diagrams/export}{Caption}{label}{width}
+\newcommand{\diagram}[4]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#4\textwidth]{#1}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+% --- Mẫu ADR: \begin{adr}{ADR-01}{Tiêu đề}{Chấp nhận} ... \end{adr}
+%     Bên trong dùng \adrfield{Bối cảnh}{...}
+\newenvironment{adr}[3]{%
+  \subsection{#1: #2}
+  \noindent\textbf{Trạng thái:} #3\par\smallskip
+  \begin{description}[leftmargin=0pt,style=nextline]}
+  {\end{description}}
+\newcommand{\adrfield}[2]{\item[#1] #2}
+
+% --- Mẫu đặc tả use case:
+%     \usecase{UC-01}{Tên}{Actor}{Tiền điều kiện}{Luồng chính}{Luồng thay thế/ngoại lệ}{Hậu điều kiện}{NFR / quy tắc liên quan}
+\newcommand{\usecase}[8]{%
+  \begin{table}[H]
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabularx}{\textwidth}{|>{\bfseries}p{3.6cm}|X|}
+    \hline
+    \rowcolor{gray!20} Use case & #1: #2 \\ \hline
+    Actor & #3 \\ \hline
+    Tiền điều kiện & #4 \\ \hline
+    Luồng chính & #5 \\ \hline
+    Luồng thay thế / ngoại lệ & #6 \\ \hline
+    Hậu điều kiện & #7 \\ \hline
+    NFR / quy tắc liên quan & #8 \\ \hline
+  \end{tabularx}
+  \caption{Đặc tả #1: #2}\label{tab:#1}
+  \end{table}}
