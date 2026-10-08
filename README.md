@@ -84,6 +84,15 @@ Các mốc nội bộ của M1:
 
 ## Nhóm và phân công
 
+| STT | Họ và tên | MSSV |
+|---|---|---|
+| 1 | Nguyễn Công Thành | 2313119 |
+| 2 | Nguyễn Gia Khiêm | 2211572 |
+| 3 | Trần Đăng Khoa | 2211648 |
+| 4 | Đặng Đình Thiên Quân | 2312818 |
+| 5 | Nguyễn Chí Duy Khang | 2311436 |
+| 6 | Lê Đức Tâm | 2213016 |
+
 | Mã | Thành viên | Phụ trách | File trong `report/sections/` |
 |---|---|---|---|
 | TV1 | _..._ | Bối cảnh hệ thống, Design Principles, biên tập báo cáo | `01-context.tex`, `09-design-principles.tex`, `appendix.tex` |
