@@ -58,6 +58,7 @@ Các mốc nội bộ của M1:
 ```
 .
 ├── README.md
+├── CONTEXT.md                 # Trạng thái làm việc hiện tại — đọc trước khi làm tiếp
 ├── docs/
 │   └── requirements/          # Đề bài các milestone
 ├── report/                    # Báo cáo LaTeX
