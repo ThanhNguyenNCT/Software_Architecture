@@ -5,7 +5,202 @@
 \section{Yêu cầu phi chức năng}
 
 \subsection{Lượng hóa tải hệ thống}
-\todo{800 giao dịch / 30 phút / nhà máy (khoảng 0,45 giao dịch/giây trung bình), ước lượng đỉnh theo số cổng; khối lượng khoảng 100--150 nghìn bản ghi/tháng. Trình bày cách tính.}
+\label{subsec:quantitative-load}
+
+\subsubsection{Cơ sở và giả định tính toán}
+
+Hệ thống chấm công và kiểm soát ra vào bằng mã QR được triển khai tại
+hai nhà máy của Công ty Cổ phần Sản xuất TMC: Bình Dương với khoảng
+800 nhân viên và Long An với khoảng 600 nhân viên. Theo yêu cầu bài
+toán, mỗi nhà máy cần xử lý khoảng 800 giao dịch trong 30 phút vào
+thời điểm đổi ca; thời gian phản hồi tại kiosk không vượt quá 2 giây.
+Ngoài ra, dữ liệu chấm công của kỳ cần đối soát phải sẵn sàng cho hệ
+thống HR/Payroll trước 12:00 ngày đầu tháng.
+
+Để lượng hóa tải, báo cáo phân biệt dữ kiện đầu vào với các giả định
+ước lượng. Số nhân viên, tải giao dịch trong 30 phút và giới hạn phản
+hồi được lấy từ yêu cầu bài toán. Số ngày làm việc, số sự kiện trung
+bình trên mỗi nhân viên mỗi ngày và dung lượng trung bình của một bản
+ghi được sử dụng làm giả định sơ bộ, do chưa có số liệu vận hành thực
+tế và mô hình dữ liệu hoàn chỉnh.
+
+\subsubsection{Thông lượng giao dịch}
+
+Thông lượng trung bình được xác định bằng số giao dịch phát sinh chia
+cho khoảng thời gian tương ứng:
+
+\[
+\lambda_{\mathrm{avg}}=\frac{N}{T},
+\]
+
+trong đó $N$ là số giao dịch và $T$ là khoảng thời gian tính bằng
+giây. Với 800 giao dịch trong 30 phút tại mỗi nhà máy, ta có:
+
+\[
+\lambda_{\mathrm{site}}
+=\frac{800}{30\times60}
+\approx 0{,}444\ \text{giao dịch/giây}.
+\]
+
+Khi cả hai nhà máy hoạt động đồng thời, tổng tải tương ứng 1.600 giao
+dịch trong 30 phút:
+
+\[
+\lambda_{\mathrm{total}}
+=\frac{2\times800}{30\times60}
+\approx 0{,}889\ \text{giao dịch/giây}.
+\]
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tải giao dịch cơ sở của hệ thống}
+  \label{tab:transaction-load}
+  \begin{tabular}{|p{0.34\linewidth}|r|r|}
+    \hline
+    \textbf{Phạm vi} &
+    \textbf{Giao dịch/30 phút} &
+    \textbf{Thông lượng trung bình} \\
+    \hline
+    Nhà máy Bình Dương & 800 & 0,444 giao dịch/giây \\
+    \hline
+    Nhà máy Long An & 800 & 0,444 giao dịch/giây \\
+    \hline
+    Toàn hệ thống & 1.600 & 0,889 giao dịch/giây \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Các giá trị trong Bảng~\ref{tab:transaction-load} biểu diễn thông
+lượng trung bình trong cửa sổ 30 phút, không phải thông lượng cực đại
+tại thời điểm đổi ca. Do chưa có số lượng cổng tại từng nhà máy và
+phân bố giao dịch theo từng giây, chưa đủ cơ sở để xác định tải đỉnh
+thực tế hoặc tải trung bình trên mỗi cổng.
+
+Nếu một nhà máy có $G$ cổng hoạt động và tải được phân bố đều, thông
+lượng trung bình trên mỗi cổng có thể ước lượng theo:
+
+\[
+\lambda_{\mathrm{gate}}
+=\frac{800}{30\times60\times G}.
+\]
+
+Giả định phân bố đều chỉ phục vụ ước lượng ban đầu; khi kiểm thử cần
+xem xét trường hợp một số cổng nhận tải lớn hơn các cổng còn lại.
+Nhóm cần bổ sung số cổng thực tế và khoảng thời gian tập trung giao
+dịch để xác định kịch bản kiểm thử tải đỉnh phù hợp.
+
+\subsubsection{Ước lượng khối lượng dữ liệu}
+
+Để ước lượng số sự kiện chấm công hằng tháng, báo cáo giả định mỗi
+nhân viên phát sinh trung bình hai sự kiện mỗi ngày làm việc, tương
+ứng với một lần vào và một lần ra. Gọi $N_e$ là tổng số nhân viên,
+$D$ là số ngày làm việc trong tháng và $F$ là số sự kiện trung bình
+trên mỗi nhân viên mỗi ngày. Số sự kiện ước lượng được tính bằng:
+
+\[
+E_{\mathrm{month}}=N_e\times D\times F.
+\]
+
+Với $N_e=1.400$, $F=2$ và giả định từ 22 đến 26 ngày làm việc mỗi
+tháng, số sự kiện được ước lượng như sau:
+
+\[
+\begin{aligned}
+E_{22}&=1.400\times22\times2=61.600,\\
+E_{26}&=1.400\times26\times2=72.800.
+\end{aligned}
+\]
+
+Như vậy, khối lượng cơ sở ước lượng vào khoảng 61.600--72.800 sự
+kiện chấm công mỗi tháng. Đây không phải giới hạn tối đa của hệ thống;
+số lượng thực tế có thể tăng do các lượt ra vào bổ sung, giao dịch bị
+từ chối, thao tác quét lặp và các bản ghi nghiệp vụ khác.
+
+Giả sử dung lượng logic của một bản ghi sự kiện nằm trong khoảng
+1--2 KB, dung lượng dữ liệu thô được ước lượng theo:
+
+\[
+S_{\mathrm{raw}}=E_{\mathrm{month}}\times B,
+\]
+
+trong đó $B$ là dung lượng trung bình giả định của một bản ghi. Với
+các giả định trên, dữ liệu thô tương ứng khoảng 61,6--145,6 MB mỗi
+tháng theo cách quy đổi thập phân. Giá trị này chưa bao gồm chỉ mục
+cơ sở dữ liệu, nhật ký kiểm toán, nhật ký hệ thống, bản sao lưu và
+dữ liệu phục vụ khôi phục.
+
+Để lập kế hoạch sơ bộ, nhóm có thể sử dụng mức 100.000--150.000 sự
+kiện mỗi tháng làm khoảng dự phòng về khối lượng xử lý và lưu trữ.
+Đây là mức dự phòng do nhóm đề xuất, không phải kết quả đo thực tế
+hoặc số lượng sự kiện được suy ra trực tiếp từ giả định cơ sở. Mức
+này cần được rà soát khi mô hình dữ liệu, chính sách lưu trữ và số
+lượt ra vào thực tế được xác định.
+
+\subsubsection{Chỉ tiêu định lượng và cách kiểm chứng}
+
+Các chỉ tiêu định lượng ban đầu được tổng hợp trong
+Bảng~\ref{tab:quantitative-nfr}. Các giá trị lấy từ yêu cầu bài toán
+được phân biệt với giả định và đề xuất của nhóm để tránh coi kết quả
+ước lượng là yêu cầu đã được xác nhận.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp chỉ tiêu định lượng ban đầu}
+  \label{tab:quantitative-nfr}
+  \begin{tabular}{|p{0.15\linewidth}|p{0.28\linewidth}|p{0.29\linewidth}|p{0.17\linewidth}|}
+    \hline
+    \textbf{Mã} & \textbf{Chỉ tiêu} & \textbf{Giá trị hoặc cách đo} & \textbf{Cơ sở} \\
+    \hline
+    NFR-PER-01 &
+    Thời gian phản hồi kiosk &
+    Không quá 2 giây; đo từ lúc kiosk tiếp nhận dữ liệu QR đến khi hiển thị kết quả &
+    Yêu cầu bài toán \\
+    \hline
+    NFR-LOAD-01 &
+    Tải tại mỗi nhà máy &
+    800 giao dịch trong 30 phút &
+    Yêu cầu bài toán \\
+    \hline
+    NFR-LOAD-02 &
+    Tải đồng thời toàn hệ thống &
+    1.600 giao dịch trong 30 phút &
+    Suy ra từ tải của hai nhà máy \\
+    \hline
+    NFR-CAP-01 &
+    Khối lượng sự kiện tháng &
+    Cơ sở: 61.600--72.800 sự kiện; dự phòng đề xuất: 100.000--150.000 sự kiện/tháng &
+    Giả định và đề xuất \\
+    \hline
+    NFR-DUR-01 &
+    Độ bền dữ liệu &
+    Đối chiếu mã và số lượng sự kiện trước, trong và sau khi tiến trình đồng bộ bị gián đoạn &
+    Tiêu chí kiểm chứng đề xuất \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Trong kiểm thử hiệu năng, hệ thống cần được kiểm tra ở tải cơ sở của
+từng nhà máy và khi hai nhà máy hoạt động đồng thời. Các phép đo cần
+ghi nhận thời gian phản hồi, tỷ lệ giao dịch lỗi và số lượng sự kiện
+được ghi nhận thành công. Có thể bổ sung kiểm thử tải đột biến sau
+khi nhóm xác định được số cổng và phân bố giao dịch tại thời điểm đổi
+ca. Việc sử dụng phân vị thời gian phản hồi, chẳng hạn p95, chỉ nên
+được đưa vào tiêu chí nghiệm thu chính thức sau khi nhóm thống nhất
+cách diễn giải yêu cầu 2 giây.
+
+Đối với độ bền dữ liệu, cần mô phỏng gián đoạn kết nối hoặc dừng tiến
+trình đồng bộ sau khi sự kiện đã được ghi nhận. Sau khi hệ thống phục
+hồi, nhóm đối chiếu các mã sự kiện để xác nhận dữ liệu đã ghi nhận
+bền vững không bị mất và việc gửi lại không tạo bản ghi trùng. Phép
+kiểm chứng này cần phân biệt mất kết nối WAN với sự cố LAN, edge
+server hoặc thiết bị điều khiển cổng.
+
+Các chỉ tiêu trong mục này là đầu vào cho việc xây dựng quality
+attribute scenarios và lựa chọn architecture characteristics ở các
+mục tiếp theo. Những giả định về dung lượng bản ghi, mức dự phòng,
+phân bố tải và phạm vi đo thời gian phản hồi cần được cập nhật khi
+nhóm chốt các quyết định kiến trúc và có thêm thông tin từ yêu cầu
+nghiệp vụ.
 
 \subsection{Danh sách NFR}
 \todo{Bảng NFR: mã, mô tả, chỉ số đo, nguồn (đề hay nhóm đề xuất).}

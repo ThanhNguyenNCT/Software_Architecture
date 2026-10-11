@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 09/10/2026 (TV1, sau T02).
+Cập nhật lần cuối: 11/10/2026 (TV3, sau T10).
 
 ## Dự án trong 5 dòng
 
@@ -95,6 +95,7 @@ Cả nhóm cần chốt các đề xuất này (ảnh hưởng TV3, TV5, TV6) tr
 | T03 mẫu UC | Đã merge (PR #1): môi trường `usecasespec`, `templates/usecase-template.tex`, ví dụ `sections/uc/UC-01.tex`. Phần giải thích mẫu ở Phụ lục còn `\todo` |
 | T04 mẫu ADR | Có môi trường `adr` + ví dụ ADR-01 trong mục 8; TV6 cần chốt trường và viết vào Phụ lục |
 | Nhánh TV2 sau merge | 2 commit chưa merge (docs T01–T03 + **file .xlsx kế hoạch bị commit vào repo**) — cần PR riêng, bỏ file .xlsx |
+| T10 NFR | Xong |
 
 ## Cách làm việc (tóm tắt)
 
