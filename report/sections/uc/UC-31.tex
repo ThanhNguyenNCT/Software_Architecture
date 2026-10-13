@@ -1,0 +1,32 @@
+% UC-31: Đối soát chấm công
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-31}{Đối soát chấm công}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Quản lý sản xuất đối soát dữ liệu chấm công với HR trước khi tính lương. Hệ thống hỗ trợ xuất dữ liệu theo định dạng chuẩn và so sánh với dữ liệu HR.}
+\ucfield{Actor chính}{ACT-02: Production Supervisor (Quản lý sản xuất)}
+\ucfield{Actor phụ}{ACT-03: HR Staff -- nhận dữ liệu đối soát}
+\ucfield{Trigger}{Quản lý sản xuất chọn chức năng đối soát, hoặc nhắc nhở tự động trước ngày gửi HR}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Actor đã đăng nhập
+  \item Có dữ liệu chấm công trong khoảng thời gian đối soát
+  \item Dữ liệu đã được đồng bộ đầy đủ
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Quản lý chọn chức năng "Đối soát chấm công".}
+\ucstep{2}{Hệ thống hiển thị form chọn: khoảng thời gian (tháng), nhà máy.}
+\ucstep{3}{Quản lý nhấn "Bắt đầu đối soát".}
+\ucstep{4}{Hệ thống tổng hợp dữ liệu chấm công, tính giờ làm, các ngoại lệ, các điều chỉnh đã duyệt.}
+\ucstep{5}{Hệ thống hiển thị bảng đối soát: nhân viên, ngày, giờ vào, giờ ra, tổng giờ, ngoại lệ.}
+\ucstep{6}{Quản lý xem xét và xác nhận dữ liệu, có thể đánh dấu cần xác minh thêm.}
+\ucstep{7}{Quản lý xuất báo cáo đối soát (PDF/Excel) để gửi HR hoặc đối soát trực tiếp.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 5}{Hệ thống hiển thị các điểm bất thường cần chú ý: ngày thiếu sự kiện, giờ làm bất thường, nhiều điều chỉnh.}
+\ucbranch{A2 tại bước 6}{Quản lý phát hiện lỗi: tạo yêu cầu điều chỉnh (UC-32) trước khi xác nhận.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 4}{Thiếu dữ liệu từ kiosk offline: hiển thị cảnh báo, gợi ý kiểm tra kiosk chưa đồng bộ.}
+\ucfield{Hậu điều kiện thành công}{Báo cáo đối soát được tạo và xuất, quản lý xác nhận dữ liệu.}
+\ucfield{Hậu điều kiện thất bại}{Không tạo được báo cáo, quản lý phải thử lại sau khi kiểm tra dữ liệu.}
+\ucfield{FR liên quan}{FR-4.2: Đối soát chấm công}
+\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-01: Thời gian xử lý < 10s}
+\end{usecasespec}

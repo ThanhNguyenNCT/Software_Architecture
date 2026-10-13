@@ -1,0 +1,39 @@
+% UC-40: Quản lý vai trò và quyền (RBAC)
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-40}{Quản lý vai trò và quyền (RBAC)}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên tạo, sửa, xóa vai trò và phân quyền cho từng actor theo nguyên tắc RBAC (Role-Based Access Control). Đảm bảo nguyên tắc least privilege và separation of duties.}
+\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Quản trị viên chọn quản lý vai trò/quyền, hoặc được yêu cầu tạo vai trò mới}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Quản trị viên đã đăng nhập
+  \item Có quyền quản lý RBAC
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Quản trị viên chọn chức năng "Quản lý RBAC".}
+\ucstep{2}{Hệ thống hiển thị danh sách vai trò hiện có với mô tả và số người được gán.}
+\ucstep{3}{Quản trị viên chọn tạo vai trò mới hoặc chỉnh sửa vai trò hiện có.}
+\ucstep{4}{Nếu tạo mới: nhập tên vai trò, mô tả, chọn các quyền từ danh sách quyền hệ thống.}
+\ucstep{5}{Nếu chỉnh sửa: thay đổi quyền, cập nhật mô tả.}
+\ucstep{6}{Hệ thống kiểm tra không có xung đột quyền (separation of duties).}
+\ucstep{7}{Hệ thống lưu và ghi audit log.}
+\ucstep{8}{Quản trị viên gán vai trò cho người dùng (nếu cần).}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 3}{Quản trị viên xóa vai trò: hệ thống kiểm tra không có người dùng đang dùng vai trò này, nếu có phải gán vai trò khác trước.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 6}{Xung đột quyền: hiển thị cảnh báo, yêu cầu điều chỉnh.}
+\ucbranch{E2 tại bước 7}{Không thể lưu: thông báo lỗi, ghi log.}
+\ucfield{Hậu điều kiện thành công}{Vai trò được tạo/sửa/xóa, audit log được ghi.}
+\ucfield{Hậu điều kiện thất bại}{Thay đổi không được lưu, phải thử lại.}
+\ucfield{FR liên quan}{FR-5.1: Quản lý vai trò và quyền (RBAC)}
+\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-04: Bảo mật -- phân quyền}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item Mỗi vai trò có tên duy nhất
+  \item Quyền được gán theo nguyên tắc least privilege
+  \item Không gán quyền xung đột cho cùng một vai trò
+  \item Mọi thay đổi RBAC đều được audit
+\end{itemize}}
+\end{usecasespec}

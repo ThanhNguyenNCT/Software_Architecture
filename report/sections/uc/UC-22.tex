@@ -1,0 +1,44 @@
+% UC-22: Xử lý offline
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-22}{Xử lý offline}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Khi mất kết nối WAN, kiosk tiếp tục hoạt động và ghi nhận sự kiện vào outbox cục bộ. Mỗi sự kiện có eventId duy nhất (UUID) để tránh trùng lặp khi đồng bộ. Khi kết nối WAN được khôi phục, các sự kiện được đồng bộ lên server trung tâm (xem UC-23).}
+\ucfield{Actor chính}{ACT-01: Employee (Nhân viên) -- người quét QR}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Được gọi từ UC-20 khi kiosk phát hiện mất kết nối WAN, hoặc được gọi định kỳ để kiểm tra kết nối}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Kiosk đang hoạt động
+  \item Mất kết nối WAN (không phải mất kết nối LAN hoặc edge)
+  \item Cổng vẫn có thể mở được (kết nối LAN/cổng còn)
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Kiosk kiểm tra kết nối WAN định kỳ (mỗi 5 giây). Nếu phát hiện mất kết nối, chuyển sang chế độ offline.}
+\ucstep{2}{Kiosk ghi log "Bắt đầu chế độ offline" với timestamp.}
+\ucstep{3}{Khi nhân viên quét QR (UC-20), hệ thống vẫn xác minh HMAC cục bộ và kiểm tra anti-passback cục bộ.}
+\ucstep{4}{Hệ thống tạo eventId (UUID) duy nhất cho sự kiện và ghi vào outbox cục bộ.}
+\ucstep{5}{Hệ thống mở cổng và hiển thị thông báo "Chế độ offline - sự kiện đang chờ đồng bộ".}
+\ucstep{6}{Khi kết nối WAN được khôi phục, UC-23 được gọi để đồng bộ outbox.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1}{Kiosk mất kết nối LAN nhưng còn WAN: vẫn kiểm tra online nhưng không điều khiển được cổng. Xử lý khác tùy cấu hình.}
+\ucbranch{A2}{Outbox đầy (đạt giới hạn lưu trữ cục bộ): hiển thị cảnh báo, vẫn cho phép ghi sự kiện mới (ghi đè hoặc xóa sự kiện cũ nhất).}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 4}{Không thể ghi vào outbox cục bộ (lỗi storage): hiển thị lỗi nghiêm trọng, không mở cổng, yêu cầu can thiệp kỹ thuật.}
+\ucbranch{E2 tại bước 3}{HMAC cục bộ không hợp lệ (dữ liệu cục bộ bị hỏng): kiosk từ chối mở cổng, ghi cảnh báo, cần đồng bộ lại dữ liệu khi online.}
+\ucfield{Hậu điều kiện thành công}{Sự kiện được ghi vào outbox với eventId duy nhất, cổng được mở, sự kiện được đồng bộ khi kết nối phục hồi.}
+\ucfield{Hậu điều kiện thất bại}{Sự kiện không được ghi, cổng không mở, nhân viên không thể ra/vào.}
+\ucfield{FR liên quan}{FR-3.4: Offline mode - kiosk vẫn mở cổng}
+\ucfield{NFR liên quan}{NFR-02: Khả dụng cao - offline mode; NFR-03: Dữ liệu không bị mất khi offline}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-10: Outbox được lưu trong edge database với dung lượng giới hạn
+  \item OQ-11: EventId (UUID) đảm bảo mỗi sự kiện chỉ được ghi một lần trên server
+  \item OQ-12: Offline mode chỉ áp dụng khi mất WAN, không phải mất kết nối cục bộ
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Cần phân biệt rõ: mất WAN (internet) vs mất kết nối LAN/cổng vs mất điện
+  \item Khi offline, anti-passback vẫn hoạt động dựa trên dữ liệu cục bộ
+  \item Trạng thái anti-passback được sync khi online để đảm bảo tính nhất quán
+\end{itemize}}
+\end{usecasespec}

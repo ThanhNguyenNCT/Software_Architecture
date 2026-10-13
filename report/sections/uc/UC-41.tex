@@ -1,0 +1,31 @@
+% UC-41: Cấu hình ca làm việc
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-41}{Cấu hình ca làm việc}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên định nghĩa các ca làm việc (sáng, chiều, đêm...) với giờ bắt đầu, kết thúc, số ca trong ngày. Ca làm việc được gán cho nhà máy hoặc từng nhân viên để tính giờ làm chính xác.}
+\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Quản trị viên chọn quản lý ca làm việc hoặc cần tạo ca mới cho nhà máy}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Quản trị viên đã đăng nhập
+  \item Có quyền cấu hình ca làm việc
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Quản trị viên chọn chức năng "Cấu hình ca làm việc".}
+\ucstep{2}{Hệ thống hiển thị danh sách ca làm việc hiện có với thông tin: tên ca, giờ bắt đầu/kết thúc, nhà máy áp dụng.}
+\ucstep{3}{Quản trị viên chọn tạo ca mới hoặc chỉnh sửa ca hiện có.}
+\ucstep{4}{Quản trị viên nhập thông tin: tên ca, giờ bắt đầu, giờ kết thúc, có nghỉ trưa không, thời lượng nghỉ trưa.}
+\ucstep{5}{Quản trị viên chọn nhà máy áp dụng hoặc gán cho danh sách nhân viên cụ thể.}
+\ucstep{6}{Hệ thống kiểm tra không có xung đột thời gian giữa các ca cùng nhà máy.}
+\ucstep{7}{Hệ thống lưu cấu hình và ghi audit log.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 3}{Quản trị viên xóa ca: hệ thống kiểm tra không có nhân viên đang dùng ca này, nếu có phải gán ca khác trước.}
+\ucbranch{A2 tại bước 5}{Gán ca cho nhân viên cụ thể: hệ thống ghi đè ca cá nhân lên ca mặc định nhà máy.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 6}{Xung đột thời gian: hiển thị cảnh báo, yêu cầu điều chỉnh.}
+\ucfield{Hậu điều kiện thành công}{Ca làm việc được tạo/sửa/xóa, ảnh hưởng đến tính giờ làm của nhân viên được gán.}
+\ucfield{Hậu điều kiện thất bại}{Thay đổi không được lưu, cấu hình giữ nguyên.}
+\ucfield{FR liên quan}{FR-5.2: Cấu hình ca làm việc}
+\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-01: Thay đổi có hiệu lực ngay}
+\end{usecasespec}

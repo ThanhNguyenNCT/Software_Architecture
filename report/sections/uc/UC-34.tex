@@ -1,0 +1,36 @@
+% UC-34: Xem audit log
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-34}{Xem audit log}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{HR và bảo vệ xem audit log ghi nhận mọi thay đổi về dữ liệu chấm công, cấu hình hệ thống và các sự kiện bất thường. Audit log không thể sửa hoặc xóa.}
+\ucfield{Actor chính}{ACT-03: HR Staff (Nhân sự), ACT-04: Security Guard (Bảo vệ)}
+\ucfield{Actor phụ}{ACT-05: System Administrator -- xem tất cả log}
+\ucfield{Trigger}{Actor chọn xem audit log hoặc nhận được cảnh báo về sự kiện bất thường}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Actor đã đăng nhập
+  \item Actor có quyền xem audit log trong phạm vi được phân quyền
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Actor chọn chức năng "Audit Log".}
+\ucstep{2}{Hệ thống hiển thị form lọc: khoảng thời gian, loại sự kiện, actor thực hiện, đối tượng bị ảnh hưởng.}
+\ucstep{3}{Actor nhấn "Tìm kiếm".}
+\ucstep{4}{Hệ thống truy vấn và hiển thị danh sách các sự kiện log theo thứ tự thời gian giảm dần.}
+\ucstep{5}{Actor chọn một sự kiện để xem chi tiết.}
+\ucstep{6}{Hệ thống hiển thị thông tin chi tiết: thời gian, actor, hành động, đối tượng, dữ liệu trước/sau thay đổi, địa chỉ IP.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 4}{Actor chọn "Xuất log": hệ thống xuất dữ liệu log đã lọc sang CSV/JSON.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Không có quyền xem: thông báo "Không được phép".}
+\ucbranch{E2 tại bước 4}{Không có dữ liệu log phù hợp: hiển thị thông báo "Không tìm thấy log".}
+\ucfield{Hậu điều kiện thành công}{Actor xem được audit log với đầy đủ thông tin chi tiết.}
+\ucfield{Hậu điều kiện thất bại}{Không hiển thị được log, actor phải thử lại.}
+\ucfield{FR liên quan}{FR-4.5: Xem audit log}
+\ucfield{NFR liên quan}{NFR-05: Audit logging bắt buộc; NFR-01: Thời gian truy vấn < 5s}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-23: Audit log không thể sửa hoặc xóa
+  \item OQ-24: Log được lưu trữ tối thiểu 5 năm theo quy định pháp lý
+  \item OQ-25: Mỗi hành động tạo một log entry với đầy đủ thông tin
+\end{itemize}}
+\end{usecasespec}

@@ -1,0 +1,40 @@
+% UC-21: Chống anti-passback
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-21}{Chống anti-passback}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Ngăn nhân viên quét hai lần liên tiếp cùng một hướng (vào hoặc ra) mà không có sự kiện ngược lại ở giữa. Hệ thống ghi nhận vi phạm và từ chối mở cổng, nhưng vẫn cho phép quản lý xử lý ngoại lệ nếu cần.}
+\ucfield{Actor chính}{ACT-01: Employee (Nhân viên) -- đối tượng bị áp dụng quy tắc}
+\ucfield{Actor phụ}{ACT-02: Production Supervisor (Quản lý sản xuất) -- xử lý ngoại lệ}
+\ucfield{Trigger}{Gọi từ UC-20 khi nhân viên quét QR tại trạm cổng}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Được gọi từ UC-20 sau khi xác minh QR hợp lệ
+  \item Hệ thống đã xác định được hướng của sự kiện mới (vào/ra)
+  \item Có trạng thái hiện tại của nhân viên tại nhà máy này
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Hệ thống truy vấn trạng thái hiện tại của nhân viên tại nhà máy: đang ở trong nhà máy hay ở ngoài.}
+\ucstep{2}{Hệ thống so sánh hướng của sự kiện mới với trạng thái hiện tại.}
+\ucstep{3}{Nếu hướng phù hợp (đang ngoài + vào, hoặc đang trong + ra): cho phép tiếp tục, trả về kết quả "hợp lệ" cho UC-20.}
+\ucstep{4}{Hệ thống cập nhật trạng thái của nhân viên tại nhà máy sau khi sự kiện được ghi.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 3}{Hướng không phù hợp (đang ngoài + vào lại, hoặc đang trong + ra lại): ghi nhận vi phạm anti-passback, từ chối mở cổng, chuyển đến bước 5.}
+\ucbranch{A2 tại bước 1}{Không có trạng thái trước đó (nhân viên chưa từng quét): coi như đang ở ngoài, cho phép quét vào.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{Vi phạm anti-passback: hệ thống từ chối mở cổng, hiển thị thông báo "Vi phạm quy tắc ra/vào", ghi cảnh báo vào log. Nhân viên phải liên hệ bảo vệ hoặc quản lý để xử lý ngoại lệ (xem luồng phụ).}
+\ucfield{Hậu điều kiện thành công}{Trạng thái anti-passback hợp lệ, UC-20 tiếp tục xử lý và ghi nhận sự kiện.}
+\ucfield{Hậu điều kiện thất bại}{Vi phạm được ghi nhận, cổng không mở, nhân viên phải được xử lý ngoại lệ bởi quản lý.}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-06: Mỗi nhân viên chỉ có một trạng thái tại một nhà máy tại một thời điểm
+  \item OQ-07: Anti-passback không áp dụng cho sự kiện mở cổng thủ công (UC-12)
+  \item OQ-08: Vi phạm anti-passback không khóa tài khoản nhân viên
+  \item OQ-09: Quản lý có thể xóa vi phạm anti-passback trong một số trường hợp đặc biệt
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Anti-passback được kiểm tra tại kiosk (edge) để đảm bảo tốc độ
+  \item Trạng thái anti-passback được lưu trong edge database để hoạt động offline
+  \item Cần xử lý race condition khi nhiều nhân viên quét gần nhau cùng hướng
+\end{itemize}}
+\end{usecasespec}
