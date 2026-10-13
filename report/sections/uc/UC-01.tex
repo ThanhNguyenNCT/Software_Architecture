@@ -1,29 +1,46 @@
-% UC minh họa mẫu T03, chưa phải đặc tả được nhóm phê duyệt.
+% UC-01: Hiển thị mã QR động
+% Phụ trách: TV2  ·  Trạng thái: Nháp  ·  Ngày tạo: 13/10/2026
 \begin{usecasespec}{UC-01}{Hiển thị mã QR động}
-\ucfield{Trạng thái}{Nháp, minh họa mẫu T03 theo phương án đề xuất ngày 08/10/2026. Người viết: TV2; review: TV5 Lê Đức Tâm. Ngày duyệt: chưa có.}
-\ucfield{Mục tiêu / mô tả}{Nhân viên xem mã QR động gắn với nhà máy để trình tại trạm cổng.}
-\ucfield{Actor chính}{Employee (ACT-01) -- Nhân viên.}
-\ucfield{Actor phụ}{Không có actor ngoài tương tác trực tiếp trong UC này.}
-\ucfield{Trigger}{Nhân viên chọn chức năng xem mã QR trên app/web portal.}
-\ucfield{Tiền điều kiện}{Nhân viên có tài khoản và đã đăng nhập. Phiên và quyền hiện tại được kiểm tra lại trong luồng, không mặc định còn hiệu lực.}
-\ucfield{Dependencies}{Chức năng đăng nhập và dữ liệu quyền sử dụng tại nhà máy. Chưa gán ID UC phụ thuộc trong T03; không khẳng định quan hệ include/extend.}
+\ucfield{Trạng thái}{Nháp -- đã thông qua nguyên tắc QR động từ tab Giả định}
+\ucfield{Mục tiêu / mô tả}{Nhân viên xem mã QR động gắn với nhà máy để trình tại trạm cổng khi ra/vào.}
+\ucfield{Actor chính}{ACT-01: Employee (Nhân viên)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Nhân viên chọn chức năng xem mã QR trên app hoặc web portal}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Nhân viên có tài khoản trong hệ thống
+  \item Nhân viên đã đăng nhập thành công
+  \item Nhân viên được gán quyền sử dụng tại ít nhất một nhà máy
+\end{itemize}}
 \ucflow{Luồng chính}
-\ucstep{1}{Nhân viên yêu cầu xem QR cho nhà máy đã chọn.}
-\ucstep{2}{Hệ thống kiểm tra phiên đăng nhập hiện tại.}
+\ucstep{1}{Nhân viên chọn nhà máy muốn xem QR (nếu có nhiều hơn một nhà máy được gán quyền).}
+\ucstep{2}{Hệ thống kiểm tra phiên đăng nhập còn hiệu lực.}
 \ucstep{3}{Hệ thống kiểm tra tài khoản còn hoạt động và có quyền sử dụng tại nhà máy đã chọn.}
-\ucstep{4}{Hệ thống yêu cầu cấp mã theo chính sách QR động và kiểm tra khả năng cung cấp mã còn hiệu lực.}
-\ucstep{5}{Hệ thống hiển thị QR, nhà máy áp dụng và thông tin thời hạn/làm mới; nhân viên có thể trình mã tại cổng. Khi màn hình tiếp tục mở sang chu kỳ mới, thực hiện lại từ bước 2 để làm mới mã.}
+\ucstep{4}{Hệ thống tạo mã QR động theo công thức: $QR = HMAC\text{-}SHA256(employeeId\ |\ timestamp\ |\ nonce,\ secretKey)$, với timestamp là thời điểm hiện tại làm tròn đến 30 giây.}
+\ucstep{5}{Hệ thống hiển thị QR cùng với thông tin: tên nhà máy, thời hạn hiệu lực (đếm ngược 30 giây), nút làm mới thủ công.}
+\ucstep{6}{Khi đến chu kỳ mới, hệ thống tự động làm mới QR mà không cần thao tác từ nhân viên.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 4}{Mất kết nối trung tâm nhưng dịch vụ tại nhà máy còn truy cập được và dữ liệu quyền còn trong giới hạn cho phép: hệ thống cấp mã theo chính sách offline giới hạn; tiếp tục bước 5.}
+\ucbranch{A1 tại bước 3}{Nhân viên không có quyền tại nhà máy đã chọn: hiển thị thông báo không được phép truy cập, không cấp QR.}
+\ucbranch{A2 tại bước 4}{Kết nối đến server cấp mã chậm nhưng còn hoạt động: hiển thị QR của chu kỳ trước kèm cảnh báo "đang làm mới", tự động cập nhật khi có mã mới (tối đa chờ 5 giây).}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 2}{Phiên đăng nhập hết hạn/không hợp lệ: hệ thống ẩn QR đang hiển thị và yêu cầu đăng nhập lại; kết thúc thất bại. Sau đăng nhập, nhân viên có thể bắt đầu lại bước 1.}
-\ucbranch{E2 tại bước 3}{Tài khoản bị khóa hoặc không có quyền tại nhà máy: hệ thống không cung cấp QR, ẩn mã cũ và thông báo bị từ chối; kết thúc thất bại, không tạo giao dịch chấm công.}
-\ucbranch{E3 tại bước 4}{Không thể cấp mã, dữ liệu quyền quá hạn hoặc không có kết nối tới dịch vụ cấp: hệ thống thông báo chưa thể làm mới. Mã cũ chỉ được giữ tới hạn nếu chưa được biết là bị dùng/thu hồi; hết hạn thì ẩn. Không tự sinh mã trên thiết bị; kết thúc lần cấp thất bại. Khi kết nối phục hồi, thực hiện lại từ bước 2.}
-\ucbranch{E4 tại bước 5}{Màn hình không hiển thị được QR: hệ thống báo lỗi hiển thị, không thông báo đã có mã sử dụng được. Mã có thể đã được cấp nhưng chưa được dùng; không tạo giao dịch chấm công. Kết thúc thất bại; nhân viên có thể thử lại từ bước 1.}
-\ucfield{Hậu điều kiện thành công}{QR và thông tin hiệu lực được hiển thị theo chính sách đề xuất; việc quét sau đó vẫn phải được kiểm tra. Chỉ hiển thị mã không mở cổng và không tạo giao dịch chấm công.}
-\ucfield{Hậu điều kiện thất bại}{Không thông báo cấp/hiển thị thành công khi thao tác thất bại; không mở cổng hoặc tạo giao dịch chấm công. Mã cũ được xử lý theo từng ngoại lệ, không mặc định thu hồi toàn bộ mã chỉ vì lỗi màn hình.}
-\ucfield{FR liên quan}{Nhóm User and QR Code Management trong đề M1, trang 2; điện thoại có thể hiển thị QR trên app/web/email ở trang 1. Chưa cấp mã FR trong T03 (thuộc T08).}
-\ucfield{Quy tắc liên quan}{OQ-01: cấp mã phía hệ thống, chu kỳ làm mới 30 giây; OQ-03: chỉ tiếp tục khi mất WAN trong giới hạn dữ liệu quyền 30 phút. OQ-02 chống dùng lại thuộc UC quét cổng, không được bảo đảm chỉ bằng thao tác hiển thị.}
-\ucfield{NFR liên quan}{Chờ TV3 cấp mã. Áp dụng kiểm soát quyền, audit và bảo vệ dữ liệu cá nhân (đề trang 2). Giới hạn kiosk 2 giây được kiểm tra ở luồng quét cổng, không gán lại cho thời gian nhân viên xem QR.}
-\ucfield{Điểm cần review}{OQ-01/OQ-03 đã có phương án tại \path{docs/t01-decisions.md}, chờ TV3/TV5 review; không còn giả định app giữ secret. TV1 xác nhận quy ước chung; TV3 cấp mã NFR.}
+\ucbranch{E1 tại bước 2}{Phiên đăng nhập hết hạn: hệ thống yêu cầu đăng nhập lại, ẩn QR cũ nếu đang hiển thị. Sau khi đăng nhập thành công, nhân viên có thể bắt đầu lại từ bước 1.}
+\ucbranch{E2 tại bước 3}{Tài khoản bị khóa hoặc đang bị tạm ngưng: hiển thị thông báo tài khoản bị khóa, không cấp QR. Hướng dẫn liên hệ HR hoặc quản trị viên.}
+\ucbranch{E3 tại bước 4}{Không thể kết nối đến server cấp mã: hiển thị thông báo lỗi kết nối, đề nghị thử lại. Không hiển thị mã cũ (nếu mã cũ đã hết hạn).}
+\ucbranch{E4 tại bước 5}{Thiết bị không hỗ trợ hiển thị QR hoặc màn hình gặp lỗi: thông báo lỗi thiết bị, không cho rằng đã cấp mã thành công.}
+\ucfield{Hậu điều kiện thành công}{Mã QR động được hiển thị với thông tin nhà máy và thời hạn. Mã có hiệu lực trong 30 giây và có thể được sử dụng tại cổng trong thời gian đó (hoặc ±1 chu kỳ).}
+\ucfield{Hậu điều kiện thất bại}{Không hiển thị QR, không mở cổng, không tạo sự kiện chấm công.}
+\ucfield{FR liên quan}{FR-1.1: Hiển thị QR động trên app; FR-1.2: Chu kỳ thay đổi 30 giây; FR-1.3: Chống dùng lại (OQ-02)}
+\ucfield{NFR liên quan}{NFR-01: Thời gian phản hồi < 2s tại kiosk; NFR-03: Bảo mật dữ liệu cá nhân}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-01: Mã QR = HMAC(employeeId + timestamp + nonce, secretKey), thay đổi mỗi 30 giây
+  \item OQ-02: Mỗi mã chỉ sử dụng được một lần tại cổng
+  \item OQ-03: Chấp nhận mã lệch ±1 chu kỳ để xử lý đồng hồ lệch
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Không lưu secretKey trên thiết bị của nhân viên
+  \item QR chỉ hiển thị trên app và web portal, không gửi qua SMS
+  \item Email chỉ gửi QR tạm do HR cấp (xem UC-02)
+\end{itemize}}
 \end{usecasespec}

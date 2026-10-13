@@ -1,0 +1,46 @@
+% UC-12: Mở cổng thủ công
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-12}{Mở cổng thủ công}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Bảo vệ mở cổng thủ công trong các tình huống đặc biệt (mất điện, sự cố thiết bị, khẩn cấp) mà không thông qua quét QR. Mỗi lần mở phải được ghi nhận với lý do bắt buộc và không tạo sự kiện chấm công.}
+\ucfield{Actor chính}{ACT-04: Security Guard (Bảo vệ)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Bảo vệ nhấn nút mở cổng thủ công trên giao diện kiosk hoặc qua bảng điều khiển vật lý}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Bảo vệ đã đăng nhập vào kiosk hoặc có quyền mở cổng thủ công
+  \item Thiết bị kiosk và cổng đang hoạt động (có thể đang offline)
+  \item Không có sự kiện chống anti-passback đang chờ xử lý cho nhân viên liên quan (nếu áp dụng)
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Bảo vệ nhấn nút "Mở cổng thủ công" trên giao diện kiosk.}
+\ucstep{2}{Hệ thống hiển thị hộp thoại yêu cầu nhập lý do mở cổng: (A) Mất điện, (B) Sự cố thiết bị, (C) Khẩn cấp, (D) Khác (bắt buộc nhập text).}
+\ucstep{3}{Bảo vệ chọn hoặc nhập lý do.}
+\ucstep{4}{Hệ thống ghi nhận sự kiện: mã thiết bị, thời gian, actor, lý do, có ghi chú thêm hay không.}
+\ucstep{5}{Hệ thống ra lệnh mở cổng qua Turnstile API (nếu online) hoặc trực tiếp (nếu offline qua kết nối LAN).}
+\ucstep{6}{Hệ thống xác nhận cổng đã mở và ghi hoàn tất vào audit log.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 2}{Bảo vệ chọn "Khác" và nhập lý do: hệ thống kiểm tra lý do không rỗng trước khi tiếp tục.}
+\ucbranch{A2 tại bước 5}{Cổng không mở được (lỗi hardware): hệ thống ghi nhận lỗi, thông báo cho bảo vệ, vẫn giữ sự kiện mở thủ công trong log.}
+\ucbranch{A3 tại bước 5}{Kiosk offline: kiosk vẫn ra lệnh mở cổng qua kết nối LAN, sự kiện được lưu vào outbox để đồng bộ sau.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 1}{Bảo vệ không có quyền mở cổng thủ công: hệ thống từ chối, thông báo không đủ quyền.}
+\ucbranch{E2 tại bước 3}{Bảo vệ không nhập lý do hoặc hủy: hệ thống không mở cổng, trở về trạng thái chờ.}
+\ucfield{Hậu điều kiện thành công}{Cổng được mở, sự kiện mở thủ công được ghi vào audit log với đầy đủ thông tin, không tạo sự kiện chấm công.}
+\ucfield{Hậu điều kiện thất bại}{Cổng không mở, sự kiện không được ghi, bảo vệ phải thử lại hoặc báo cáo sự cố.}
+\ucfield{FR liên quan}{FR-2.4: Bảo vệ mở cổng thủ công có ghi lý do}
+\ucfield{NFR liên quan}{NFR-01: Phản hồi < 2s; NFR-05: Audit logging bắt buộc}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item Mở cổng thủ công không tạo sự kiện chấm công
+  \item Lý do mở cổng bắt buộc, không được bỏ trống
+  \item Số lần mở thủ công được thống kê và báo cáo
+  \item Bảo vệ phải chịu trách nhiệm về lý do đã ghi
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Không có cơ chế "đóng cổng thủ công" vì cổng tự động đóng sau khi mở
+  \item Sự kiện mở thủ công được dùng trong báo cáo đối soát với HR
+  \item Hệ thống có thể cấu hình cảnh báo khi số lần mở thủ công vượt ngưỡng
+\end{itemize}}
+\end{usecasespec}

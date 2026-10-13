@@ -1,0 +1,42 @@
+% UC-10: Đăng ký kiosk/cổng
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-10}{Đăng ký kiosk/cổng}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên đăng ký thiết bị kiosk mới vào hệ thống, cấu hình kết nối với Turnstile Control System và gán cho nhà máy.}
+\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Quản trị viên chọn chức năng "Thêm thiết bị mới" hoặc khi có thiết bị kiosk cần lắp đặt}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Quản trị viên đã đăng nhập và có quyền quản lý thiết bị
+  \item Thiết bị kiosk đã được lắp đặt vật lý và có địa chỉ IP mạng nội bộ
+  \item Turnstile Control System đã được cài đặt và có API endpoint
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Quản trị viên chọn "Thêm thiết bị kiosk" và nhập thông tin: mã thiết bị, tên hiển thị, địa chỉ IP/LAN, mô tả vị trí.}
+\ucstep{2}{Quản trị viên nhập cấu hình kết nối với Turnstile: URL endpoint, timeout, số cổng (turnstile) được điều khiển bởi kiosk này.}
+\ucstep{3}{Hệ thống kiểm tra địa chỉ IP không trùng với thiết bị đã đăng ký.}
+\ucstep{4}{Hệ thống ghi nhận thiết bị với trạng thái "Chưa kích hoạt" và sinh mã kích hoạt (activation code) dùng một lần.}
+\ucstep{5}{Quản trị viên gán thiết bị cho nhà máy (xem UC-13) và kích hoạt.}
+\ucstep{6}{Hệ thống xác nhận đăng ký thành công, ghi log audit.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 1}{Quản trị viên nhập mã thiết bị trùng với thiết bị đã có: hệ thống thông báo mã đã tồn tại, yêu cầu nhập mã khác.}
+\ucbranch{A2 tại bước 3}{Hệ thống phát hiện địa chỉ IP trùng: thông báo và đề nghị kiểm tra lại thông tin.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{Lỗi kết nối đến server xác thực thiết bị: ghi log lỗi, cho phép lưu tạm với trạng thái "Chờ xác thực", thông báo quản trị viên kiểm tra lại.}
+\ucfield{Hậu điều kiện thành công}{Thiết bị kiosk được đăng ký trong hệ thống với trạng thái "Sẵn sàng" hoặc "Chờ kích hoạt", có thể gán cho nhà máy.}
+\ucfield{Hậu điều kiện thất bại}{Thông tin thiết bị không được lưu hoặc lưu với trạng thái lỗi.}
+\ucfield{FR liên quan}{FR-2.1: Đăng ký kiosk/cổng}
+\ucfield{NFR liên quan}{NFR-01: Phản hồi < 2s; Audit logging cho mọi thay đổi cấu hình}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item Mỗi thiết bị phải có mã duy nhất trong toàn hệ thống
+  \item Kiosk không thể hoạt động nếu không được gán cho nhà máy
+  \item Mỗi kiosk có thể điều khiển 1 hoặc nhiều cổng
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Việc đăng ký chỉ thiết lập kết nối logic, không cấu hình mạng vật lý
+  \item Cần có tài liệu hướng dẫn cài đặt kiosk đi kèm
+\end{itemize}}
+\end{usecasespec}
