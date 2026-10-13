@@ -33,9 +33,7 @@ Hệ thống tự động cấp chứng danh QR khi nhân viên được tạo, 
 Nhóm use case này cho phép quản lý kiosk tại các trạm cổng và theo dõi trạng thái hoạt động.
 
 \input{sections/uc/UC-10}
-
-\subparagraph{UC-11: Theo dõi trạng thái trạm cổng}
-Quản lý sản xuất và bảo vệ có thể xem trạng thái online/offline của các trạm cổng, số lần quét trong ca và các cảnh báo.
+\input{sections/uc/UC-11}
 
 \subparagraph{UC-12: Mở cổng thủ công}
 Bảo vệ có thể mở cổng thủ công khi cần thiết (mất điện, sự cố). Mỗi lần mở cổng thủ công phải có ghi nhận lý do và được lưu vào audit log.
@@ -50,15 +48,9 @@ Quản trị viên gán mỗi trạm cổng/kiosk cho một nhà máy cụ thể
 Đây là nhóm chức năng cốt lõi của hệ thống, xử lý việc quét QR và ghi nhận sự kiện ra vào.
 
 \input{sections/uc/UC-20}
-
-\subparagraph{UC-21: Chống anti-passback}
-Hệ thống ngăn không cho nhân viên quét hai lần liên tiếp cùng một hướng mà không có sự kiện ngược lại ở giữa. Nếu vi phạm, hệ thống từ chối mở cổng và ghi cảnh báo.
-
-\subparagraph{UC-22: Xử lý offline}
-Khi mất kết nối WAN, kiosk tiếp tục mở cổng và ghi sự kiện vào outbox cục bộ. Mỗi sự kiện có eventId duy nhất để tránh trùng lặp khi đồng bộ.
-
-\subparagraph{UC-23: Đồng bộ outbox}
-Khi kết nối WAN được khôi phục, hệ thống tự động đồng bộ các sự kiện trong outbox lên server trung tâm theo thứ tự thời gian.
+\input{sections/uc/UC-21}
+\input{sections/uc/UC-22}
+\input{sections/uc/UC-23}
 
 % =============================================================================
 % 4. BÁO CÁO VÀ AUDIT
@@ -67,18 +59,10 @@ Khi kết nối WAN được khôi phục, hệ thống tự động đồng b�
 Nhóm use case phục vụ việc tổng hợp dữ liệu chấm công, đối soát và gửi cho HR.
 
 \input{sections/uc/UC-30}
-
-\subparagraph{UC-31: Đối soát chấm công}
-Quản lý sản xuất đối soát dữ liệu chấm công với HR trước khi tính lương. Hệ thống hỗ trợ xuất dữ liệu theo định dạng chuẩn.
-
-\subparagraph{UC-32: HR điều chỉnh chấm công}
-HR có thể yêu cầu điều chỉnh sự kiện chấm công (thêm, sửa, xóa). Yêu cầu phải được quản lý sản xuất duyệt trước khi áp dụng.
-
-\subparagraph{UC-33: Gửi dữ liệu HR}
-Hệ thống tự động gửi dữ liệu chấm công hằng tháng cho HR/Payroll qua API lúc 00:30 ngày 1 hằng tháng, có cơ chế retry nếu thất bại.
-
-\subparagraph{UC-34: Xem audit log}
-HR và bảo vệ có thể xem audit log ghi nhận mọi thay đổi về dữ liệu chấm công, cấu hình hệ thống và các sự kiện bất thường.
+\input{sections/uc/UC-31}
+\input{sections/uc/UC-32}
+\input{sections/uc/UC-33}
+\input{sections/uc/UC-34}
 
 % =============================================================================
 % 5. QUẢN TRỊ HỆ THỐNG
@@ -86,14 +70,9 @@ HR và bảo vệ có thể xem audit log ghi nhận mọi thay đổi về dữ
 \subsection{Quản trị hệ thống}
 Cho phép quản trị viên cấu hình và bảo trì hệ thống.
 
-\subparagraph{UC-40: Quản lý vai trò và quyền (RBAC)}
-Quản trị viên tạo, sửa, xóa vai trò và phân quyền cho từng actor theo nguyên tắc RBAC (Role-Based Access Control).
-
-\subparagraph{UC-41: Cấu hình ca làm việc}
-Quản trị viên định nghĩa các ca làm việc (giờ bắt đầu, kết thúc, số ca) áp dụng cho từng nhà máy hoặc từng nhân viên.
-
-\subparagraph{UC-42: Cấu hình hệ thống}
-Quản trị viên cấu hình các tham số hệ thống như chu kỳ làm mới QR, thời gian chờ anti-passback, ngưỡng cảnh báo.
+\input{sections/uc/UC-40}
+\input{sections/uc/UC-41}
+\input{sections/uc/UC-42}
 
 % =============================================================================
 % YÊU CẦU CHỨC NĂNG BỔ SUNG

@@ -1,0 +1,41 @@
+% UC-23: Đồng bộ outbox
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-23}{Đồng bộ outbox}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Khi kết nối WAN được khôi phục, kiosk tự động đồng bộ các sự kiện trong outbox lên server trung tâm theo thứ tự thời gian. Server kiểm tra eventId để tránh ghi trùng.}
+\ucfield{Actor chính}{Không có (hệ thống tự động)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Kiosk phát hiện kết nối WAN được khôi phục, hoặc định kỳ khi có sự kiện chờ trong outbox}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Kiosk đang online
+  \item Có sự kiện trong outbox cục bộ
+  \item Kết nối đến server trung tâm ổn định
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Kiosk ghi log "Bắt đầu đồng bộ outbox" khi phát hiện kết nối phục hồi.}
+\ucstep{2}{Kiosk truy vấn danh sách sự kiện trong outbox, sắp xếp theo timestamp tăng dần.}
+\ucstep{3}{Kiosk gửi batch sự kiện lên server (mỗi batch tối đa 100 sự kiện để giảm overhead).}
+\ucstep{4}{Server nhận batch, kiểm tra từng eventId để tránh trùng lặp.}
+\ucstep{5}{Server ghi các sự kiện mới vào cơ sở dữ liệu chính, bỏ qua các sự kiện đã tồn tại.}
+\ucstep{6}{Server trả về danh sách eventId đã được ghi thành công.}
+\ucstep{7}{Kiosk xóa các sự kiện đã được ghi thành công khỏi outbox cục bộ.}
+\ucstep{8}{Nếu còn sự kiện trong outbox, lặp lại bước 3 cho đến khi outbox trống.}
+\ucstep{9}{Kiosk ghi log "Đồng bộ outbox hoàn tất" khi kết thúc.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 4}{Server trả về lỗi cho một số sự kiện: kiosk giữ lại các sự kiện lỗi, retry với exponential backoff.}
+\ucbranch{A2 tại bước 5}{Server phát hiện eventId trùng: bỏ qua sự kiện trùng, vẫn xóa khỏi outbox cục bộ.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{Mất kết nối trong quá trình gửi: kiosk giữ lại batch, retry khi kết nối phục hồi.}
+\ucbranch{E2 tại bước 3}{Server trả về lỗi nghiêm trọng: kiosk dừng đồng bộ, ghi cảnh báo, chờ can thiệp.}
+\ucfield{Hậu điều kiện thành công}{Tất cả sự kiện trong outbox được đồng bộ lên server, outbox cục bộ trống, trạng thái anti-passback được cập nhật trên cả kiosk và server.}
+\ucfield{Hậu điều kiện thất bại}{Một số sự kiện có thể chưa được đồng bộ, outbox còn sự kiện chờ.}
+\ucfield{FR liên quan}{FR-3.4: Đồng bộ outbox}
+\ucfield{NFR liên quan}{NFR-01: Thời gian đồng bộ nhanh nhất có thể; NFR-02: Không mất dữ liệu}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-11: eventId (UUID) đảm bảo idempotency
+  \item OQ-13: Sự kiện phải được gửi theo thứ tự timestamp
+  \item OQ-14: Retry với exponential backoff để tránh overload server
+\end{itemize}}
+\end{usecasespec}

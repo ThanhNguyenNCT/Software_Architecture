@@ -1,0 +1,47 @@
+% UC-33: Gửi dữ liệu HR
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-33}{Gửi dữ liệu HR}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Hệ thống tự động gửi dữ liệu chấm công hằng tháng cho HR/Payroll qua API. Việc gửi diễn ra lúc 00:30 ngày 1 hằng tháng, có cơ chế retry nếu thất bại. HR có thể yêu cầu gửi lại nếu cần đối soát.}
+\ucfield{Actor chính}{Hệ thống tự động}
+\ucfield{Actor phụ}{ACT-03: HR Staff -- có thể yêu cầu gửi lại}
+\ucfield{Trigger}{Định kỳ (00:30 ngày 1 hằng tháng) hoặc theo yêu cầu của HR}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Đến thời điểm gửi định kỳ hoặc HR yêu cầu
+  \item Dữ liệu chấm công tháng đã được đối soát
+  \item API HR/Payroll sẵn sàng nhận dữ liệu
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Hệ thống tự động kích hoạt job gửi dữ liệu vào lúc 00:30 ngày 1 tháng (hoặc HR chọn "Gửi dữ liệu").}
+\ucstep{2}{Hệ thống truy vấn dữ liệu chấm công tháng: tất cả sự kiện, điều chỉnh đã duyệt, ca làm việc.}
+\ucstep{3}{Hệ thống tổng hợp và định dạng dữ liệu theo chuẩn API của HR/Payroll (JSON hoặc CSV).}
+\ucstep{4}{Hệ thống gửi request API đến HR/Payroll với dữ liệu và xác thực.}
+\ucstep{5}{HR/Payroll xác nhận nhận được dữ liệu và trả về mã xác nhận.}
+\ucstep{6}{Hệ thống ghi nhận kết quả gửi: thời gian, dữ liệu gửi, mã xác nhận, trạng thái.}
+\ucstep{7}{Hệ thống đánh dấu dữ liệu tháng đã gửi, khóa không cho điều chỉnh (trừ khi có yêu cầu đặc biệt).}
+\ucstep{8}{Hệ thống gửi thông báo cho quản lý và HR về việc gửi thành công.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 4}{Gửi thất bại lần đầu: hệ thống retry sau 5 phút, tối đa 3 lần với exponential backoff.}
+\ucbranch{A2 tại bước 4}{API HR trả về lỗi validation: hệ thống ghi lỗi chi tiết, gửi cảnh báo cho quản trị viên để kiểm tra.}
+\ucbranch{A3}{HR yêu cầu gửi lại: quản trị viên xác nhận và kích hoạt gửi lại, tạo audit log.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 4}{Retry thất bại sau 3 lần: hệ thống gửi cảnh báo nghiêm trọng, ghi log chi tiết, dữ liệu vẫn sẵn sàng để gửi thủ công.}
+\ucbranch{E2 tại bước 4}{API HR không phản hồi: hệ thống giữ dữ liệu trong queue, retry định kỳ, thông báo cho quản trị.}
+\ucfield{Hậu điều kiện thành công}{Dữ liệu chấm công được gửi và xác nhận bởi HR/Payroll, dữ liệu tháng bị khóa.}
+\ucfield{Hậu điều kiện thất bại}{Dữ liệu chưa được gửi thành công, vẫn có thể gửi lại, dữ liệu chưa bị khóa.}
+\ucfield{FR liên quan}{FR-4.4: Gửi dữ liệu HR}
+\ucfield{NFR liên quan}{NFR-01: Gửi trước 12:00 trưa ngày 1; NFR-05: Audit logging}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-19: Dữ liệu gửi phải đầy đủ, đã đối soát và có mã xác nhận
+  \item OQ-20: Không gửi trùng: kiểm tra đã gửi trước khi gửi lại
+  \item OQ-21: Retry với exponential backoff: 5 phút, 15 phút, 45 phút
+  \item OQ-22: Dữ liệu đã gửi không thể điều chỉnh trừ khi có yêu cầu đặc biệt từ HR
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item API endpoint và định dạng dữ liệu phải được thống nhất với HR/Payroll trước khi triển khai
+  \item Cần xử lý trường hợp HR/Payroll không sử dụng API (file export thay thế)
+\end{itemize}}
+\end{usecasespec}

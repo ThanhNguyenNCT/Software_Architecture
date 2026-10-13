@@ -1,0 +1,40 @@
+% UC-32: HR điều chỉnh chấm công
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-32}{HR điều chỉnh chấm công}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{HR có thể yêu cầu điều chỉnh sự kiện chấm công (thêm, sửa, xóa). Yêu cầu phải được quản lý sản xuất duyệt trước khi áp dụng. Đảm bảo tính minh bạch và có thể kiểm toán.}
+\ucfield{Actor chính}{ACT-03: HR Staff (Nhân sự)}
+\ucfield{Actor phụ}{ACT-02: Production Supervisor (Quản lý sản xuất) -- duyệt yêu cầu}
+\ucfield{Trigger}{HR chọn yêu cầu điều chỉnh hoặc nhận được thông tin cần điều chỉnh từ nhân viên/quản lý}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item HR đã đăng nhập
+  \item Có dữ liệu chấm công cần điều chỉnh
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{HR chọn chức năng "Yêu cầu điều chỉnh chấm công".}
+\ucstep{2}{HR chọn nhân viên và khoảng thời gian cần điều chỉnh.}
+\ucstep{3}{HR nhập thông tin điều chỉnh: loại (thêm/sửa/xóa), sự kiện cũ (nếu sửa/xóa), sự kiện mới (nếu thêm/sửa), lý do điều chỉnh.}
+\ucstep{4}{Hệ thống kiểm tra dữ liệu hợp lệ: không trùng với sự kiện đã điều chỉnh, thời gian hợp lý.}
+\ucstep{5}{Hệ thống tạo yêu cầu điều chỉnh với trạng thái "Chờ duyệt" và gửi thông báo cho quản lý.}
+\ucstep{6}{Quản lý xem xét yêu cầu, có thể phê duyệt hoặc từ chối kèm ghi chú.}
+\ucstep{7}{Nếu duyệt, hệ thống áp dụng điều chỉnh và ghi nhận vào audit log.}
+\ucstep{8}{HR và quản lý nhận thông báo về kết quả.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 6}{Quản lý từ chối: hệ thống cập nhật trạng thái, gửi thông báo cho HR với lý do từ chối. HR có thể tạo yêu cầu mới.}
+\ucbranch{A2 tại bước 6}{Quản lý yêu cầu bổ sung thông tin: gửi yêu cầu về cho HR để bổ sung.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 4}{Dữ liệu điều chỉnh không hợp lệ: hiển thị thông báo lỗi, yêu cầu nhập lại.}
+\ucbranch{E2 tại bước 7}{Không thể áp dụng điều chỉnh (dữ liệu đã bị khóa hoặc xung đột): thông báo lỗi, HR phải tạo yêu cầu mới.}
+\ucfield{Hậu điều kiện thành công}{Điều chỉnh được áp dụng, dữ liệu chấm công được cập nhật, mọi thay đổi được ghi vào audit log.}
+\ucfield{Hậu điều kiện thất bại}{Yêu cầu bị từ chối hoặc không thể áp dụng, dữ liệu giữ nguyên.}
+\ucfield{FR liên quan}{FR-4.3: HR điều chỉnh chấm công có duyệt}
+\ucfield{NFR liên quan}{NFR-05: Audit logging bắt buộc; NFR-01: Thông báo kịp thời}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-15: HR không có quyền sửa trực tiếp, phải qua quy trình yêu cầu/duyệt
+  \item OQ-16: Mỗi yêu cầu phải có lý do rõ ràng
+  \item OQ-17: Mọi điều chỉnh được ghi vào audit log với người yêu cầu, người duyệt, thời gian
+  \item OQ-18: Dữ liệu đã bị khóa (sau khi gửi HR) không thể điều chỉnh
+\end{itemize}}
+\end{usecasespec}
