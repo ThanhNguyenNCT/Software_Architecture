@@ -163,7 +163,81 @@ Mục~\ref{subsec:external-systems}.
 \todo{HR/Payroll System (nhận dữ liệu qua API trước 12:00 ngày 1 hằng tháng); Turnstile Control System (API mở/đóng cổng).}
 
 \subsection{Giả định và ràng buộc}
-\todo{Theo tab Giả định trong file kế hoạch: QR động, on-premise, offline giới hạn, cách gửi dữ liệu HR, tech stack, demo.}
+\label{subsec:assumptions}
+
+Giả định là điều nhóm coi là đúng để thiết kế, dù đề bài không nói tới
+hoặc chưa xác nhận. Ràng buộc là giới hạn cố định mà thiết kế phải tuân
+theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Nội dung khớp tab Giả
+định trong file kế hoạch nhóm, chốt ngày 13/10/2026. Thuật ngữ viết tắt
+được giải thích ở Phụ lục~\ref{sec:glossary}.
+
+\subsubsection{Giả định thiết kế}
+
+\begin{xltabular}{\textwidth}{|p{1.1cm}|p{2.4cm}|X|X|}
+  \caption{Giả định thiết kế}\label{tab:assumptions}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Chủ đề} & \textbf{Giả định} & \textbf{Lý do} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Chủ đề} & \textbf{Giả định} & \textbf{Lý do} \\ \hline
+  \endhead
+  GT-01 & Mã QR động &
+    Mã gồm \texttt{employeeId}, thời điểm và chữ ký HMAC. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
+    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. \\ \hline
+  GT-02 & Mã QR tạm &
+    Email chỉ dùng để gửi mã QR tạm do HR cấp. Mã tạm hết hạn sau một ngày. &
+    Phục vụ nhân viên quên hoặc hỏng điện thoại mà không mở thêm kênh cấp mã thường xuyên. \\ \hline
+  GT-03 & Kiểm tra mã tại cổng &
+    Kiosk tự kiểm tra mã bằng secret lưu sẵn. Kiosk không gọi server khi quét. &
+    Đường quét không phụ thuộc mạng và server, để đạt thời gian phản hồi $\le$ 2 giây. \\ \hline
+  GT-04 & Mất kết nối &
+    Kiosk vẫn kiểm tra mã và mở cổng. Sự kiện được ghi vào outbox và gửi lên khi có mạng lại. Mỗi sự kiện có \texttt{eventId} để server không ghi trùng. Không đồng bộ hai chiều. &
+    Đề bài không bắt buộc chạy offline. Nhóm chỉ xử lý mức tối thiểu để không mất bản ghi khi rớt mạng ngắn. \\ \hline
+  GT-05 & Hạ tầng &
+    Triển khai on-premise. Mỗi nhà máy có một edge server; công ty có một server trung tâm. Hai nhà máy nối với nhau qua VPN. &
+    Cổng xoay và kiosk nằm trong LAN nhà máy nên độ trễ thấp. Dữ liệu cá nhân nằm trong hạ tầng của công ty. \\ \hline
+  GT-06 & Gửi dữ liệu HR &
+    Hệ thống tự đẩy dữ liệu tháng trước lúc 00:30 ngày 1, có retry khi lỗi. HR/Payroll có API để tự lấy lại dữ liệu khi đối soát. &
+    Hạn chót là 12:00 ngày 1. Từ 00:30 đến 12:00 còn hơn 11 giờ để retry hoặc lấy thủ công. \\ \hline
+  GT-07 & API bên ngoài &
+    API cổng xoay nhận lệnh mở cho từng lượt và trả kết quả trong LAN. API của HR/Payroll nhận dữ liệu chấm công theo lô. Đề bài chưa mô tả định dạng. Nhóm tự định nghĩa và dùng mock. &
+    Đề bài chỉ nói hai hệ thống có API, không đưa đặc tả. \\ \hline
+  GT-08 & Demo M2 &
+    Toàn bộ chạy trên một laptop. Điện thoại cùng mạng Wi-Fi hiển thị QR, webcam làm máy quét. API cổng xoay và API HR/Payroll là mock. &
+    Nhóm không có ngân sách thuê máy chủ. Báo cáo tách view triển khai demo khỏi kiến trúc vật lý thật (Mục~7). \\ \hline
+\end{xltabular}
+
+\subsubsection{Ràng buộc}
+
+\begin{xltabular}{\textwidth}{|p{1.1cm}|X|p{3.2cm}|}
+  \caption{Ràng buộc của hệ thống}\label{tab:constraints}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} & \textbf{Nguồn} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} & \textbf{Nguồn} \\ \hline
+  \endhead
+  RB-01 & Thời gian phản hồi tại kiosk $\le$ 2 giây khi tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. & Đề bài \\ \hline
+  RB-02 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. & Đề bài \\ \hline
+  RB-03 & Dữ liệu chấm công gửi sang HR/Payroll qua API và sẵn sàng đối soát trước 12:00 ngày 1 mỗi tháng. & Đề bài \\ \hline
+  RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. & Đề bài; nhóm cụ thể hóa \\ \hline
+  RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. & Đề bài \\ \hline
+  RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. & Đề bài \\ \hline
+  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dự kiến dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. TV3 kiểm tra số hiệu và hiệu lực ở Mục~3 trước khi trích dẫn. & Đề bài; tab Giả định \\ \hline
+  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. & Nhóm chọn theo kỹ năng thành viên và yêu cầu hiện thực ở M2 \\ \hline
+  RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. & Điều kiện của nhóm \\ \hline
+\end{xltabular}
+
+\subsubsection{Rủi ro đã biết của các giả định}
+
+Reviewer của nhóm nêu một số điểm yếu trong các giả định trên. Nhóm
+giữ nguyên quyết định và ghi lại rủi ro để xử lý ở các mục sau:
+\begin{itemize}
+  \item GT-03: secret nằm trên mọi kiosk. Mất một kiosk có thể làm lộ khóa. Cách quản lý và thay khóa trình bày ở Mục~3 và ADR ở Mục~8.
+  \item GT-01 và GT-03: mỗi kiosk tự nhớ mã đã dùng. Cùng một mã có thể được quét ở hai kiosk khác nhau trong cửa sổ hiệu lực 90 giây. Anti-passback và đối soát phát hiện trường hợp này sau khi xảy ra.
+  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7.
+  \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả use case gửi dữ liệu HR ở Mục~2.
+\end{itemize}
 
 \subsection{Sơ đồ ngữ cảnh hệ thống}
 \placeholderfig{Sơ đồ ngữ cảnh hệ thống (C4 -- Level 1)}{fig:system-context}

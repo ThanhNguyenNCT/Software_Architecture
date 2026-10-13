@@ -3,8 +3,54 @@
 % Task: T06 (thuật ngữ), T03 (mẫu UC – TV2), T04 (mẫu ADR – TV6)  ·  ~2 trang
 % =============================================================================
 \section{Thuật ngữ}\label{sec:glossary}
-\todo{Bảng thuật ngữ: QR động, TOTP/HMAC, anti-passback, outbox, edge server, ...}
 
+Bảng~\ref{tab:glossary} giải thích thuật ngữ và từ viết tắt dùng trong
+báo cáo, xếp theo thứ tự chữ cái. Thuật ngữ tiếng Anh được giữ nguyên
+khi đó là cách gọi thông dụng trong ngành.
+
+\begin{xltabular}{\textwidth}{|p{3.4cm}|X|}
+  \caption{Thuật ngữ và từ viết tắt}\label{tab:glossary}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
+  \endhead
+  Actor & Vai trò tương tác trực tiếp với hệ thống trong use case. Ví dụ: Employee, HR Staff. \\ \hline
+  ADR (Architecture Decision Record) & Bản ghi một quyết định kiến trúc: bối cảnh, quyết định, phương án đã cân nhắc và hệ quả. \\ \hline
+  Anti-passback & Quy tắc không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy khi chưa có lượt ra. Dùng để chống đưa mã cho người khác quẹt hộ. \\ \hline
+  API & Giao diện lập trình để hai hệ thống trao đổi dữ liệu. Báo cáo này dùng API qua HTTP. \\ \hline
+  Architecture characteristic & Đặc tính kiến trúc: tiêu chí thành công của hệ thống ngoài chức năng. Ví dụ: hiệu năng, độ tin cậy, bảo mật. \\ \hline
+  Audit log & Nhật ký ghi ai làm gì, lúc nào, trên dữ liệu nào, giá trị trước và sau. Giao diện không cho sửa hoặc xóa. \\ \hline
+  C4 model & Cách vẽ sơ đồ kiến trúc theo bốn mức: Context, Container, Component, Code. \\ \hline
+  Chu kỳ mã & Khoảng thời gian một mã QR động có hiệu lực. Hệ thống dùng chu kỳ 30 giây. \\ \hline
+  Docker Compose & Công cụ khai báo và chạy nhiều container cùng lúc bằng một file cấu hình. \\ \hline
+  Đối soát & Việc so khớp dữ liệu chấm công giữa hệ thống này và HR/Payroll để phát hiện thiếu, thừa hoặc sai lệch trước khi chốt công. \\ \hline
+  Edge server & Máy chủ đặt tại từng nhà máy. Nó nằm trong LAN cùng kiosk và cổng xoay. \\ \hline
+  \texttt{eventId} & Mã định danh duy nhất của một sự kiện ra vào. Server dựa vào mã này để bỏ qua sự kiện gửi trùng. \\ \hline
+  Fitness function & Phép kiểm tra tự động hoặc thủ công dùng để xác nhận kiến trúc vẫn đạt một đặc tính đã đặt ra. \\ \hline
+  FR (Functional Requirement) & Yêu cầu chức năng: hệ thống phải làm gì. \\ \hline
+  HMAC & Mã xác thực thông điệp dùng hàm băm và khóa bí mật. Không có khóa thì không tạo được chữ ký. \\ \hline
+  HR/Payroll & Hệ thống nhân sự và tiền lương hiện có của TMC, nhận dữ liệu chấm công từ hệ thống này. \\ \hline
+  Idempotency & Tính chất gửi lại cùng một yêu cầu nhiều lần cho kết quả như gửi một lần. \\ \hline
+  Kiosk & Thiết bị đặt tại cổng, gồm máy quét QR và màn hình. Kiosk đọc mã và gửi lệnh mở cổng. \\ \hline
+  LAN, WAN & LAN là mạng nội bộ trong một nhà máy. WAN là kết nối giữa các địa điểm, ở đây là giữa hai nhà máy và server trung tâm. \\ \hline
+  Mock & Chương trình giả lập một hệ thống bên ngoài. Nhóm dùng mock để phát triển và kiểm thử khi không có hệ thống thật. \\ \hline
+  NFR (Non-Functional Requirement) & Yêu cầu phi chức năng: hệ thống phải đạt chất lượng nào, ví dụ thời gian phản hồi, bảo mật. \\ \hline
+  On-premise & Triển khai trên máy chủ của công ty, do công ty vận hành. Không dùng cloud công cộng. \\ \hline
+  Outbox & Hàng đợi ghi xuống đĩa các sự kiện chưa gửi được. Sự kiện chỉ bị xóa khỏi outbox sau khi bên nhận xác nhận đã lưu. \\ \hline
+  QR động & Mã QR thay đổi theo chu kỳ, chứa \texttt{employeeId}, thời điểm và chữ ký HMAC. \\ \hline
+  QR tạm & Mã QR do HR cấp qua email cho trường hợp ngoại lệ. Mã hết hạn sau một ngày. \\ \hline
+  RabbitMQ & Phần mềm message broker. Nó chuyển thông điệp bất đồng bộ giữa các thành phần. \\ \hline
+  RBAC (Role-Based Access Control) & Phân quyền theo vai trò: quyền gán cho vai trò, người dùng nhận quyền qua vai trò được giao. \\ \hline
+  Retry & Gửi lại một yêu cầu đã thất bại. Thời gian chờ giữa các lần thường tăng dần. \\ \hline
+  Secret & Khóa bí mật dùng để ký và kiểm tra chữ ký HMAC của mã QR. \\ \hline
+  Stakeholder & Cá nhân hoặc tổ chức có quyền lợi hay trách nhiệm liên quan đến hệ thống. Họ có thể không trực tiếp dùng nó. \\ \hline
+  TOTP & Mật khẩu dùng một lần theo thời gian: sinh mã từ khóa bí mật và thời điểm hiện tại. Mã QR động của hệ thống dùng cùng nguyên lý. \\ \hline
+  Turnstile (cổng xoay) & Cổng cơ khí cho từng người đi qua. Hệ thống điều khiển cổng xoay của TMC có API mở và đóng cổng. \\ \hline
+  Use case & Mô tả một chuỗi tương tác giữa actor và hệ thống để đạt một mục tiêu cụ thể. \\ \hline
+  VPN & Mạng riêng ảo, nối mạng nội bộ của hai nhà máy và server trung tâm qua Internet có mã hóa. \\ \hline
+\end{xltabular}
 \section{Mẫu đặc tả use case}\label{sec:usecase-template}
 \todo{TV2 (T03): giải thích ngắn từng trường của mẫu. Mẫu gốc: \texttt{templates/usecase-template.tex}, môi trường \texttt{usecasespec} trong \texttt{config/macros.tex}; ví dụ đã điền ở mục~\ref{uc:UC-01}.}
 
