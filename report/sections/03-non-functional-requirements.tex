@@ -371,25 +371,28 @@ Measure).
 
 \begin{itemize}
   \item \textbf{NFR liên quan:} NFR-PRIV-01.
-  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể yêu cầu
-  truy cập dữ liệu cá nhân.
-  \item \textbf{Stimulus:} Một yêu cầu truy xuất hoặc xử lý dữ liệu
-  được gửi đến hệ thống, bao gồm yêu cầu từ tài khoản không có
-  quyền phù hợp.
-  \item \textbf{Environment:} Hệ thống đang hoạt động và phạm vi
-  dữ liệu, mục đích xử lý, quyền truy cập cùng các quy tắc lưu giữ
-  đã được xác định.
-  \item \textbf{Artifact:} Các API, chức năng xử lý dữ liệu cá nhân,
-  cơ sở dữ liệu và cơ chế kiểm soát truy cập có liên quan.
-  \item \textbf{Response:} Hệ thống chỉ cung cấp hoặc xử lý dữ liệu
-  trong phạm vi được phép; từ chối yêu cầu truy cập trái quyền và
-  ghi nhận sự kiện cần kiểm toán theo chính sách.
-  \item \textbf{Response Measure:} Kiểm thử các trường hợp truy cập
-  hợp lệ và trái quyền; xác nhận tài khoản không thể truy xuất dữ
-  liệu vượt quá quyền được cấp. Đối chiếu việc xử lý dữ liệu với
-  các yêu cầu pháp lý áp dụng và chính sách dữ liệu của hệ thống.
-  Các tiêu chí tuân thủ chi tiết được phân tích tại
-  Mục~\ref{subsec:personal-data-compliance}.
+  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể dữ liệu 
+  thực hiện yêu cầu truy cập thông tin cá nhân.
+  \item \textbf{Stimulus:} Một yêu cầu truy xuất, tra cứu hoặc xử 
+  lý dữ liệu được gửi đến hệ thống, bao gồm cả các trường hợp phát 
+  sinh từ tài khoản không có thẩm quyền hoặc vượt quá phạm vi phân quyền.
+  \item \textbf{Environment:} Hệ thống đang vận hành trực tuyến; 
+  phạm vi dữ liệu cá nhân, mục đích xử lý, ma trận phân quyền truy 
+  cập cùng các quy tắc lưu giữ đã được thiết lập.
+  \item \textbf{Artifact:} Các thành phần API quản lý nhân sự, dịch 
+  vụ xử lý dữ liệu cá nhân, tầng cơ sở dữ liệu và cơ chế kiểm soát 
+  truy cập phân tầng (RBAC).
+  \item \textbf{Response:} Hệ thống chỉ cho phép truy xuất hoặc xử lý 
+  dữ liệu nằm trong phạm vi được cấp phép; tự động từ chối các yêu cầu 
+  trái quyền và lập tức ghi nhận sự kiện vào nhật ký kiểm toán (audit log) 
+  theo đúng chính sách bảo mật.
+  \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản 
+  truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể 
+  xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc 
+  xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện 
+  hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và 
+  Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được 
+  phân tích tại Mục~\ref{subsec:personal-data-compliance}.
 \end{itemize}
 
 \subsection{Bảo mật mã QR}
