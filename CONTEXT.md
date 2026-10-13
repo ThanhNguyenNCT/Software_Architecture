@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 11/10/2026 (TV3, sau T10).
+Cập nhật lần cuối: 13/10/2026 (TV1, sau T05).
 
 ## Dự án trong 5 dòng
 
@@ -96,6 +96,7 @@ Cả nhóm cần chốt các đề xuất này (ảnh hưởng TV3, TV5, TV6) tr
 | T04 mẫu ADR | Có môi trường `adr` + ví dụ ADR-01 trong mục 8; TV6 cần chốt trường và viết vào Phụ lục |
 | Nhánh TV2 sau merge | 2 commit chưa merge (docs T01–T03 + **file .xlsx kế hoạch bị commit vào repo**) — cần PR riêng, bỏ file .xlsx |
 | T10 NFR | Xong |
+| T05 mục tiêu, phạm vi, stakeholder, actor | Nháp xong trong `01-context.tex` (1.2–1.4): 5 mục tiêu MT1–MT5, phạm vi trong/ngoài, bảng stakeholder, bảng 6 actor — PR của TV1, chờ TV6 review. Bảng actor bám quy tắc quyền trong `docs/t01-decisions.md` mục 3 |
 
 ## Cách làm việc (tóm tắt)
 
