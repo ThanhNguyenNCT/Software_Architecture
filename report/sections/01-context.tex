@@ -70,8 +70,8 @@ của từng nhóm.
 Đề bài cho phép đề xuất thêm yêu cầu. Nhóm bổ sung sáu chức năng dưới đây.
 Lý do và đặc tả chi tiết nằm ở Mục~2.
 \begin{itemize}
-  \item Mã QR động, đổi theo chu kỳ ngắn, để ảnh chụp màn hình không dùng lại được.
-  \item Mã QR tạm do HR cấp qua email công ty khi nhân viên không dùng được điện thoại.
+  \item Mã QR động, đổi mỗi 30 giây và mỗi mã chỉ dùng một lần, để ảnh chụp màn hình không dùng lại được.
+  \item Mã QR tạm do HR cấp qua email khi nhân viên không dùng được điện thoại. Mã tạm hết hạn sau một ngày.
   \item Chống quẹt hộ (anti-passback): không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy.
   \item Bảo vệ mở cổng thủ công, bắt buộc ghi lý do và lưu audit.
   \item Khai báo ca làm việc để báo cáo phân biệt đi trễ, về sớm và ca qua đêm.
@@ -112,7 +112,7 @@ với hệ thống. Actor xuất hiện trong use case.
     \rowcolor{gray!20}\textbf{Stakeholder} & \textbf{Quan tâm chính} & \textbf{Ảnh hưởng đến kiến trúc} \\ \hline
     Ban giám đốc TMC & Chi phí đầu tư và vận hành; số liệu chuyên cần của hai nhà máy. & Ưu tiên triển khai on-premise, chi phí thấp; cần báo cáo tổng hợp toàn công ty. \\ \hline
     Phòng Nhân sự & Dữ liệu chấm công đúng, đủ, kịp hạn chốt công. & Hạn 12:00 ngày 1; quy trình điều chỉnh có duyệt; đối soát với HR/Payroll. \\ \hline
-    Nhân viên hai nhà máy & Qua cổng nhanh, không bị ghi sai công; thông tin cá nhân không bị lộ. & Phản hồi kiosk $\le$ 2 giây; mã QR không chứa dữ liệu cá nhân; nhân viên xem được lịch sử chấm công của mình. \\ \hline
+    Nhân viên hai nhà máy & Qua cổng nhanh, không bị ghi sai công; thông tin cá nhân không bị lộ. & Phản hồi kiosk $\le$ 2 giây; mã QR chỉ chứa mã nhân viên và thời điểm, không chứa họ tên hay thông tin liên lạc; nhân viên xem được lịch sử chấm công của mình. \\ \hline
     Quản lý sản xuất & Biết ai có mặt trong ca, ai đi trễ. & Báo cáo theo bộ phận và ca; dữ liệu giới hạn theo bộ phận được giao. \\ \hline
     Đội bảo vệ & Cổng chạy ổn định; xử lý được trường hợp ngoại lệ. & Có quy trình mở cổng thủ công; cảnh báo khi kiosk hoặc cổng lỗi. \\ \hline
     Bộ phận IT của TMC & Triển khai, sao lưu, giám sát, xử lý sự cố. & Chạy được trên máy chủ nội bộ tại mỗi nhà máy; có log và giám sát. \\ \hline
