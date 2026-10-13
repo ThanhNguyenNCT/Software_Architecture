@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 11/10/2026 (TV3, sau T10).
+Cập nhật lần cuối: 13/10/2026 (TV1, sau T05).
 
 ## Dự án trong 5 dòng
 
@@ -63,9 +63,9 @@ Cập nhật lần cuối: 11/10/2026 (TV3, sau T10).
 | G4 | 22–23/10 | Review chéo bằng comment → sửa → TV1 ghép bản cuối, đánh số hình/bảng |
 | Nộp | 24/10 | Soát, xuất PDF, TV1 nộp LMS trước 22:00, gửi ảnh xác nhận vào nhóm |
 
-## Giả định thiết kế (baseline) và đề xuất đang chờ duyệt
+## Giả định thiết kế đã chốt
 
-Baseline (tab Giả định, đã thống nhất ở kickoff T01):
+**Đã chốt** theo cột "Quyết định" của tab Giả định (nhóm xác nhận lại 13/10/2026):
 
 - QR động `employeeId + timestamp + HMAC`, đổi mỗi 30 s, lệch ±1 chu kỳ, mỗi mã dùng 1 lần. Email chỉ gửi QR tạm do HR cấp.
 - Kiosk tự kiểm tra QR bằng secret lưu sẵn, không gọi server (để đạt ≤ 2 s).
@@ -76,15 +76,14 @@ Baseline (tab Giả định, đã thống nhất ở kickoff T01):
 - Demo M2: 1 laptop, điện thoại cùng wifi hiện QR, webcam làm máy quét, mock Turnstile API & HR API. Báo cáo tách view demo khỏi deployment thật.
 - Pháp lý: Nghị định 13/2023/NĐ-CP, Luật BVDLCN 2025 (TV3 kiểm tra lại văn bản; reviewer đề nghị bổ sung NĐ 356/2025/NĐ-CP).
 
-**Chưa thống nhất:** TV2 đã viết `docs/t01-decisions.md` (nhánh `report/tv2-t01-t03-usecase-template`, **chưa merge**) đề xuất sửa một số giả định trên theo cột "Điểm cần sửa" của sheet. Khác biệt lớn nhất:
+**Đề xuất của TV2 không được chọn.** `docs/t01-decisions.md` (nhánh `report/tv2-t01-t03-usecase-template`, chưa merge) đề xuất chuyển việc kiểm tra QR lên edge, offline chỉ khi mất WAN 30 phút, v.v. Nhóm giữ phương án kiosk tự kiểm tra như trên. Khi viết mục 3, 6, 7, 8 không dùng các đề xuất đó làm giả định.
 
-- Secret chỉ nằm ở **edge**; kiosk và điện thoại không giữ secret, kiosk gọi edge trong LAN để xác minh (thay cho "kiosk tự kiểm tra").
-- "Dùng một lần" được đảm bảo bằng trạng thái chung tại edge của từng nhà máy.
-- Offline = chỉ mất WAN, giới hạn 30 phút; mất LAN/edge thì không tự mở cổng.
-- Tách trạng thái lệnh mở cổng và bằng chứng đã đi qua; QR tạm hết hạn 00:00 ngày kế tiếp.
-- Topology chốt: 2 edge + 1 trung tâm.
+Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý reviewer, **chưa áp dụng vào quyết định**. Các điểm này vẫn cần được trả lời trong báo cáo (rủi ro, đánh đổi trong ADR), nhất là:
 
-Cả nhóm cần chốt các đề xuất này (ảnh hưởng TV3, TV5, TV6) trước khi viết mục 3, 6, 7, 8. Khi chốt xong, cập nhật tab Giả định, README và mục này.
+- Kiosk giữ secret: rủi ro lộ khóa khi mất thiết bị.
+- "Mỗi mã dùng 1 lần" khi mỗi kiosk tự kiểm tra: cùng một mã có thể bị quét ở hai kiosk trong cửa sổ hiệu lực (30 s ± 1 chu kỳ).
+- Offline: phân biệt mất WAN với mất LAN/edge/cổng.
+- Gửi HR: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
 
 ## Trạng thái hiện tại
 
@@ -96,6 +95,7 @@ Cả nhóm cần chốt các đề xuất này (ảnh hưởng TV3, TV5, TV6) tr
 | T04 mẫu ADR | Có môi trường `adr` + ví dụ ADR-01 trong mục 8; TV6 cần chốt trường và viết vào Phụ lục |
 | Nhánh TV2 sau merge | 2 commit chưa merge (docs T01–T03 + **file .xlsx kế hoạch bị commit vào repo**) — cần PR riêng, bỏ file .xlsx |
 | T10 NFR | Xong |
+| T05 mục tiêu, phạm vi, stakeholder, actor | Nháp xong trong `01-context.tex` (1.2–1.4): 5 mục tiêu MT1–MT5, phạm vi trong/ngoài, bảng stakeholder, bảng 6 actor — PR của TV1, chờ TV6 review. Bảng actor bám quy tắc quyền trong `docs/t01-decisions.md` mục 3 |
 
 ## Cách làm việc (tóm tắt)
 

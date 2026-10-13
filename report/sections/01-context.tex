@@ -8,21 +8,158 @@
 \todo{TMC: 2 nhà máy Bình Dương (khoảng 800 NV) và Long An (khoảng 600 NV); nhu cầu kiểm soát ra vào và báo cáo chấm công hằng tháng.}
 
 \subsection{Mục tiêu dự án}
-\todo{Liệt kê 3--5 mục tiêu đo được.}
+\label{subsec:goals}
+
+Dự án có năm mục tiêu. Mỗi mục tiêu gắn với một chỉ số kiểm chứng được
+khi nghiệm thu. Cột ``Nguồn'' ghi rõ mục tiêu lấy từ đề bài hay do nhóm
+đề xuất. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi tiết và cách đo.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \caption{Mục tiêu dự án và chỉ số kiểm chứng}
+  \label{tab:project-goals}
+  \begin{tabularx}{\textwidth}{|p{0.9cm}|X|X|p{1.9cm}|}
+    \hline
+    \rowcolor{gray!20}\textbf{Mã} & \textbf{Mục tiêu} & \textbf{Chỉ số kiểm chứng} & \textbf{Nguồn} \\ \hline
+    MT1 & Nhân viên qua cổng bằng mã QR hiển thị trên điện thoại cá nhân; mỗi lượt vào hoặc ra được ghi thành một giao dịch chấm công. &
+      Lượt qua cổng được hệ thống chấp nhận đều có giao dịch chấm công tương ứng, gồm nhân viên, cổng, hướng và thời điểm. & Đề bài \\ \hline
+    MT2 & Kiosk trả kết quả quét đủ nhanh để không gây ùn tắc lúc đổi ca. &
+      Thời gian phản hồi tại kiosk $\le$ 2 giây với tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. & Đề bài \\ \hline
+    MT3 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. &
+      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở máy chủ trung tâm. Không có bản ghi trùng. & Đề bài \\ \hline
+    MT4 & Dữ liệu chấm công hằng tháng của cả hai nhà máy được chuyển sang hệ thống HR/Payroll qua API. &
+      Dữ liệu tháng trước sẵn sàng để đối soát trước 12:00 ngày 1 mỗi tháng; HR/Payroll xác nhận đã nhận đủ. & Đề bài \\ \hline
+    MT5 & Chỉ người có quyền mới xem hoặc sửa được dữ liệu; mọi thay đổi đều truy vết được. &
+      Mọi chức năng đi qua kiểm tra quyền theo vai trò (RBAC). Thao tác tạo, sửa, xóa, xuất dữ liệu chấm công và cấu hình đều có bản ghi audit (ai, lúc nào, giá trị trước và sau). & Đề bài, nhóm cụ thể hóa \\ \hline
+  \end{tabularx}
+\end{table}
+
+Đề bài còn yêu cầu bảo vệ dữ liệu cá nhân của nhân viên. Mục~1 không
+đặt chỉ số riêng cho yêu cầu này. Văn bản pháp lý áp dụng đang được
+kiểm tra; chỉ tiêu cụ thể nằm ở Mục~3.
 
 \subsection{Phạm vi}
+\label{subsec:scope}
+
 \subsubsection{Trong phạm vi}
-\todo{5 nhóm chức năng của đề và các chức năng bổ sung.}
+
+Hệ thống phục vụ hai nhà máy của TMC: Bình Dương (khoảng 800 nhân viên)
+và Long An (khoảng 600 nhân viên). Đề bài nêu năm nhóm chức năng bắt
+buộc, liệt kê trong Bảng~\ref{tab:scope-in}. Mục~2 đặc tả use case
+của từng nhóm.
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \caption{Các nhóm chức năng trong phạm vi}
+  \label{tab:scope-in}
+  \begin{tabularx}{\textwidth}{|p{4.2cm}|X|}
+    \hline
+    \rowcolor{gray!20}\textbf{Nhóm chức năng} & \textbf{Nội dung chính} \\ \hline
+    Quản lý người dùng và mã QR & Quản lý hồ sơ nhân viên và tài khoản; cấp, khóa, thu hồi chứng danh QR; hiển thị mã QR trên ứng dụng di động hoặc web portal. \\ \hline
+    Quản lý trạm cổng & Đăng ký kiosk và cổng, gán cổng cho nhà máy, theo dõi trạng thái hoạt động; bảo vệ mở cổng thủ công khi cần. \\ \hline
+    Ghi nhận sự kiện chấm công & Quét mã tại kiosk, kiểm tra hợp lệ, gọi API của hệ thống cổng xoay để mở cổng, ghi sự kiện vào hoặc ra. \\ \hline
+    Báo cáo và audit & Báo cáo chấm công theo ngày, tháng, bộ phận, nhà máy; đối soát và xuất dữ liệu sang HR/Payroll; tra cứu audit log. \\ \hline
+    Quản trị hệ thống & Quản lý vai trò và quyền, cấu hình ca làm việc và tham số hệ thống, giám sát tích hợp với hệ thống bên ngoài. \\ \hline
+  \end{tabularx}
+\end{table}
+
+Đề bài cho phép đề xuất thêm yêu cầu. Nhóm bổ sung sáu chức năng dưới đây.
+Lý do và đặc tả chi tiết nằm ở Mục~2.
+\begin{itemize}
+  \item Mã QR động, đổi mỗi 30 giây và mỗi mã chỉ dùng một lần, để ảnh chụp màn hình không dùng lại được.
+  \item Mã QR tạm do HR cấp qua email khi nhân viên không dùng được điện thoại. Mã tạm hết hạn sau một ngày.
+  \item Chống quẹt hộ (anti-passback): không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy.
+  \item Bảo vệ mở cổng thủ công, bắt buộc ghi lý do và lưu audit.
+  \item Khai báo ca làm việc để báo cáo phân biệt đi trễ, về sớm và ca qua đêm.
+  \item HR điều chỉnh dữ liệu chấm công theo quy trình có người duyệt, giữ lại giá trị trước và sau khi sửa.
+\end{itemize}
+
 \subsubsection{Ngoài phạm vi}
+
+Hai mục đầu do đề bài loại trừ. Các mục còn lại do nhóm xác định để
+giới hạn trách nhiệm của hệ thống.
 \begin{itemize}
   \item Quản lý khách (visitor management).
-  \item Tính lương: hệ thống chỉ xuất dữ liệu chấm công, không xử lý lương.
+  \item Tính lương. HR/Payroll tính lương. Hệ thống chỉ xuất dữ liệu chấm công.
+  \item Nghiệp vụ nhân sự khác: hợp đồng, nghỉ phép, đăng ký và duyệt tăng ca, đánh giá nhân viên. Các nghiệp vụ này vẫn nằm ở hệ thống HR hiện có.
+  \item Phần cứng và firmware cổng xoay, gồm cơ chế mở cổng khi thoát hiểm. Hệ thống chỉ gửi lệnh qua API mà hệ thống cổng xoay cung cấp.
+  \item Nhận diện bằng sinh trắc học (vân tay, khuôn mặt) hoặc thẻ từ. Mã QR là phương thức nhận diện duy nhất.
+  \item Kiểm soát ra vào bên trong nhà máy, giữa các xưởng hay phòng. Phạm vi chỉ gồm cổng ra vào nhà máy.
 \end{itemize}
 
 \subsection{Stakeholder và actor}
-\todo{Bảng 6 actor: Employee, Production Supervisor, HR Staff, Security Guard, System Administrator, Executive Management -- vai trò, nhu cầu, quyền hạn.}
+\label{subsec:stakeholders-actors}
+
+Báo cáo phân biệt hai khái niệm. \emph{Stakeholder} là cá nhân hoặc tổ
+chức có quyền lợi hay trách nhiệm liên quan đến hệ thống, kể cả khi
+không trực tiếp dùng nó. \emph{Actor} là vai trò tương tác trực tiếp
+với hệ thống. Actor xuất hiện trong use case.
+
+\subsubsection{Stakeholder}
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \caption{Stakeholder và mối quan tâm}
+  \label{tab:stakeholders}
+  \begin{tabularx}{\textwidth}{|p{3.6cm}|X|X|}
+    \hline
+    \rowcolor{gray!20}\textbf{Stakeholder} & \textbf{Quan tâm chính} & \textbf{Ảnh hưởng đến kiến trúc} \\ \hline
+    Ban giám đốc TMC & Chi phí đầu tư và vận hành; số liệu chuyên cần của hai nhà máy. & Ưu tiên triển khai on-premise, chi phí thấp; cần báo cáo tổng hợp toàn công ty. \\ \hline
+    Phòng Nhân sự & Dữ liệu chấm công đúng, đủ, kịp hạn chốt công. & Hạn 12:00 ngày 1; quy trình điều chỉnh có duyệt; đối soát với HR/Payroll. \\ \hline
+    Nhân viên hai nhà máy & Qua cổng nhanh, không bị ghi sai công; thông tin cá nhân không bị lộ. & Phản hồi kiosk $\le$ 2 giây; mã QR chỉ chứa mã nhân viên và thời điểm, không chứa họ tên hay thông tin liên lạc; nhân viên xem được lịch sử chấm công của mình. \\ \hline
+    Quản lý sản xuất & Biết ai có mặt trong ca, ai đi trễ. & Báo cáo theo bộ phận và ca; dữ liệu giới hạn theo bộ phận được giao. \\ \hline
+    Đội bảo vệ & Cổng chạy ổn định; xử lý được trường hợp ngoại lệ. & Có quy trình mở cổng thủ công; cảnh báo khi kiosk hoặc cổng lỗi. \\ \hline
+    Bộ phận IT của TMC & Triển khai, sao lưu, giám sát, xử lý sự cố. & Chạy được trên máy chủ nội bộ tại mỗi nhà máy; có log và giám sát. \\ \hline
+    Đơn vị cung cấp HR/Payroll và hệ thống cổng xoay & Tích hợp đúng hợp đồng API, không phải sửa hệ thống của họ. & Hệ thống mới theo API sẵn có; phải chịu được lỗi và timeout từ phía họ. \\ \hline
+    Cơ quan quản lý nhà nước về bảo vệ dữ liệu cá nhân & Doanh nghiệp xử lý dữ liệu cá nhân của người lao động đúng luật. & Thu thập tối thiểu, phân quyền, audit, chính sách lưu trữ (chi tiết ở Mục~3). \\ \hline
+  \end{tabularx}
+\end{table}
+
+\subsubsection{Actor}
+
+Đề bài nêu sáu actor người dùng, mô tả ở Bảng~\ref{tab:actors}. Quyền
+được gán theo vai trò. Mỗi quyền còn bị giới hạn theo phạm vi dữ liệu:
+bản thân, bộ phận, nhà máy hoặc toàn công ty. Một người có thể giữ nhiều vai trò.
+Quản lý sản xuất vẫn là nhân viên và vẫn quét QR khi qua cổng. Hai hệ
+thống HR/Payroll và cổng xoay là actor phụ, mô tả ở
+Mục~\ref{subsec:external-systems}.
+
+\begin{xltabular}{\textwidth}{|p{2.6cm}|X|X|p{2.3cm}|}
+  \caption{Các actor của hệ thống}\label{tab:actors}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Actor} & \textbf{Mục tiêu khi dùng hệ thống} & \textbf{Quyền chính và phạm vi dữ liệu} & \textbf{Kênh truy cập} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Actor} & \textbf{Mục tiêu khi dùng hệ thống} & \textbf{Quyền chính và phạm vi dữ liệu} & \textbf{Kênh truy cập} \\ \hline
+  \endhead
+  Employee (nhân viên) & Qua cổng vào và ra; kiểm tra công của mình. &
+    Hiển thị mã QR của mình; xem lịch sử chấm công của bản thân; báo sai sót để HR xử lý. Không xem dữ liệu người khác. &
+    Ứng dụng di động, web portal, email (mã tạm) \\ \hline
+  Production Supervisor (quản lý sản xuất) & Theo dõi số người có mặt của bộ phận trong ca. &
+    Xem chấm công và báo cáo của nhân viên thuộc bộ phận được giao. Không sửa dữ liệu chấm công. &
+    Web portal \\ \hline
+  HR Staff (nhân viên nhân sự) & Có dữ liệu chấm công chính xác để chốt công hằng tháng. &
+    Quản lý hồ sơ nhân viên và chứng danh QR; cấp QR tạm; lập và duyệt yêu cầu điều chỉnh chấm công; đối soát và gửi dữ liệu sang HR/Payroll. Người lập yêu cầu không tự duyệt. Phạm vi theo nhà máy được giao. &
+    Web portal \\ \hline
+  Security Guard (bảo vệ) & Giữ cổng thông suốt và xử lý trường hợp ngoại lệ. &
+    Xem kết quả quét và thông tin tối thiểu của người qua cổng tại cổng phụ trách; mở cổng thủ công kèm lý do; báo lỗi kiosk hoặc cổng. Không cấp chứng danh. Không sửa chấm công. &
+    Màn hình kiosk, web portal \\ \hline
+  System Administrator (quản trị hệ thống) & Hệ thống chạy ổn định và cấu hình đúng. &
+    Quản lý tài khoản, vai trò và quyền; cấu hình ca, kiosk, cổng, tích hợp; xem audit log và log hệ thống. Không mặc nhiên được sửa dữ liệu chấm công. &
+    Web portal \\ \hline
+  Executive Management (ban lãnh đạo) & Nắm số liệu chuyên cần toàn công ty để ra quyết định. &
+    Xem báo cáo và dashboard tổng hợp của hai nhà máy. Chỉ xem dữ liệu từng cá nhân khi được cấp quyền riêng. &
+    Web portal \\ \hline
+\end{xltabular}
 
 \subsection{Hệ thống bên ngoài}
+\label{subsec:external-systems}
 \todo{HR/Payroll System (nhận dữ liệu qua API trước 12:00 ngày 1 hằng tháng); Turnstile Control System (API mở/đóng cổng).}
 
 \subsection{Giả định và ràng buộc}
