@@ -136,48 +136,7 @@ hoặc số lượng sự kiện được suy ra trực tiếp từ giả địn
 này cần được rà soát khi mô hình dữ liệu, chính sách lưu trữ và số
 lượt ra vào thực tế được xác định.
 
-\subsubsection{Chỉ tiêu định lượng và cách kiểm chứng}
-
-Các chỉ tiêu định lượng ban đầu được tổng hợp trong
-Bảng~\ref{tab:quantitative-nfr}. Các giá trị lấy từ yêu cầu bài toán
-được phân biệt với giả định và đề xuất của nhóm để tránh coi kết quả
-ước lượng là yêu cầu đã được xác nhận.
-
-\begin{table}[H]
-  \centering
-  \caption{Tổng hợp chỉ tiêu định lượng ban đầu}
-  \label{tab:quantitative-nfr}
-  \begin{tabular}{|p{0.15\linewidth}|p{0.28\linewidth}|p{0.29\linewidth}|p{0.17\linewidth}|}
-    \hline
-    \textbf{Mã} & \textbf{Chỉ tiêu} & \textbf{Giá trị hoặc cách đo} & \textbf{Cơ sở} \\
-    \hline
-    NFR-PER-01 &
-    Thời gian phản hồi kiosk &
-    Không quá 2 giây; đo từ lúc kiosk tiếp nhận dữ liệu QR đến khi hiển thị kết quả &
-    Yêu cầu bài toán \\
-    \hline
-    NFR-LOAD-01 &
-    Tải tại mỗi nhà máy &
-    800 giao dịch trong 30 phút &
-    Yêu cầu bài toán \\
-    \hline
-    NFR-LOAD-02 &
-    Tải đồng thời toàn hệ thống &
-    1.600 giao dịch trong 30 phút &
-    Suy ra từ tải của hai nhà máy \\
-    \hline
-    NFR-CAP-01 &
-    Khối lượng sự kiện tháng &
-    Cơ sở: 61.600--72.800 sự kiện; dự phòng đề xuất: 100.000--150.000 sự kiện/tháng &
-    Giả định và đề xuất \\
-    \hline
-    NFR-DUR-01 &
-    Độ bền dữ liệu &
-    Đối chiếu mã và số lượng sự kiện trước, trong và sau khi tiến trình đồng bộ bị gián đoạn &
-    Tiêu chí kiểm chứng đề xuất \\
-    \hline
-  \end{tabular}
-\end{table}
+\subsubsection{Phương pháp kiểm chứng định lượng}
 
 Trong kiểm thử hiệu năng, hệ thống cần được kiểm tra ở tải cơ sở của
 từng nhà máy và khi hai nhà máy hoạt động đồng thời. Các phép đo cần
@@ -193,29 +152,249 @@ trình đồng bộ sau khi sự kiện đã được ghi nhận. Sau khi hệ t
 hồi, nhóm đối chiếu các mã sự kiện để xác nhận dữ liệu đã ghi nhận
 bền vững không bị mất và việc gửi lại không tạo bản ghi trùng. Phép
 kiểm chứng này cần phân biệt mất kết nối WAN với sự cố LAN, edge
-server hoặc thiết bị điều khiển cổng.
+server hoặc thiết bị điều khiển cổng. Hành vi cụ thể của hệ thống
+trong từng tình huống gián đoạn cần được xác định theo quyết định
+kiến trúc được nhóm thống nhất.
 
-Các chỉ tiêu trong mục này là đầu vào cho việc xây dựng quality
-attribute scenarios và lựa chọn architecture characteristics ở các
-mục tiếp theo. Những giả định về dung lượng bản ghi, mức dự phòng,
-phân bố tải và phạm vi đo thời gian phản hồi cần được cập nhật khi
-nhóm chốt các quyết định kiến trúc và có thêm thông tin từ yêu cầu
-nghiệp vụ.
+Các kết quả tính toán trong mục này cung cấp cơ sở định lượng ban đầu
+cho việc xác định các yêu cầu phi chức năng. Mục~\ref{subsec:nfr-list}
+tổng hợp các yêu cầu, chỉ số đo và nguồn hình thành; các yêu cầu đó
+sẽ được cụ thể hóa thành những kịch bản chất lượng có thể kiểm chứng
+tại Mục~\ref{subsec:quality-attribute-scenarios}.
 
 \subsection{Danh sách NFR}
-\todo{Bảng NFR: mã, mô tả, chỉ số đo, nguồn (đề hay nhóm đề xuất).}
-\begin{itemize}
-  \item Thời gian phản hồi kiosk $\leq$ 2 giây ở tải giờ đổi ca.
-  \item Không mất bản ghi chấm công khi hệ thống hoạt động bình thường.
-  \item RBAC và audit log đầy đủ.
-  \item Bảo vệ dữ liệu cá nhân theo quy định hiện hành.
-\end{itemize}
+\label{subsec:nfr-list}
+
+Dựa trên yêu cầu bài toán và kết quả lượng hóa tại
+Mục~\ref{subsec:quantitative-load}, nhóm xác định các yêu cầu phi
+chức năng chính được trình bày trong Bảng~\ref{tab:nfr-list}.
+Các yêu cầu được giữ ở mức đủ để xác định tiêu chí chất lượng và
+xây dựng kịch bản kiểm chứng, tránh tách các điều kiện tải hoặc
+các giả định tính toán thành những yêu cầu độc lập.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Danh sách yêu cầu phi chức năng}
+  \label{tab:nfr-list}
+  \begin{tabular}{|p{0.13\linewidth}|p{0.23\linewidth}|p{0.38\linewidth}|p{0.13\linewidth}|}
+    \hline
+    \textbf{Mã} &
+    \textbf{Yêu cầu} &
+    \textbf{Chỉ số hoặc tiêu chí kiểm chứng} &
+    \textbf{Nguồn} \\
+    \hline
+    NFR-PER-01 &
+    Hiệu năng xử lý chấm công &
+    Kiosk phản hồi không quá 2 giây; kiểm thử 800 giao dịch trong 30 phút tại mỗi nhà máy và 1.600 giao dịch khi hai nhà máy hoạt động đồng thời &
+    Đề bài \\
+    \hline
+    NFR-DUR-01 &
+    Độ bền và tính toàn vẹn dữ liệu &
+    Sự kiện đã được ghi nhận bền vững không bị mất sau gián đoạn; gửi lại cùng mã sự kiện không tạo bản ghi trùng &
+    Tiêu chí đề xuất \\
+    \hline
+    NFR-SEC-01 &
+    Bảo mật mã QR &
+    Kiểm tra tính hợp lệ, thời hạn, sai lệch đồng hồ và từ chối mã đã sử dụng theo chính sách xác thực &
+    Đề bài và thiết kế nhóm \\
+    \hline
+    NFR-AUTH-01 &
+    Kiểm soát truy cập và kiểm toán &
+    Kiểm thử quyền truy cập theo vai trò; các thao tác thuộc phạm vi kiểm toán phải được ghi nhận và có thể tra cứu &
+    Mẫu yêu cầu và đề xuất nhóm \\
+    \hline
+    NFR-HR-01 &
+    Sẵn sàng dữ liệu HR/Payroll &
+    Dữ liệu của kỳ cần đối soát sẵn sàng trước 12:00 ngày đầu tháng &
+    Đề bài \\
+    \hline
+    NFR-PRIV-01 &
+    Bảo vệ dữ liệu cá nhân &
+    Giới hạn truy cập và xử lý dữ liệu theo mục đích, phạm vi và quy định áp dụng &
+    Quy định áp dụng và đề xuất nhóm \\
+    \hline
+  \end{tabular}
+\end{table}
+
+NFR-PER-01 kết hợp giới hạn thời gian phản hồi với tải kiểm thử
+được xác định tại Mục~\ref{subsec:quantitative-load}. Mức dự phòng
+100.000--150.000 sự kiện/tháng và ước lượng dung lượng dữ liệu vẫn
+được giữ tại mục lượng hóa tải để phục vụ lập kế hoạch, nhưng không
+được xem là ngưỡng nghiệm thu đã được xác nhận. Các NFR còn lại
+được cụ thể hóa bằng những kịch bản chất lượng tại
+Mục~\ref{subsec:quality-attribute-scenarios}.
+
+
+Các yêu cầu trong bảng có quan hệ bổ trợ lẫn nhau. NFR-PER-01 xác
+định giới hạn phản hồi tại kiosk, trong khi NFR-LOAD-01 và
+NFR-LOAD-02 xác định tải cần sử dụng khi kiểm chứng hiệu năng.
+NFR-CAP-01 cung cấp cơ sở lập kế hoạch dung lượng; NFR-DUR-01 tập
+trung vào việc bảo toàn dữ liệu khi có gián đoạn và ngăn tạo bản ghi
+trùng. NFR-SEC-01, NFR-AUTH-01, NFR-AUD-01 và NFR-PRIV-01 đề cập
+đến các khía cạnh bảo mật, truy vết và bảo vệ dữ liệu. Cuối cùng,
+NFR-HR-01 xác định thời hạn sẵn sàng dữ liệu cho nghiệp vụ đối soát.
+
+Các yêu cầu trên sẽ được chuyển thành quality attribute scenarios
+tại Mục~\ref{subsec:quality-attribute-scenarios}. Với những tiêu chí
+chưa có ngưỡng định lượng trong đề bài, nhóm cần xác định phép kiểm
+thử và thống nhất ngưỡng nghiệm thu trước khi đánh giá kiến trúc.
+
+
 
 \subsection{Quality attribute scenarios}
-\todo{Mỗi NFR ít nhất 1 scenario 6 phần: source, stimulus, artifact, environment, response, response measure.}
+\label{subsec:quality-attribute-scenarios}
+
+Các yêu cầu phi chức năng tại Mục~\ref{subsec:nfr-list} được cụ thể
+hóa thành các quality attribute scenarios để mô tả phản ứng mong
+đợi của hệ thống trong những tình huống vận hành cụ thể. Mỗi
+scenario gồm sáu thành phần: nguồn phát sinh (Source), kích thích
+(Stimulus), môi trường (Environment), thành phần chịu tác động
+(Artifact), phản ứng (Response) và chỉ số đánh giá (Response
+Measure).
+
+\subsubsection{QA-01 -- Hiệu năng xử lý chấm công}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-PER-01.
+  \item \textbf{Source:} Nhân viên thực hiện chấm công tại kiosk.
+  \item \textbf{Stimulus:} Nhiều yêu cầu quét mã QR được gửi đến hệ
+  thống trong thời điểm đổi ca.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường và chịu
+  tải kiểm thử tương ứng với yêu cầu bài toán.
+  \item \textbf{Artifact:} Kiosk và các thành phần xác thực QR, xử lý
+  giao dịch, ghi nhận dữ liệu và trả kết quả.
+  \item \textbf{Response:} Hệ thống xử lý yêu cầu, ghi nhận giao dịch
+  theo quy tắc nghiệp vụ và trả kết quả cho kiosk.
+  \item \textbf{Response Measure:} Thời gian từ khi kiosk tiếp nhận
+  dữ liệu QR đến khi hiển thị kết quả không vượt quá 2 giây. Kiểm
+  thử 800 giao dịch trong 30 phút tại mỗi nhà máy và 1.600 giao dịch
+  trong 30 phút khi hai nhà máy hoạt động đồng thời. Các phép đo
+  phải ghi nhận thời gian phản hồi, tỷ lệ lỗi và số giao dịch được
+  xử lý thành công.
+\end{itemize}
+
+\subsubsection{QA-02 -- Bảo toàn dữ liệu khi gián đoạn}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-DUR-01.
+  \item \textbf{Source:} Sự cố kết nối mạng hoặc tiến trình đồng bộ.
+  \item \textbf{Stimulus:} Kết nối hoặc tiến trình đồng bộ bị gián
+  đoạn sau khi một sự kiện đã được ghi nhận bền vững nhưng chưa
+  hoàn tất việc đồng bộ.
+  \item \textbf{Environment:} Hệ thống đang vận hành và có các sự
+  kiện đã lưu tại thành phần chịu trách nhiệm lưu giữ dữ liệu.
+  \item \textbf{Artifact:} Thành phần lưu trữ sự kiện và cơ chế đồng
+  bộ dữ liệu giữa các thành phần của hệ thống.
+  \item \textbf{Response:} Sau khi hệ thống phục hồi, các sự kiện
+  chưa đồng bộ được xử lý tiếp. Việc gửi lại cùng một mã sự kiện
+  không tạo thêm bản ghi nghiệp vụ trùng.
+  \item \textbf{Response Measure:} Đối chiếu mã và số lượng sự kiện
+  trước và sau kiểm thử. Không mất sự kiện đã được xác nhận là lưu
+  bền vững; gửi lại cùng mã sự kiện không tạo bản ghi trùng. Phạm
+  vi bảo đảm được đánh giá theo cơ chế lưu trữ và đồng bộ trong
+  kiến trúc đã thống nhất.
+\end{itemize}
+
+\subsubsection{QA-03 -- Bảo mật và chống phát lại mã QR}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-SEC-01.
+  \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ thể
+  gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
+  \item \textbf{Stimulus:} Thành phần xác thực nhận mã QR, bao gồm
+  trường hợp mã bị sửa đổi, phát lại hoặc nằm ngoài giới hạn sai
+  lệch thời gian cho phép.
+  \item \textbf{Environment:} Hệ thống đang hoạt động và các quy
+  tắc xác thực, thời hạn mã cùng trạng thái sử dụng đã được cấu hình.
+  \item \textbf{Artifact:} Thành phần xác thực mã QR và cơ chế kiểm
+  tra tính toàn vẹn, thời hạn và trạng thái sử dụng.
+  \item \textbf{Response:} Hệ thống chỉ chấp nhận mã đáp ứng chính
+  sách xác thực; từ chối mã không hợp lệ, hết hạn hoặc đã sử dụng
+  khi chính sách yêu cầu mã chỉ được dùng một lần.
+  \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị sửa
+  đổi, mã hết hạn, mã phát lại và mã nằm ngoài giới hạn sai lệch
+  thời gian. Với thiết kế dự kiến, chu kỳ thay đổi mã là 30 giây
+  và dung sai tối đa một chu kỳ; các tham số này cần được xác nhận
+  theo thiết kế QR cuối cùng. Các trường hợp không hợp lệ phải
+  bị từ chối theo chính sách đã thống nhất.
+\end{itemize}
+
+\subsubsection{QA-04 -- Kiểm soát truy cập và ghi nhật ký kiểm toán}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-AUTH-01.
+  \item \textbf{Source:} Người dùng hoặc quản trị viên thực hiện
+  thao tác trong hệ thống.
+  \item \textbf{Stimulus:} Người dùng yêu cầu truy cập chức năng
+  hoặc tài nguyên, bao gồm trường hợp không có quyền phù hợp; một
+  thao tác thuộc phạm vi kiểm toán được thực hiện.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường, các
+  vai trò và quyền hạn đã được cấu hình, chức năng ghi nhật ký
+  kiểm toán được bật.
+  \item \textbf{Artifact:} Cơ chế kiểm tra quyền truy cập, các chức
+  năng được bảo vệ và thành phần ghi, lưu trữ nhật ký kiểm toán.
+  \item \textbf{Response:} Hệ thống cho phép thao tác khi người dùng
+  có quyền phù hợp và từ chối truy cập trái quyền. Các thao tác
+  thuộc phạm vi kiểm toán được ghi nhận để phục vụ tra cứu.
+  \item \textbf{Response Measure:} Kiểm thử các trường hợp được
+  phép và bị từ chối theo ma trận vai trò--quyền hạn; không phát
+  sinh thay đổi dữ liệu trái phép. Đối chiếu các thao tác kiểm thử
+  với nhật ký để xác nhận các sự kiện thuộc phạm vi kiểm toán
+  được ghi nhận và có thể tra cứu.
+\end{itemize}
+
+\subsubsection{QA-05 -- Sẵn sàng dữ liệu cho HR/Payroll}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-HR-01.
+  \item \textbf{Source:} Hệ thống HR/Payroll hoặc bộ phận phụ trách
+  đối soát dữ liệu chấm công.
+  \item \textbf{Stimulus:} Đến thời điểm tổng hợp và cung cấp dữ
+  liệu chấm công của kỳ để phục vụ đối soát và tính lương.
+  \item \textbf{Environment:} Cuối kỳ chấm công, hệ thống thực hiện
+  tổng hợp và chuyển dữ liệu theo cơ chế tích hợp đã thống nhất.
+  \item \textbf{Artifact:} Tiến trình tổng hợp dữ liệu và thành phần
+  xuất hoặc truyền dữ liệu sang HR/Payroll.
+  \item \textbf{Response:} Hệ thống hoàn thành việc chuẩn bị và
+  cung cấp dữ liệu của kỳ cần đối soát. Nếu truyền dữ liệu thất
+  bại, lỗi được phát hiện và xử lý lại theo cơ chế tích hợp.
+  \item \textbf{Response Measure:} Dữ liệu phải sẵn sàng trước
+  12:00 ngày đầu tháng. Đối chiếu số lượng và nội dung bản ghi
+  giữa hệ thống nguồn và dữ liệu HR/Payroll nhận được; kiểm tra
+  khả năng phát hiện và xử lý lỗi truyền dữ liệu.
+\end{itemize}
+
+\subsubsection{QA-06 -- Bảo vệ dữ liệu cá nhân}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-PRIV-01.
+  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể yêu cầu
+  truy cập dữ liệu cá nhân.
+  \item \textbf{Stimulus:} Một yêu cầu truy xuất hoặc xử lý dữ liệu
+  được gửi đến hệ thống, bao gồm yêu cầu từ tài khoản không có
+  quyền phù hợp.
+  \item \textbf{Environment:} Hệ thống đang hoạt động và phạm vi
+  dữ liệu, mục đích xử lý, quyền truy cập cùng các quy tắc lưu giữ
+  đã được xác định.
+  \item \textbf{Artifact:} Các API, chức năng xử lý dữ liệu cá nhân,
+  cơ sở dữ liệu và cơ chế kiểm soát truy cập có liên quan.
+  \item \textbf{Response:} Hệ thống chỉ cung cấp hoặc xử lý dữ liệu
+  trong phạm vi được phép; từ chối yêu cầu truy cập trái quyền và
+  ghi nhận sự kiện cần kiểm toán theo chính sách.
+  \item \textbf{Response Measure:} Kiểm thử các trường hợp truy cập
+  hợp lệ và trái quyền; xác nhận tài khoản không thể truy xuất dữ
+  liệu vượt quá quyền được cấp. Đối chiếu việc xử lý dữ liệu với
+  các yêu cầu pháp lý áp dụng và chính sách dữ liệu của hệ thống.
+  Các tiêu chí tuân thủ chi tiết được phân tích tại
+  Mục~\ref{subsec:personal-data-compliance}.
+\end{itemize}
 
 \subsection{Bảo mật mã QR}
 \todo{Anti-replay, thời hạn mã, lệch đồng hồ, lưu trữ secret.}
 
 \subsection{Tuân thủ quy định bảo vệ dữ liệu cá nhân}
-\todo{Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 -- kiểm tra lại văn bản trước khi trích dẫn.}
+\label{subsec:personal-data-compliance}
+\todo{Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân
+91/2025/QH15 -- kiểm tra lại văn bản trước khi trích dẫn.}
+
