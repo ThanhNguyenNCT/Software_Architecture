@@ -1,0 +1,52 @@
+% UC-20: Quét QR vào/ra
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-20}{Quét QR vào/ra}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Nhân viên quét mã QR động tại kiosk để ghi nhận sự kiện ra vào. Hệ thống kiểm tra tính hợp lệ của mã, xác định hướng (vào/ra), kiểm tra anti-passback và ra lệnh mở cổng nếu hợp lệ.}
+\ucfield{Actor chính}{ACT-01: Employee (Nhân viên)}
+\ucfield{Actor phụ}{Không có (Turnstile Control System được gọi như một dịch vụ nội bộ)}
+\ucfield{Trigger}{Nhân viên quét mã QR động tại kiosk của trạm cổng}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Kiosk đang hoạt động (online hoặc offline mode)
+  \item Nhân viên có mã QR động còn hiệu lực
+  \item Thiết bị quét QR đang hoạt động
+\end{itemize}}
+\ucflow{Luồng chính}
+\ucstep{1}{Nhân viên quét mã QR bằng thiết bị quét tại kiosk.}
+\ucstep{2}{Hệ thống trích xuất thông tin từ mã QR: employeeId, timestamp, HMAC signature.}
+\ucstep{3}{Hệ thống xác minh HMAC signature bằng secretKey đã cấu hình trên kiosk. Nếu xác minh thất bại, chuyển đến E1.}
+\ucstep{4}{Hệ thống kiểm tra timestamp trong phạm vi cho phép (±1 chu kỳ 30 giây). Nếu hết hạn, chuyển đến E2.}
+\ucstep{5}{Hệ thống xác định hướng dựa trên trạng thái hiện tại của nhân viên tại nhà máy này (đang trong nhà máy hay ở ngoài).}
+\ucstep{6}{Hệ thống kiểm tra quy tắc anti-passback (xem UC-21). Nếu vi phạm, chuyển đến E3.}
+\ucstep{7}{Hệ thống ghi nhận sự kiện chấm công: employeeId, direction (in/out), timestamp, kioskId, eventId (UUID).}
+\ucstep{8}{Hệ thống gửi lệnh mở cổng tương ứng (in-gate hoặc out-gate) đến Turnstile Control System.}
+\ucstep{9}{Hệ thống hiển thị xác nhận thành công và thông tin sự kiện (thời gian, hướng) cho nhân viên.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 2}{Mã QR bị hỏng hoặc không đọc được: hiển thị thông báo "Không đọc được mã QR", yêu cầu quét lại. Không ghi sự kiện.}
+\ucbranch{A2 tại bước 3}{Kiosk đang offline: kiosk vẫn kiểm tra HMAC bằng secretKey cục bộ, tiếp tục bước 4 nếu hợp lệ. Sự kiện được lưu vào outbox (xem UC-22).}
+\ucbranch{A3 tại bước 7}{Kết nối đến server chậm nhưng còn hoạt động: tiếp tục ghi sự kiện, vẫn mở cổng, cảnh báo nếu không ghi được.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{HMAC không hợp lệ (mã giả mạo hoặc lỗi tính toán): hệ thống ghi cảnh báo bảo mật, hiển thị "Mã QR không hợp lệ", không mở cổng. Ghi vào security log để theo dõi.}
+\ucbranch{E2 tại bước 4}{Mã QR hết hạn (timestamp ngoài phạm vi cho phép): hệ thống hiển thị "Mã QR đã hết hạn", yêu cầu làm mới mã trên app. Không mở cổng, không ghi sự kiện.}
+\ucbranch{E3 tại bước 6}{Vi phạm anti-passback: hệ thống từ chối mở cổng, hiển thị "Vi phạm quy tắc ra/vào" kèm thông tin sự kiện cuối cùng. Ghi cảnh báo. Yêu cầu nhân viên liên hệ bảo vệ hoặc quản lý nếu cần xử lý ngoại lệ.}
+\ucbranch{E4 tại bước 8}{Không nhận được phản hồi từ Turnstile: hệ thống vẫn ghi sự kiện thành công, hiển thị thông báo cho nhân viên biết cổng có thể chưa mở, đề nghị thử lại hoặc liên hệ bảo vệ.}
+\ucfield{Hậu điều kiện thành công}{Sự kiện chấm công được ghi nhận, cổng được mở, nhân viên có thể ra/vào nhà máy. Sự kiện được đồng bộ lên server trung tâm (ngay lập tức nếu online, hoặc qua outbox nếu offline).}
+\ucfield{Hậu điều kiện thất bại}{Sự kiện không được ghi hoặc ghi nhưng cổng không mở. Nhân viên không thể ra/vào qua cổng thường, có thể cần xử lý ngoại lệ.}
+\ucfield{FR liên quan}{FR-3.1: Quét QR vào/ra; FR-3.2: Ghi sự kiện; FR-3.3: Chống anti-passback}
+\ucfield{NFR liên quan}{NFR-01: Phản hồi < 2 giây tại kiosk; NFR-02: Khả dụng cao (offline mode); NFR-04: Bảo mật QR}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item OQ-01: QR = HMAC-SHA256(employeeId | timestamp | nonce, secretKey)
+  \item OQ-02: Mỗi mã chỉ sử dụng được một lần
+  \item OQ-03: Chấp nhận mã lệch ±1 chu kỳ (60 giây)
+  \item OQ-04: Sự kiện chỉ được ghi khi cổng thực sự mở hoặc kiosk xác nhận đã xử lý
+  \item OQ-05: Hướng (vào/ra) được xác định dựa trên trạng thái hiện tại, không dựa trên cổng
+\end{itemize}}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Kiosk giữ secretKey cục bộ để xác minh offline, không gửi mã lên server để kiểm tra
+  \item EventId (UUID) đảm bảo mỗi sự kiện chỉ được ghi một lần dù có thể gửi lại nhiều lần
+  \item Cần xử lý race condition khi nhiều nhân viên quét gần nhau
+\end{itemize}}
+\end{usecasespec}

@@ -6,28 +6,153 @@
 \section{Yêu cầu chức năng}
 
 \subsection{Sơ đồ use case tổng quát}
-\placeholderfig{Sơ đồ use case tổng quát}{fig:usecase-overview}
+\diagram{diagrams/export/use-case-overview.png}{Sơ đồ use case tổng quát}{fig:usecase-overview}{0.9}
 
+% =============================================================================
+% 1. QUẢN LÝ NGƯỜI DÙNG VÀ MÃ QR
+% =============================================================================
 \subsection{Quản lý người dùng và mã QR}
-\todo{UC: quản lý hồ sơ nhân viên, cấp/thu hồi chứng danh QR, hiển thị QR động trên app/web, cấp QR tạm qua email.}
+Các use case trong nhóm này hỗ trợ nhân viên đăng nhập, quản lý hồ sơ, cấp và sử dụng mã QR động để quét tại trạm cổng.
 
-% Minh họa T03 theo phương án đề xuất, chưa phải đặc tả đã duyệt.
 \input{sections/uc/UC-01}
+\input{sections/uc/UC-05}
 
+\subparagraph{UC-02: Cấp mã QR tạm qua email}
+Khi nhân viên chưa có điện thoại hoặc app không hoạt động, HR có thể cấp mã QR tạm thời qua email. Mã này có thời hạn 1 ngày và không thay thế QR động thông thường.
+
+\subparagraph{UC-03: Quản lý hồ sơ nhân viên}
+HR quản lý thông tin nhân viên: tạo, cập nhật, kích hoạt/vô hiệu hóa tài khoản.
+
+\subparagraph{UC-04: Cấp/thu hồi chứng danh QR}
+Hệ thống tự động cấp chứng danh QR khi nhân viên được tạo, và thu hồi khi nhân viên nghỉ việc.
+
+% =============================================================================
+% 2. QUẢN LÝ TRẠM CỔNG
+% =============================================================================
 \subsection{Quản lý trạm cổng}
-\todo{UC: đăng ký kiosk/cổng, gán nhà máy, theo dõi trạng thái, bảo vệ mở cổng thủ công có ghi lý do.}
+Nhóm use case này cho phép quản lý kiosk tại các trạm cổng và theo dõi trạng thái hoạt động.
 
+\input{sections/uc/UC-10}
+
+\subparagraph{UC-11: Theo dõi trạng thái trạm cổng}
+Quản lý sản xuất và bảo vệ có thể xem trạng thái online/offline của các trạm cổng, số lần quét trong ca và các cảnh báo.
+
+\subparagraph{UC-12: Mở cổng thủ công}
+Bảo vệ có thể mở cổng thủ công khi cần thiết (mất điện, sự cố). Mỗi lần mở cổng thủ công phải có ghi nhận lý do và được lưu vào audit log.
+
+\subparagraph{UC-13: Gán trạm cổng - nhà máy}
+Quản trị viên gán mỗi trạm cổng/kiosk cho một nhà máy cụ thể để phân biệt dữ liệu chấm công.
+
+% =============================================================================
+% 3. GHI NHẬN SỰ KIỆN CHẤM CÔNG
+% =============================================================================
 \subsection{Ghi nhận sự kiện chấm công}
-\todo{UC: quét QR vào/ra, chống anti-passback, ghi sự kiện, đồng bộ outbox.}
+Đây là nhóm chức năng cốt lõi của hệ thống, xử lý việc quét QR và ghi nhận sự kiện ra vào.
 
+\input{sections/uc/UC-20}
+
+\subparagraph{UC-21: Chống anti-passback}
+Hệ thống ngăn không cho nhân viên quét hai lần liên tiếp cùng một hướng mà không có sự kiện ngược lại ở giữa. Nếu vi phạm, hệ thống từ chối mở cổng và ghi cảnh báo.
+
+\subparagraph{UC-22: Xử lý offline}
+Khi mất kết nối WAN, kiosk tiếp tục mở cổng và ghi sự kiện vào outbox cục bộ. Mỗi sự kiện có eventId duy nhất để tránh trùng lặp khi đồng bộ.
+
+\subparagraph{UC-23: Đồng bộ outbox}
+Khi kết nối WAN được khôi phục, hệ thống tự động đồng bộ các sự kiện trong outbox lên server trung tâm theo thứ tự thời gian.
+
+% =============================================================================
+% 4. BÁO CÁO VÀ AUDIT
+% =============================================================================
 \subsection{Báo cáo và audit}
-\todo{UC: báo cáo chấm công tháng, đối soát, HR điều chỉnh có duyệt, gửi dữ liệu HR, xem audit log.}
+Nhóm use case phục vụ việc tổng hợp dữ liệu chấm công, đối soát và gửi cho HR.
 
+\input{sections/uc/UC-30}
+
+\subparagraph{UC-31: Đối soát chấm công}
+Quản lý sản xuất đối soát dữ liệu chấm công với HR trước khi tính lương. Hệ thống hỗ trợ xuất dữ liệu theo định dạng chuẩn.
+
+\subparagraph{UC-32: HR điều chỉnh chấm công}
+HR có thể yêu cầu điều chỉnh sự kiện chấm công (thêm, sửa, xóa). Yêu cầu phải được quản lý sản xuất duyệt trước khi áp dụng.
+
+\subparagraph{UC-33: Gửi dữ liệu HR}
+Hệ thống tự động gửi dữ liệu chấm công hằng tháng cho HR/Payroll qua API lúc 00:30 ngày 1 hằng tháng, có cơ chế retry nếu thất bại.
+
+\subparagraph{UC-34: Xem audit log}
+HR và bảo vệ có thể xem audit log ghi nhận mọi thay đổi về dữ liệu chấm công, cấu hình hệ thống và các sự kiện bất thường.
+
+% =============================================================================
+% 5. QUẢN TRỊ HỆ THỐNG
+% =============================================================================
 \subsection{Quản trị hệ thống}
-\todo{UC: quản lý vai trò và quyền (RBAC), cấu hình ca làm việc, cấu hình hệ thống.}
+Cho phép quản trị viên cấu hình và bảo trì hệ thống.
 
+\subparagraph{UC-40: Quản lý vai trò và quyền (RBAC)}
+Quản trị viên tạo, sửa, xóa vai trò và phân quyền cho từng actor theo nguyên tắc RBAC (Role-Based Access Control).
+
+\subparagraph{UC-41: Cấu hình ca làm việc}
+Quản trị viên định nghĩa các ca làm việc (giờ bắt đầu, kết thúc, số ca) áp dụng cho từng nhà máy hoặc từng nhân viên.
+
+\subparagraph{UC-42: Cấu hình hệ thống}
+Quản trị viên cấu hình các tham số hệ thống như chu kỳ làm mới QR, thời gian chờ anti-passback, ngưỡng cảnh báo.
+
+% =============================================================================
+% YÊU CẦU CHỨC NĂNG BỔ SUNG
+% =============================================================================
 \subsection{Yêu cầu chức năng bổ sung}
-\todo{QR động, anti-passback, mở cổng thủ công, quản lý ca, HR điều chỉnh chấm công -- nêu lý do đề xuất.}
+\Cref{tab:fr-bo-sung} tổng hợp các yêu cầu chức năng bổ sung được bổ sung từ yêu cầu của đề bài.
 
+\begin{table}[H]
+\centering
+\caption{Các yêu cầu chức năng bổ sung}
+\label{tab:fr-bo-sung}
+\begin{tabular}{|p{4cm}|p{11cm}|}
+\hline
+\rowcolor{gray!20}\textbf{Tính năng} & \textbf{Mô tả chi tiết} \\
+\hline
+QR động & Mã QR được tạo từ employeeId, timestamp và HMAC, thay đổi mỗi 30 giây. Hệ thống chấp nhận mã lệch tối đa ±1 chu kỳ để đảm bảo trải nghiệm người dùng khi đồng hồ không đồng bộ hoàn toàn. Mỗi mã chỉ được sử dụng một lần. \\
+\hline
+Chống anti-passback & Quy tắc nghiệp vụ yêu cầu nhân viên phải quét ra trước khi quét vào lại. Hệ thống ghi nhận vi phạm nhưng vẫn cho phép quản lý xử lý ngoại lệ nếu cần. \\
+\hline
+Mở cổng thủ công & Bảo vệ có quyền mở cổng thủ công trong các tình huống đặc biệt. Mỗi lần mở đều được ghi nhận với lý do bắt buộc và không tạo sự kiện chấm công tự động. \\
+\hline
+Quản lý ca làm việc & Hệ thống hỗ trợ nhiều ca làm việc khác nhau cho các bộ phận/nhà máy khác nhau. Dữ liệu chấm công được gắn với ca để tính toán giờ làm chính xác. \\
+\hline
+HR điều chỉnh chấm công & HR không có quyền sửa trực tiếp dữ liệu chấm công. Mọi điều chỉnh phải thông qua quy trình yêu cầu và phê duyệt, đảm bảo tính minh bạch và có thể kiểm toán. \\
+\hline
+\end{tabular}
+\end{table}
+
+% =============================================================================
+% USER STORIES
+% =============================================================================
 \subsection{User stories}
-\todo{User story kèm acceptance criteria cho các UC chính.}
+\Cref{tab:user-stories} liệt kê các user stories chính với acceptance criteria.
+
+\begin{longtable}{|p{2.5cm}|p{4cm}|p{5.5cm}|p{3cm}|}
+\caption{Danh sách user stories}
+\label{tab:user-stories} \\
+\hline
+\rowcolor{gray!20}\textbf{ID} & \textbf{Nhân viên (Actor)} & \textbf{User Story} & \textbf{AC} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{gray!20}\textbf{ID} & \textbf{Nhân viên (Actor)} & \textbf{User Story} & \textbf{AC} \\
+\hline
+\endhead
+US-01 & Nhân viên & Là nhân viên, tôi muốn xem mã QR động trên app để quét mở cổng khi ra/vào nhà máy & Mã QR hiển thị với thời hạn 30s, tự động làm mới \\
+\hline
+US-02 & Nhân viên & Là nhân viên, tôi muốn xem báo cáo chấm công tháng của mình & Báo cáo hiển thị đầy đủ, có thể xuất file \\
+\hline
+US-03 & Quản lý sản xuất & Là quản lý sản xuất, tôi muốn theo dõi trạng thái các trạm cổng & Xem được online/offline, cảnh báo khi mất kết nối \\
+\hline
+US-04 & Quản lý sản xuất & Là quản lý sản xuất, tôi muốn duyệt điều chỉnh chấm công từ HR & Có thể duyệt/từ chối kèm ghi chú \\
+\hline
+US-05 & HR Staff & Là nhân viên HR, tôi muốn gửi dữ liệu chấm công cho Payroll & Dữ liệu gửi đúng định dạng, đúng thời hạn \\
+\hline
+US-06 & Bảo vệ & Là bảo vệ, tôi muốn mở cổng thủ công khi cần & Có ghi lý do bắt buộc, không tạo sự kiện chấm công \\
+\hline
+US-07 & Quản trị viên & Là quản trị viên, tôi muốn cấu hình ca làm việc & Có thể tạo/sửa/xóa ca, gán cho nhà máy \\
+\hline
+US-08 & Quản trị viên & Là quản trị viên, tôi muốn đăng ký kiosk mới & Thiết bị được đăng ký và gán cho nhà máy \\
+\hline
+\end{longtable}

@@ -1,0 +1,55 @@
+% UC-05: Đăng nhập / Đăng xuất
+% Phụ trách: TV2  ·  Trạng thái: Nháp
+\begin{usecasespec}{UC-05}{Đăng nhập / Đăng xuất}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Actor đăng nhập vào hệ thống để truy cập các chức năng được phân quyền. Phiên làm việc có thời hạn và phải được làm mới hoặc đăng xuất khi hết hạn.}
+\ucfield{Actor chính}{Tất cả actor đã được cấp tài khoản: ACT-01 Employee, ACT-02 Production Supervisor, ACT-03 HR Staff, ACT-04 Security Guard, ACT-05 System Administrator, ACT-06 Executive Management}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Actor chọn chức năng đăng nhập hoặc truy cập hệ thống khi chưa có phiên hoạt động}
+\ucfield{Tiền điều kiện}{Actor có tài khoản hợp lệ trong hệ thống}
+\ucflow{Luồng chính}
+\ucstep{1}{Actor nhập thông tin đăng nhập (username/email và password).}
+\ucstep{2}{Hệ thống kiểm tra thông tin đăng nhập có tồn tại và đúng.}
+\ucstep{3}{Hệ thống kiểm tra tài khoản không bị khóa hoặc tạm ngưng.}
+\ucstep{4}{Hệ thống tạo phiên làm việc (session) với token xác thực, ghi nhận thời điểm đăng nhập, và trả về thông tin actor (tên, vai trò, quyền).}
+\ucstep{5}{Actor được chuyển đến trang chủ/ dashboard tương ứng với vai trò của mình.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 1}{Actor chọn "Quên mật khẩu": hệ thống gửi email đặt lại mật khẩu theo quy trình phục hồi, không tiếp tục đăng nhập.}
+\ucbranch{A2 tại bước 1}{Actor đăng nhập qua SSO (Single Sign-On) nếu được cấu hình: chuyển hướng đến nhà cung cấp identity, quay lại với token xác thực.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Thông tin đăng nhập không đúng: hiển thị thông báo "Tên đăng nhập hoặc mật khẩu không đúng". Cho phép thử lại tối đa 5 lần, sau đó khóa tài khoản tạm thời 15 phút.}
+\ucbranch{E2 tại bước 2}{Tài khoản không tồn tại: hiển thị thông báo tương tự E1 để tránh rò rỉ thông tin về tài khoản tồn tại.}
+\ucbranch{E3 tại bước 3}{Tài khoản bị khóa: hiển thị thông báo tài khoản bị khóa, hướng dẫn liên hệ quản trị viên hoặc chờ hết thời gian khóa.}
+\ucbranch{E4 tại bước 3}{Tài khoản bị tạm ngưng: hiển thị thông báo tài khoản đang bị xem xét, không cho phép đăng nhập.}
+\ucfield{Hậu điều kiện thành công}{Actor có phiên làm việc hợp lệ, có thể truy cập các chức năng theo quyền của mình cho đến khi đăng xuất hoặc phiên hết hạn.}
+\ucfield{Hậu điều kiện thất bại}{Actor không có phiên làm việc, không thể truy cập các chức năng của hệ thống.}
+\ucfield{FR liên quan}{FR-1.4: Đăng nhập/đăng xuất}
+\ucfield{NFR liên quan}{NFR-04: Bảo mật -- xác thực hai yếu tố (nếu cấu hình); Session timeout theo chính sách bảo mật}
+\ucfield{Quy tắc nghiệp vụ}{
+\begin{itemize}
+  \item Phiên làm việc có thời hạn tối đa 8 giờ hoặc theo cấu hình
+  \item Sau 30 phút không hoạt động, hệ thống yêu cầu xác thực lại
+  \item Đăng nhập từ thiết bị mới được ghi nhận trong audit log
+\end{itemize}}
+
+\newpage
+\begin{usecasespec}{UC-05}{Đăng xuất}
+\ucfield{Trạng thái}{Nháp}
+\ucfield{Mục tiêu / mô tả}{Actor đăng xuất khỏi hệ thống, kết thúc phiên làm việc hiện tại và xóa token xác thực.}
+\ucfield{Actor chính}{Tất cả actor đã đăng nhập}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Actor chọn chức năng đăng xuất hoặc đóng trình duyệt/ứng dụng}
+\ucfield{Tiền điều kiện}{Actor đã đăng nhập và có phiên làm việc hợp lệ}
+\ucflow{Luồng chính}
+\ucstep{1}{Actor chọn "Đăng xuất" từ menu hoặc giao diện.}
+\ucstep{2}{Hệ thống xác nhận yêu cầu đăng xuất.}
+\ucstep{3}{Hệ thống hủy phiên làm việc, xóa token và ghi nhận thời điểm đăng xuất.}
+\ucstep{4}{Hệ thống chuyển Actor đến trang đăng nhập hoặc trang chủ công khai.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1}{Hệ thống tự động đăng xuất khi phát hiện phiên không hợp lệ hoặc đã hết hạn.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1}{Lỗi kết nối khi xử lý đăng xuất: vẫn xóa token cục bộ, chuyển về trang đăng nhập, ghi log lỗi phía server.}
+\ucfield{Hậu điều kiện thành công}{Phiên làm việc bị hủy, actor không thể thực hiện thao tác yêu cầu xác thực cho đến khi đăng nhập lại.}
+\ucfield{Hậu điều kiện thất bại}{Phiên có thể vẫn còn hiệu lực trên server, nhưng token cục bộ đã bị xóa.}
+\ucfield{Ghi chú}{Actor đăng xuất từ một thiết bị không ảnh hưởng đến phiên trên các thiết bị khác.}
+\end{usecasespec}
