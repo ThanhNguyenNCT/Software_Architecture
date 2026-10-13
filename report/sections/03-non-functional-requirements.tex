@@ -300,24 +300,26 @@ Measure).
 
 \begin{itemize}
   \item \textbf{NFR liên quan:} NFR-SEC-01.
-  \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ thể
-  gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
-  \item \textbf{Stimulus:} Thành phần xác thực nhận mã QR, bao gồm
-  trường hợp mã bị sửa đổi, phát lại hoặc nằm ngoài giới hạn sai
-  lệch thời gian cho phép.
-  \item \textbf{Environment:} Hệ thống đang hoạt động và các quy
-  tắc xác thực, thời hạn mã cùng trạng thái sử dụng đã được cấu hình.
-  \item \textbf{Artifact:} Thành phần xác thực mã QR và cơ chế kiểm
-  tra tính toàn vẹn, thời hạn và trạng thái sử dụng.
-  \item \textbf{Response:} Hệ thống chỉ chấp nhận mã đáp ứng chính
-  sách xác thực; từ chối mã không hợp lệ, hết hạn hoặc đã sử dụng
-  khi chính sách yêu cầu mã chỉ được dùng một lần.
-  \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị sửa
-  đổi, mã hết hạn, mã phát lại và mã nằm ngoài giới hạn sai lệch
-  thời gian. Với thiết kế dự kiến, chu kỳ thay đổi mã là 30 giây
-  và dung sai tối đa một chu kỳ; các tham số này cần được xác nhận
-  theo thiết kế QR cuối cùng. Các trường hợp không hợp lệ phải
-  bị từ chối theo chính sách đã thống nhất.
+  \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ 
+  thể gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
+  \item \textbf{Stimulus:} Thành phần xác thực nhận mã QR, bao 
+  gồm trường hợp mã bị sửa đổi, phát lại hoặc nằm ngoài giới hạn 
+  sai lệch thời gian cho phép.
+  \item \textbf{Environment:} Hệ thống đang hoạt động; kiosk lưu 
+  sẵn secret để xác thực độc lập nhằm đáp ứng thời gian phản hồi 
+  $\le 2$ giây mà không gọi server thời gian thực.
+  \item \textbf{Artifact:} Thành phần xác thực mã QR tại kiosk và 
+  cơ chế kiểm tra tính toàn vẹn, thời hạn.
+  \item \textbf{Response:} Hệ thống chỉ chấp nhận mã đáp ứng chính 
+  sách xác thực; từ chối mã không hợp lệ, hết hạn hoặc không đúng 
+  chữ ký HMAC. Việc kiểm tra tính ``dùng một lần'' trong giới hạn 
+  cục bộ dựa trên bộ nhớ đệm mã đã quét gần nhất tại kiosk, đồng thời 
+  ngăn chặn trùng lặp tổng thể bằng định danh sự kiện (\texttt{eventId}) 
+  tại tầng xử lý giao dịch.
+  \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị sửa đổi, 
+  mã hết hạn, mã phát lại và mã nằm ngoài giới hạn sai lệch thời gian 
+  (chu kỳ thay đổi 30 giây, dung sai $\pm 1$ chu kỳ). Các trường hợp 
+  không hợp lệ phải bị từ chối theo chính sách đã thống nhất.
 \end{itemize}
 
 \subsubsection{QA-04 -- Kiểm soát truy cập và ghi nhật ký kiểm toán}
