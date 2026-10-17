@@ -371,35 +371,108 @@ Measure).
 
 \begin{itemize}
   \item \textbf{NFR liên quan:} NFR-PRIV-01.
-  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể dữ liệu 
-  thực hiện yêu cầu truy cập thông tin cá nhân.
-  \item \textbf{Stimulus:} Một yêu cầu truy xuất, tra cứu hoặc xử 
-  lý dữ liệu được gửi đến hệ thống, bao gồm cả các trường hợp phát 
-  sinh từ tài khoản không có thẩm quyền hoặc vượt quá phạm vi phân quyền.
-  \item \textbf{Environment:} Hệ thống đang vận hành trực tuyến; 
-  phạm vi dữ liệu cá nhân, mục đích xử lý, ma trận phân quyền truy 
-  cập cùng các quy tắc lưu giữ đã được thiết lập.
-  \item \textbf{Artifact:} Các thành phần API quản lý nhân sự, dịch 
-  vụ xử lý dữ liệu cá nhân, tầng cơ sở dữ liệu và cơ chế kiểm soát 
-  truy cập phân tầng (RBAC).
-  \item \textbf{Response:} Hệ thống chỉ cho phép truy xuất hoặc xử lý 
-  dữ liệu nằm trong phạm vi được cấp phép; tự động từ chối các yêu cầu 
-  trái quyền và lập tức ghi nhận sự kiện vào nhật ký kiểm toán (audit log) 
-  theo đúng chính sách bảo mật.
-  \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản 
-  truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể 
-  xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc 
-  xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện 
-  hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và 
-  Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được 
-  phân tích tại Mục~\ref{subsec:personal-data-compliance}.
+  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể dữ liệu thực hiện yêu cầu truy cập thông tin cá nhân.
+  \item \textbf{Stimulus:} Một yêu cầu truy xuất, tra cứu hoặc xử lý dữ liệu được gửi đến hệ thống, bao gồm cả các trường hợp phát sinh từ tài khoản không có thẩm quyền hoặc vượt quá phạm vi phân quyền.
+  \item \textbf{Environment:} Hệ thống đang vận hành trực tuyến; phạm vi dữ liệu cá nhân, mục đích xử lý, ma trận phân quyền truy cập cùng các quy tắc lưu giữ đã được thiết lập.
+  \item \textbf{Artifact:} Các thành phần API quản lý nhân sự, dịch vụ xử lý dữ liệu cá nhân, tầng cơ sở dữ liệu và cơ chế kiểm soát truy cập phân tầng (RBAC).
+  \item \textbf{Response:} Hệ thống chỉ cho phép truy xuất hoặc xử lý dữ liệu nằm trong phạm vi được cấp phép; tự động từ chối các yêu cầu trái quyền và lập tức ghi nhận sự kiện vào nhật ký kiểm toán (audit log) theo đúng chính sách bảo mật.
+  \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được phân tích tại Mục~\ref{subsec:personal-data-compliance}.
 \end{itemize}
 
 \subsection{Bảo mật mã QR}
-\todo{Anti-replay, thời hạn mã, lệch đồng hồ, lưu trữ secret.}
+\label{subsec:qr-security}
+
+Hệ thống chấm công và kiểm soát ra vào TMC sử dụng mã QR động nhằm
+giảm nguy cơ sử dụng mã đã hết hạn, giả mạo dữ liệu hoặc phát lại mã
+QR để chấm công hộ. Các cơ chế bảo mật được xem xét trong thiết kế
+bao gồm:
+
+\begin{itemize}
+  \item \textbf{Cấu trúc và cơ chế xác thực mã:}
+  Mã QR chứa mã nhân viên (\texttt{employeeId}), dấu thời gian
+  (\texttt{timestamp}) và mã xác thực thông điệp được tạo bằng HMAC.
+  Mã QR được làm mới theo chu kỳ 30 giây trên ứng dụng di động hoặc
+  web portal của nhân viên. Mã QR tạm do HR cấp qua email cần có
+  thời hạn hiệu lực được xác định rõ trong chính sách cấp mã và
+  xác thực của hệ thống.
+
+  \item \textbf{Thời hạn mã và xử lý lệch đồng hồ:}
+  Hệ thống dự kiến chấp nhận sai lệch thời gian tối đa một chu kỳ
+  30 giây so với thời điểm ghi trong mã QR. Với chu kỳ phát hành
+  30 giây, cửa sổ chấp nhận có thể kéo dài xấp xỉ 90 giây, tùy
+  quy tắc kiểm tra dấu thời gian được triển khai. Đồng hồ trên
+  các thành phần có liên quan cần được đồng bộ bằng NTP và có
+  cơ chế phát hiện sai lệch vượt ngưỡng cho phép.
+
+  \item \textbf{Giảm nguy cơ phát lại mã (anti-replay):}
+  Do kiosk xác thực mã QR cục bộ để đáp ứng mục tiêu thời gian
+  phản hồi không quá 2 giây, kiosk có thể lưu tạm dấu vết các mã
+  đã xử lý gần đây nhằm từ chối các lần quét lặp tại cùng thiết bị.
+  Định danh sự kiện (\texttt{eventId}) được sử dụng để phát hiện
+  hoặc loại bỏ sự kiện trùng lặp trong quá trình xử lý và đồng bộ
+  dữ liệu. Tuy nhiên, cache cục bộ và \texttt{eventId} không tự
+  bảo đảm một mã QR chỉ được chấp nhận một lần trên toàn hệ thống
+  khi nhiều kiosk hoạt động độc lập. Phạm vi chống phát lại giữa
+  các kiosk cần được xác định theo cơ chế chia sẻ trạng thái và
+  điều kiện kết nối thực tế.
+
+  \item \textbf{Bảo vệ khóa bí mật:}
+  Khóa bí mật dùng để tạo hoặc kiểm tra HMAC cần được bảo vệ khi
+  lưu trữ và chỉ cho phép thành phần được ủy quyền truy cập.
+  Phương án lưu khóa trên kiosk hoặc edge server phải phù hợp với
+  kiến trúc được nhóm thống nhất, khả năng bảo vệ của thiết bị và
+  quy trình cấp phát, thay thế, thu hồi khóa. HMAC giúp kiểm tra
+  tính toàn vẹn và tính xác thực của thông điệp, nhưng không mã
+  hóa nội dung QR; do đó, dữ liệu đưa vào mã cần được giới hạn
+  ở mức cần thiết.
+\end{itemize}
 
 \subsection{Tuân thủ quy định bảo vệ dữ liệu cá nhân}
 \label{subsec:personal-data-compliance}
-\todo{Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân
-91/2025/QH15 -- kiểm tra lại văn bản trước khi trích dẫn.}
 
+Thiết kế hệ thống xem xét các yêu cầu về bảo vệ dữ liệu cá nhân
+trong quá trình chấm công, kiểm soát ra vào và đối soát tiền lương.
+Căn cứ pháp lý chính cần được đối chiếu gồm Luật Bảo vệ dữ liệu cá
+nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Việc xác định
+nghĩa vụ cụ thể cần căn cứ vào dữ liệu thực tế được xử lý, mục đích
+xử lý và các luồng chia sẻ dữ liệu của doanh nghiệp.
+
+\begin{itemize}
+  \item \textbf{Mục đích và phạm vi xử lý:}
+  Dữ liệu như mã nhân viên, thông tin định danh cần thiết, thời điểm
+  chấm công và lịch sử ra vào chỉ được đưa vào phạm vi xử lý phù hợp
+  với các mục đích đã xác định, bao gồm chấm công, kiểm soát an ninh
+  và đối soát tiền lương. Hệ thống cần xác định rõ dữ liệu nào được
+  thu thập, lý do thu thập, bên được phép tiếp nhận và thời hạn lưu
+  trữ; tránh thu thập dữ liệu không cần thiết cho các mục đích này.
+
+  \item \textbf{Phân quyền và bảo vệ dữ liệu:}
+  Quyền truy cập cần được giới hạn theo vai trò và nhiệm vụ công việc
+  (RBAC), áp dụng nguyên tắc quyền tối thiểu. Thiết kế đề xuất sử
+  dụng TLS để bảo vệ dữ liệu khi truyền và cơ chế bảo vệ dữ liệu
+  lưu trữ phù hợp với hạ tầng triển khai. Các thao tác truy cập,
+  thay đổi hoặc xuất dữ liệu quan trọng cần được ghi nhận để hỗ trợ
+  kiểm tra và truy vết khi cần thiết.
+
+  \item \textbf{Tra cứu và xử lý sai sót:}
+  Hệ thống dự kiến cung cấp chức năng để nhân viên tra cứu lịch sử
+  chấm công của bản thân theo quyền được cấp. Nhân viên có thể gửi
+  yêu cầu đến bộ phận HR để kiểm tra và xử lý sai sót. Quy trình
+  tiếp nhận, xác minh, cập nhật và phản hồi cần được quy định rõ,
+  đồng thời bảo đảm việc sửa đổi dữ liệu được phân quyền và có
+  dấu vết kiểm toán.
+
+  \item \textbf{Quản lý lưu trữ và chia sẻ dữ liệu:}
+  Cần xác định thời hạn lưu trữ theo mục đích sử dụng và yêu cầu
+  áp dụng; quy định việc xóa, lưu trữ hoặc hạn chế truy cập khi
+  không còn nhu cầu xử lý phù hợp. Nếu dữ liệu được chuyển cho hệ
+  thống HR hoặc tính lương, luồng dữ liệu, phạm vi chia sẻ và trách
+  nhiệm của các bên cần được xác định và đối chiếu với quy định
+  pháp luật có liên quan.
+\end{itemize}
+
+Các biện pháp vừa đề xuất đóng vai trò là khung tham chiếu thiết kế, 
+đòi hỏi phải được kiểm định thực tế qua mô hình triển khai, chính sách 
+nội bộ và các văn bản luật áp dụng. Việc áp dụng các giải pháp kỹ thuật 
+đơn thuần không thể thay thế cho quá trình đánh giá tuân thủ pháp lý 
+toàn diện của tổ chức.
