@@ -1,47 +1,37 @@
-% UC-33: Gửi dữ liệu HR
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-33}{Gửi dữ liệu HR}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Hệ thống tự động gửi dữ liệu chấm công hằng tháng cho HR/Payroll qua API. Việc gửi diễn ra lúc 00:30 ngày 1 hằng tháng, có cơ chế retry nếu thất bại. HR có thể yêu cầu gửi lại nếu cần đối soát.}
-\ucfield{Actor chính}{Hệ thống tự động}
-\ucfield{Actor phụ}{ACT-03: HR Staff -- có thể yêu cầu gửi lại}
-\ucfield{Trigger}{Định kỳ (00:30 ngày 1 hằng tháng) hoặc theo yêu cầu của HR}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Đến thời điểm gửi định kỳ hoặc HR yêu cầu
-  \item Dữ liệu chấm công tháng đã được đối soát
-  \item API HR/Payroll sẵn sàng nhận dữ liệu
-\end{itemize}}
+% UC-33: Gửi dữ liệu chấm công sang HR/Payroll
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-33}{Gửi dữ liệu chấm công sang HR/Payroll}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Đưa dữ liệu chấm công của tháng trước sang HR/Payroll trước 12:00 ngày 1. Hệ thống tự gửi từ 00:30, gửi lại khi lỗi; HR/Payroll cũng có thể tự lấy dữ liệu qua API. Mỗi lô được xác nhận bằng số bản ghi và checksum để không thiếu và không trùng.}
+\ucfield{Actor chính}{Bộ lập lịch của hệ thống (tự động)}
+\ucfield{Actor phụ}{HR/Payroll System; HR Staff (theo dõi, gửi lô bổ sung); System Administrator (nhận cảnh báo)}
+\ucfield{Trigger}{00:30 ngày 1 hằng tháng; HR/Payroll gọi API lấy dữ liệu; HR yêu cầu gửi lô bổ sung.}
+\ucfield{Tiền điều kiện}{Cấu hình tích hợp HR/Payroll (địa chỉ API, thông tin xác thực) đã được khai báo (UC-42).}
+\ucfield{Dependencies}{UC-42 (cấu hình tích hợp); UC-31, UC-32.}
 \ucflow{Luồng chính}
-\ucstep{1}{Hệ thống tự động kích hoạt job gửi dữ liệu vào lúc 00:30 ngày 1 tháng (hoặc HR chọn "Gửi dữ liệu").}
-\ucstep{2}{Hệ thống truy vấn dữ liệu chấm công tháng: tất cả sự kiện, điều chỉnh đã duyệt, ca làm việc.}
-\ucstep{3}{Hệ thống tổng hợp và định dạng dữ liệu theo chuẩn API của HR/Payroll (JSON hoặc CSV).}
-\ucstep{4}{Hệ thống gửi request API đến HR/Payroll với dữ liệu và xác thực.}
-\ucstep{5}{HR/Payroll xác nhận nhận được dữ liệu và trả về mã xác nhận.}
-\ucstep{6}{Hệ thống ghi nhận kết quả gửi: thời gian, dữ liệu gửi, mã xác nhận, trạng thái.}
-\ucstep{7}{Hệ thống đánh dấu dữ liệu tháng đã gửi, khóa không cho điều chỉnh (trừ khi có yêu cầu đặc biệt).}
-\ucstep{8}{Hệ thống gửi thông báo cho quản lý và HR về việc gửi thành công.}
+\ucstep{1}{Bộ lập lịch xác định kỳ là tháng dương lịch vừa kết thúc (BR-11) và tạo một lô cho mỗi nhà máy với \texttt{batchId} = kỳ, nhà máy, phiên bản 1 (BR-12).}
+\ucstep{2}{Hệ thống tổng hợp dữ liệu theo nhân viên và ngày từ sự kiện và điều chỉnh đã duyệt; tính số bản ghi và checksum của lô.}
+\ucstep{3}{Hệ thống gửi lô tới API của HR/Payroll.}
+\ucstep{4}{HR/Payroll trả về xác nhận gồm \texttt{batchId}, số bản ghi đã nhận và checksum.}
+\ucstep{5}{Hệ thống so khớp số bản ghi và checksum. Khớp thì đánh dấu lô ``Đã xác nhận'' và khóa kỳ của nhà máy đó (BR-13).}
+\ucstep{6}{Hệ thống ghi audit và thông báo HR của nhà máy.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 4}{Gửi thất bại lần đầu: hệ thống retry sau 5 phút, tối đa 3 lần với exponential backoff.}
-\ucbranch{A2 tại bước 4}{API HR trả về lỗi validation: hệ thống ghi lỗi chi tiết, gửi cảnh báo cho quản trị viên để kiểm tra.}
-\ucbranch{A3}{HR yêu cầu gửi lại: quản trị viên xác nhận và kích hoạt gửi lại, tạo audit log.}
+\ucbranch{A1 tại bước 3}{Gửi lỗi hoặc không có xác nhận: gửi lại cùng \texttt{batchId} sau 5, 15, 30 phút rồi mỗi 30 phút. Phía nhận không tạo dữ liệu trùng vì cùng \texttt{batchId}.}
+\ucbranch{A2 (HR/Payroll lấy dữ liệu)}{HR/Payroll gọi API lấy lô của kỳ, nhà máy. Hệ thống trả lô mới nhất cùng số bản ghi, checksum; HR/Payroll xác nhận như bước 4.}
+\ucbranch{A3 (lô bổ sung)}{Có điều chỉnh hoặc sự kiện đến sau khóa kỳ: HR chọn ``Gửi bổ sung''. Hệ thống tạo lô phiên bản tiếp theo chỉ gồm các ngày thay đổi, rồi chạy từ bước 2.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 4}{Retry thất bại sau 3 lần: hệ thống gửi cảnh báo nghiêm trọng, ghi log chi tiết, dữ liệu vẫn sẵn sàng để gửi thủ công.}
-\ucbranch{E2 tại bước 4}{API HR không phản hồi: hệ thống giữ dữ liệu trong queue, retry định kỳ, thông báo cho quản trị.}
-\ucfield{Hậu điều kiện thành công}{Dữ liệu chấm công được gửi và xác nhận bởi HR/Payroll, dữ liệu tháng bị khóa.}
-\ucfield{Hậu điều kiện thất bại}{Dữ liệu chưa được gửi thành công, vẫn có thể gửi lại, dữ liệu chưa bị khóa.}
-\ucfield{FR liên quan}{FR-4.4: Gửi dữ liệu HR}
-\ucfield{NFR liên quan}{NFR-01: Gửi trước 12:00 trưa ngày 1; NFR-05: Audit logging}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item OQ-19: Dữ liệu gửi phải đầy đủ, đã đối soát và có mã xác nhận
-  \item OQ-20: Không gửi trùng: kiểm tra đã gửi trước khi gửi lại
-  \item OQ-21: Retry với exponential backoff: 5 phút, 15 phút, 45 phút
-  \item OQ-22: Dữ liệu đã gửi không thể điều chỉnh trừ khi có yêu cầu đặc biệt từ HR
-\end{itemize}}
+\ucbranch{E1 tại bước 5}{Số bản ghi hoặc checksum không khớp: lô ở trạng thái ``Lệch''; hệ thống gửi lại lô và cảnh báo HR, quản trị viên.}
+\ucbranch{E2 tại bước 3}{Đến 10:00 ngày 1 lô vẫn chưa được xác nhận: cảnh báo khẩn cho HR và quản trị viên để phối hợp với HR/Payroll trước hạn 12:00.}
+\ucbranch{E3 tại bước 2}{Có kiosk còn sự kiện chưa gửi lên: lô vẫn được gửi để kịp hạn; hệ thống ghi chú danh sách kiosk và sự kiện đến sau sẽ vào lô bổ sung.}
+\ucfield{Hậu điều kiện thành công}{HR/Payroll có dữ liệu của kỳ, đã xác nhận số bản ghi và checksum; kỳ bị khóa; có audit.}
+\ucfield{Hậu điều kiện thất bại}{Lô ở trạng thái ``Chưa xác nhận'' hoặc ``Lệch'', vẫn được gửi lại và HR/Payroll vẫn tự lấy được; đã có cảnh báo.}
+\ucfield{FR liên quan}{FR-4.4}
+\ucfield{Quy tắc liên quan}{BR-11, BR-12, BR-13, BR-15; GT-06, GT-07}
+\ucfield{NFR liên quan}{NFR-HR-01, NFR-DUR-01, NFR-AUTH-01}
 \ucfield{Ghi chú}{
 \begin{itemize}
-  \item API endpoint và định dạng dữ liệu phải được thống nhất với HR/Payroll trước khi triển khai
-  \item Cần xử lý trường hợp HR/Payroll không sử dụng API (file export thay thế)
+  \item API của HR/Payroll do nhóm định nghĩa và giả lập (GT-07). Định dạng lô sẽ được đặc tả cùng thiết kế interface.
+  \item Dữ liệu gửi chỉ gồm mã nhân viên và số liệu chấm công, không gồm thông tin liên lạc (Mục~\ref{subsec:personal-data-compliance}).
 \end{itemize}}
+\ucfield{Điểm cần review}{Định dạng lô và API do TV5 đặc tả cùng interface.}
 \end{usecasespec}

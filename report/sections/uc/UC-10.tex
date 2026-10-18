@@ -1,42 +1,36 @@
-% UC-10: Đăng ký kiosk/cổng
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-10}{Đăng ký kiosk/cổng}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Quản trị viên đăng ký thiết bị kiosk mới vào hệ thống, cấu hình kết nối với Turnstile Control System và gán cho nhà máy.}
-\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
-\ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Quản trị viên chọn chức năng "Thêm thiết bị mới" hoặc khi có thiết bị kiosk cần lắp đặt}
+% UC-10: Đăng ký kiosk và cổng
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-10}{Đăng ký kiosk và cổng}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên đăng ký một kiosk mới cùng cổng xoay nó điều khiển, khai báo làn vào hoặc ra, và cấp cho kiosk khóa xác minh QR để kiosk tự kiểm tra mã khi quét.}
+\ucfield{Actor chính}{System Administrator}
+\ucfield{Actor phụ}{Turnstile Control System (kiểm tra kết nối)}
+\ucfield{Trigger}{Lắp đặt kiosk mới hoặc thay kiosk hỏng.}
 \ucfield{Tiền điều kiện}{
 \begin{itemize}
-  \item Quản trị viên đã đăng nhập và có quyền quản lý thiết bị
-  \item Thiết bị kiosk đã được lắp đặt vật lý và có địa chỉ IP mạng nội bộ
-  \item Turnstile Control System đã được cài đặt và có API endpoint
+  \item Quản trị viên đã đăng nhập và có quyền quản lý thiết bị.
+  \item Kiosk đã được lắp đặt, nối mạng LAN của nhà máy và chạy phần mềm kiosk.
 \end{itemize}}
+\ucfield{Dependencies}{UC-13 (gán nhà máy); UC-42 (khóa xác minh QR).}
 \ucflow{Luồng chính}
-\ucstep{1}{Quản trị viên chọn "Thêm thiết bị kiosk" và nhập thông tin: mã thiết bị, tên hiển thị, địa chỉ IP/LAN, mô tả vị trí.}
-\ucstep{2}{Quản trị viên nhập cấu hình kết nối với Turnstile: URL endpoint, timeout, số cổng (turnstile) được điều khiển bởi kiosk này.}
-\ucstep{3}{Hệ thống kiểm tra địa chỉ IP không trùng với thiết bị đã đăng ký.}
-\ucstep{4}{Hệ thống ghi nhận thiết bị với trạng thái "Chưa kích hoạt" và sinh mã kích hoạt (activation code) dùng một lần.}
-\ucstep{5}{Quản trị viên gán thiết bị cho nhà máy (xem UC-13) và kích hoạt.}
-\ucstep{6}{Hệ thống xác nhận đăng ký thành công, ghi log audit.}
+\ucstep{1}{Quản trị viên chọn ``Thêm kiosk'' và nhập: mã kiosk, tên, vị trí, làn (vào hoặc ra), mã cổng xoay điều khiển, địa chỉ API cổng xoay.}
+\ucstep{2}{Hệ thống kiểm tra mã kiosk và mã cổng xoay chưa được dùng.}
+\ucstep{3}{Hệ thống lưu kiosk ở trạng thái ``Chưa kích hoạt'' và sinh mã kích hoạt dùng một lần, hết hạn sau 24 giờ.}
+\ucstep{4}{Kỹ thuật viên nhập mã kích hoạt trên kiosk. Kiosk gửi mã cùng định danh phần cứng lên server.}
+\ucstep{5}{Hệ thống xác nhận mã kích hoạt, cấp cho kiosk chứng chỉ thiết bị, khóa xác minh QR hiện hành, danh sách thu hồi và cấu hình (làn, tham số quét).}
+\ucstep{6}{Kiosk gọi lệnh kiểm tra trạng thái tới cổng xoay và báo kết quả.}
+\ucstep{7}{Quản trị viên gán kiosk cho nhà máy (UC-13). Hệ thống chuyển kiosk sang ``Hoạt động'' và ghi audit.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 1}{Quản trị viên nhập mã thiết bị trùng với thiết bị đã có: hệ thống thông báo mã đã tồn tại, yêu cầu nhập mã khác.}
-\ucbranch{A2 tại bước 3}{Hệ thống phát hiện địa chỉ IP trùng: thông báo và đề nghị kiểm tra lại thông tin.}
+\ucbranch{A1 tại bước 1}{Thay kiosk hỏng: quản trị viên chọn kiosk cũ và ``Thay thế''. Hệ thống thu hồi chứng chỉ của kiosk cũ, giữ nguyên mã kiosk, làn và gán nhà máy, rồi tiếp tục từ bước 3.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 3}{Lỗi kết nối đến server xác thực thiết bị: ghi log lỗi, cho phép lưu tạm với trạng thái "Chờ xác thực", thông báo quản trị viên kiểm tra lại.}
-\ucfield{Hậu điều kiện thành công}{Thiết bị kiosk được đăng ký trong hệ thống với trạng thái "Sẵn sàng" hoặc "Chờ kích hoạt", có thể gán cho nhà máy.}
-\ucfield{Hậu điều kiện thất bại}{Thông tin thiết bị không được lưu hoặc lưu với trạng thái lỗi.}
-\ucfield{FR liên quan}{FR-2.1: Đăng ký kiosk/cổng}
-\ucfield{NFR liên quan}{NFR-01: Phản hồi < 2s; Audit logging cho mọi thay đổi cấu hình}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item Mỗi thiết bị phải có mã duy nhất trong toàn hệ thống
-  \item Kiosk không thể hoạt động nếu không được gán cho nhà máy
-  \item Mỗi kiosk có thể điều khiển 1 hoặc nhiều cổng
-\end{itemize}}
-\ucfield{Ghi chú}{
-\begin{itemize}
-  \item Việc đăng ký chỉ thiết lập kết nối logic, không cấu hình mạng vật lý
-  \item Cần có tài liệu hướng dẫn cài đặt kiosk đi kèm
-\end{itemize}}
+\ucbranch{E1 tại bước 2}{Mã kiosk hoặc mã cổng xoay đã tồn tại: báo lỗi, không lưu.}
+\ucbranch{E2 tại bước 5}{Mã kích hoạt sai hoặc hết hạn: kiosk không nhận được khóa; quản trị viên sinh mã mới.}
+\ucbranch{E3 tại bước 6}{Cổng xoay không phản hồi: kiosk vẫn được lưu nhưng ở trạng thái ``Lỗi cổng'' và không được kích hoạt cho đến khi kiểm tra lại thành công.}
+\ucfield{Hậu điều kiện thành công}{Kiosk có chứng chỉ, khóa xác minh QR, làn và cổng xoay; ở trạng thái ``Hoạt động'' và bắt đầu gửi heartbeat (UC-11).}
+\ucfield{Hậu điều kiện thất bại}{Kiosk không nhận quét.}
+\ucfield{FR liên quan}{FR-2.1}
+\ucfield{Quy tắc liên quan}{BR-05, BR-15; GT-03}
+\ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01}
+\ucfield{Ghi chú}{Mỗi kiosk gắn với một làn và một cổng xoay. Làn quyết định hướng sự kiện (BR-05) nên đổi làn là thay đổi cấu hình có audit. Khóa xác minh QR nằm trên mọi kiosk; rủi ro này đã nêu ở Mục~\ref{subsec:assumptions} và được xử lý trong thiết kế bảo mật (Mục~\ref{subsec:qr-security}).}
+\ucfield{Điểm cần review}{Không có.}
 \end{usecasespec}

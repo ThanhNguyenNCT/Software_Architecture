@@ -1,55 +1,30 @@
-% UC-05: Đăng nhập / Đăng xuất
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-05}{Đăng nhập / Đăng xuất}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Actor đăng nhập vào hệ thống để truy cập các chức năng được phân quyền. Phiên làm việc có thời hạn và phải được làm mới hoặc đăng xuất khi hết hạn.}
-\ucfield{Actor chính}{Tất cả actor đã được cấp tài khoản: ACT-01 Employee, ACT-02 Production Supervisor, ACT-03 HR Staff, ACT-04 Security Guard, ACT-05 System Administrator, ACT-06 Executive Management}
+% UC-05: Đăng nhập / đăng xuất
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-05}{Đăng nhập / đăng xuất}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Người dùng xác thực để dùng các chức năng theo vai trò, và kết thúc phiên khi không dùng nữa.}
+\ucfield{Actor chính}{Mọi actor người dùng: Employee, Production Supervisor, HR Staff, Security Guard, System Administrator, Executive Management.}
 \ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Actor chọn chức năng đăng nhập hoặc truy cập hệ thống khi chưa có phiên hoạt động}
-\ucfield{Tiền điều kiện}{Actor có tài khoản hợp lệ trong hệ thống}
+\ucfield{Trigger}{Người dùng mở ứng dụng hoặc web portal khi chưa có phiên, hoặc chọn ``Đăng xuất''.}
+\ucfield{Tiền điều kiện}{Người dùng có tài khoản đã kích hoạt (UC-03 hoặc UC-40).}
+\ucfield{Dependencies}{UC-03, UC-40 (tạo tài khoản, gán vai trò).}
 \ucflow{Luồng chính}
-\ucstep{1}{Actor nhập thông tin đăng nhập (username/email và password).}
-\ucstep{2}{Hệ thống kiểm tra thông tin đăng nhập có tồn tại và đúng.}
-\ucstep{3}{Hệ thống kiểm tra tài khoản không bị khóa hoặc tạm ngưng.}
-\ucstep{4}{Hệ thống tạo phiên làm việc (session) với token xác thực, ghi nhận thời điểm đăng nhập, và trả về thông tin actor (tên, vai trò, quyền).}
-\ucstep{5}{Actor được chuyển đến trang chủ/ dashboard tương ứng với vai trò của mình.}
+\ucstep{1}{Người dùng nhập tên đăng nhập và mật khẩu.}
+\ucstep{2}{Hệ thống kiểm tra thông tin đăng nhập và trạng thái tài khoản.}
+\ucstep{3}{Hệ thống tạo phiên gồm access token ngắn hạn và refresh token, kèm danh sách vai trò và phạm vi dữ liệu.}
+\ucstep{4}{Hệ thống ghi log đăng nhập (thời điểm, thiết bị, địa chỉ IP) và chuyển người dùng tới trang chủ theo vai trò.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 1}{Actor chọn "Quên mật khẩu": hệ thống gửi email đặt lại mật khẩu theo quy trình phục hồi, không tiếp tục đăng nhập.}
-\ucbranch{A2 tại bước 1}{Actor đăng nhập qua SSO (Single Sign-On) nếu được cấu hình: chuyển hướng đến nhà cung cấp identity, quay lại với token xác thực.}
+\ucbranch{A1 sau bước 4}{Người dùng chọn ``Đăng xuất'': hệ thống thu hồi refresh token của phiên, ứng dụng xóa token cục bộ và quay về trang đăng nhập. Phiên trên thiết bị khác không bị ảnh hưởng.}
+\ucbranch{A2 sau bước 4}{Phiên không hoạt động quá thời gian cấu hình (mặc định 30 phút với web portal) hoặc vượt thời hạn tối đa: hệ thống kết thúc phiên như A1. Ứng dụng di động của Employee dùng refresh token để giữ phiên dài hơn, chỉ cho chức năng xem mã QR và lịch sử của bản thân.}
+\ucbranch{A3 tại bước 1}{Người dùng chọn ``Quên mật khẩu'': hệ thống gửi liên kết đặt lại mật khẩu dùng một lần tới email trong hồ sơ.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 2}{Thông tin đăng nhập không đúng: hiển thị thông báo "Tên đăng nhập hoặc mật khẩu không đúng". Cho phép thử lại tối đa 5 lần, sau đó khóa tài khoản tạm thời 15 phút.}
-\ucbranch{E2 tại bước 2}{Tài khoản không tồn tại: hiển thị thông báo tương tự E1 để tránh rò rỉ thông tin về tài khoản tồn tại.}
-\ucbranch{E3 tại bước 3}{Tài khoản bị khóa: hiển thị thông báo tài khoản bị khóa, hướng dẫn liên hệ quản trị viên hoặc chờ hết thời gian khóa.}
-\ucbranch{E4 tại bước 3}{Tài khoản bị tạm ngưng: hiển thị thông báo tài khoản đang bị xem xét, không cho phép đăng nhập.}
-\ucfield{Hậu điều kiện thành công}{Actor có phiên làm việc hợp lệ, có thể truy cập các chức năng theo quyền của mình cho đến khi đăng xuất hoặc phiên hết hạn.}
-\ucfield{Hậu điều kiện thất bại}{Actor không có phiên làm việc, không thể truy cập các chức năng của hệ thống.}
-\ucfield{FR liên quan}{FR-1.4: Đăng nhập/đăng xuất}
-\ucfield{NFR liên quan}{NFR-04: Bảo mật -- xác thực hai yếu tố (nếu cấu hình); Session timeout theo chính sách bảo mật}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item Phiên làm việc có thời hạn tối đa 8 giờ hoặc theo cấu hình
-  \item Sau 30 phút không hoạt động, hệ thống yêu cầu xác thực lại
-  \item Đăng nhập từ thiết bị mới được ghi nhận trong audit log
-\end{itemize}}
-
-\newpage
-\begin{usecasespec}{UC-05}{Đăng xuất}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Actor đăng xuất khỏi hệ thống, kết thúc phiên làm việc hiện tại và xóa token xác thực.}
-\ucfield{Actor chính}{Tất cả actor đã đăng nhập}
-\ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Actor chọn chức năng đăng xuất hoặc đóng trình duyệt/ứng dụng}
-\ucfield{Tiền điều kiện}{Actor đã đăng nhập và có phiên làm việc hợp lệ}
-\ucflow{Luồng chính}
-\ucstep{1}{Actor chọn "Đăng xuất" từ menu hoặc giao diện.}
-\ucstep{2}{Hệ thống xác nhận yêu cầu đăng xuất.}
-\ucstep{3}{Hệ thống hủy phiên làm việc, xóa token và ghi nhận thời điểm đăng xuất.}
-\ucstep{4}{Hệ thống chuyển Actor đến trang đăng nhập hoặc trang chủ công khai.}
-\ucflow{Luồng thay thế}
-\ucbranch{A1}{Hệ thống tự động đăng xuất khi phát hiện phiên không hợp lệ hoặc đã hết hạn.}
-\ucflow{Ngoại lệ}
-\ucbranch{E1}{Lỗi kết nối khi xử lý đăng xuất: vẫn xóa token cục bộ, chuyển về trang đăng nhập, ghi log lỗi phía server.}
-\ucfield{Hậu điều kiện thành công}{Phiên làm việc bị hủy, actor không thể thực hiện thao tác yêu cầu xác thực cho đến khi đăng nhập lại.}
-\ucfield{Hậu điều kiện thất bại}{Phiên có thể vẫn còn hiệu lực trên server, nhưng token cục bộ đã bị xóa.}
-\ucfield{Ghi chú}{Actor đăng xuất từ một thiết bị không ảnh hưởng đến phiên trên các thiết bị khác.}
+\ucbranch{E1 tại bước 2}{Sai thông tin đăng nhập hoặc tài khoản không tồn tại: báo chung ``Tên đăng nhập hoặc mật khẩu không đúng''. Sai 5 lần liên tiếp thì khóa tạm 15 phút.}
+\ucbranch{E2 tại bước 2}{Tài khoản bị khóa hoặc nhân viên đã nghỉ việc: từ chối, hướng dẫn liên hệ HR hoặc quản trị viên.}
+\ucfield{Hậu điều kiện thành công}{Người dùng có phiên hợp lệ và chỉ thấy chức năng đúng vai trò; hoặc phiên đã kết thúc sau khi đăng xuất.}
+\ucfield{Hậu điều kiện thất bại}{Không có phiên mới; log ghi lần đăng nhập thất bại.}
+\ucfield{FR liên quan}{FR-1.5}
+\ucfield{Quy tắc liên quan}{BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{Security Guard dùng màn hình kiosk với phiên gắn với kiosk đó; phiên kết thúc khi đổi ca bảo vệ. Có dùng SSO của TMC hay không chưa được đề bài nêu, nhóm không giả định.}
+\ucfield{Điểm cần review}{TMC có SSO hay không; đề bài chưa nêu. Phối hợp: TV1.}
 \end{usecasespec}

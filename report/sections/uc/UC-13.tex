@@ -1,0 +1,31 @@
+% UC-13: Gán kiosk và cổng cho nhà máy
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-13}{Gán kiosk và cổng cho nhà máy}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên gán kiosk cho nhà máy và trạm cổng. Việc gán quyết định kiosk thuộc edge server nào, nhận danh sách thu hồi nào và sự kiện của kiosk được tính cho nhà máy nào.}
+\ucfield{Actor chính}{System Administrator}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Được gọi từ UC-10, hoặc quản trị viên chuyển kiosk sang trạm cổng hay nhà máy khác.}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item Quản trị viên đã đăng nhập và có quyền quản lý thiết bị.
+  \item Kiosk đã được đăng ký (UC-10).
+\end{itemize}}
+\ucfield{Dependencies}{UC-10; UC-23 (gửi hết outbox khi chuyển nhà máy).}
+\ucflow{Luồng chính}
+\ucstep{1}{Quản trị viên chọn kiosk, chọn nhà máy và trạm cổng.}
+\ucstep{2}{Hệ thống kiểm tra trạm cổng thuộc nhà máy đã chọn.}
+\ucstep{3}{Hệ thống lưu việc gán với thời điểm hiệu lực và đẩy cấu hình mới (edge server, danh sách thu hồi của nhà máy) xuống kiosk.}
+\ucstep{4}{Kiosk xác nhận đã áp dụng cấu hình. Hệ thống ghi audit với giá trị trước và sau.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 1}{Chuyển kiosk sang nhà máy khác: hệ thống yêu cầu kiosk gửi hết outbox (UC-23) trước khi đổi; sự kiện trước thời điểm hiệu lực vẫn thuộc nhà máy cũ.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Trạm cổng không thuộc nhà máy: báo lỗi, không lưu.}
+\ucbranch{E2 tại bước 4}{Kiosk mất kết nối: việc gán được lưu, kiosk áp dụng khi kết nối lại; trong thời gian đó kiosk ở trạng thái ``Chờ cấu hình'' trên màn hình theo dõi (UC-11).}
+\ucfield{Hậu điều kiện thành công}{Kiosk thuộc đúng nhà máy và trạm cổng; sự kiện mới được tính cho nhà máy đó.}
+\ucfield{Hậu điều kiện thất bại}{Việc gán giữ nguyên.}
+\ucfield{FR liên quan}{FR-2.2}
+\ucfield{Quy tắc liên quan}{BR-09, BR-15, BR-16; GT-05}
+\ucfield{NFR liên quan}{NFR-AUTH-01}
+\ucfield{Điểm cần review}{Không có.}
+\end{usecasespec}
