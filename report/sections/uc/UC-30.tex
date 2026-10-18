@@ -1,41 +1,30 @@
-% UC-30: Báo cáo chấm công tháng
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-30}{Báo cáo chấm công tháng}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Nhân viên và quản lý xem báo cáo chấm công chi tiết theo ngày, ca, nhà máy. Báo cáo tổng hợp số giờ làm việc, các sự kiện ra vào và các ngoại lệ trong tháng.}
-\ucfield{Actor chính}{ACT-01: Employee (Nhân viên), ACT-02: Production Supervisor (Quản lý sản xuất)}
-\ucfield{Actor phụ}{ACT-06: Executive Management (Ban lãnh đạo) -- xem báo cáo tổng hợp}
-\ucfield{Trigger}{Actor chọn xem báo cáo chấm công từ menu, hoặc yêu cầu xuất báo cáo cho một khoảng thời gian cụ thể}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Actor đã đăng nhập
-  \item Nhân viên: chỉ xem được báo cáo của chính mình
-  \item Quản lý: có quyền xem báo cáo của nhân viên trong phạm vi được phân quyền
-  \item Dữ liệu chấm công trong khoảng thời gian yêu cầu đã được đồng bộ đầy đủ
-\end{itemize}}
+% UC-30: Xem báo cáo chấm công
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-30}{Xem báo cáo chấm công}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Người dùng xem dữ liệu chấm công đã tính theo ca: giờ vào, giờ ra, đi trễ, về sớm, thiếu lượt. Mỗi vai trò chỉ thấy phạm vi dữ liệu của mình.}
+\ucfield{Actor chính}{Employee (bản thân), Production Supervisor (bộ phận được giao), HR Staff (nhà máy được giao), Executive Management (tổng hợp toàn công ty)}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Actor mở ``Báo cáo chấm công''.}
+\ucfield{Tiền điều kiện}{Actor đã đăng nhập.}
+\ucfield{Dependencies}{UC-41 (ca); UC-32 (điều chỉnh đã duyệt); UC-35.}
 \ucflow{Luồng chính}
-\ucstep{1}{Actor chọn chức năng "Báo cáo chấm công".}
-\ucstep{2}{Hệ thống hiển thị form chọn: khoảng thời gian (mặc định tháng hiện tại), nhà máy (nếu có quyền xem nhiều nhà máy), nhân viên (nếu là quản lý).}
-\ucstep{3}{Actor chọn tiêu chí lọc và nhấn "Xem báo cáo".}
-\ucstep{4}{Hệ thống truy vấn dữ liệu sự kiện chấm công trong khoảng thời gian, tính toán giờ làm theo ca, ngày.}
-\ucstep{5}{Hệ thống hiển thị báo cáo với: tổng số giờ làm, số lần đi muộn/về sớm, các sự kiện ngoại lệ (mở thủ công, điều chỉnh).}
-\ucstep{6}{Actor có thể xuất báo cáo sang định dạng PDF, Excel hoặc CSV.}
+\ucstep{1}{Actor chọn kỳ (ngày hoặc tháng), và tùy vai trò chọn nhà máy, bộ phận, ca, nhân viên.}
+\ucstep{2}{Hệ thống giới hạn bộ lọc theo phạm vi dữ liệu của actor (BR-14).}
+\ucstep{3}{Hệ thống ghép sự kiện vào ca theo cấu hình UC-41 và quy tắc ca qua đêm (BR-11), áp dụng các điều chỉnh đã duyệt (UC-32).}
+\ucstep{4}{Hệ thống hiển thị bảng theo nhân viên và ngày: giờ vào, giờ ra, số giờ, đi trễ, về sớm, thiếu lượt, cờ anti-passback, dấu đã điều chỉnh.}
+\ucstep{5}{Actor xuất báo cáo ra Excel hoặc PDF nếu vai trò cho phép. Hệ thống ghi audit lần xuất.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 3}{Actor chọn "Báo cáo tổng hợp": hệ thống hiển thị báo cáo theo nhân viên, không chi tiết từng ngày.}
-\ucbranch{A2 tại bước 3}{Actor chọn "So sánh với HR": hệ thống hiển thị dữ liệu chấm công đã gửi cho HR và trạng thái đối soát.}
-\ucbranch{A3 tại bước 5}{Không có dữ liệu trong khoảng thời gian: hiển thị thông báo "Không có dữ liệu chấm công" và đề nghị chọn khoảng thời gian khác.}
+\ucbranch{A1 tại bước 4}{Executive Management: hệ thống hiển thị dashboard tổng hợp (tỷ lệ chuyên cần, đi trễ theo nhà máy, bộ phận, ca); không hiện tên nhân viên.}
+\ucbranch{A2 tại bước 4}{Có kiosk còn sự kiện chưa gửi lên (UC-22): hệ thống hiển thị ghi chú ``Dữ liệu của kiosk X có thể chưa đủ đến thời điểm Y''.}
+\ucbranch{A3 tại bước 4}{Employee thấy sai: chọn ngày và gửi yêu cầu kiểm tra (UC-35).}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 4}{Lỗi truy vấn cơ sở dữ liệu: hiển thị thông báo lỗi, ghi log, cho phép thử lại.}
-\ucbranch{E2 tại bước 5}{Dữ liệu chưa đồng bộ đầy đủ (kiosk offline chưa gửi): hiển thị cảnh báo "Dữ liệu có thể chưa đầy đủ" kèm danh sách kiosk chưa đồng bộ.}
-\ucfield{Hậu điều kiện thành công}{Báo cáo được hiển thị hoặc xuất thành công với dữ liệu chính xác và đầy đủ nhất có thể.}
-\ucfield{Hậu điều kiện thất bại}{Báo cáo không được hiển thị hoặc xuất, actor phải thử lại hoặc báo cáo sự cố.}
-\ucfield{FR liên quan}{FR-4.1: Báo cáo chấm công tháng}
-\ucfield{NFR liên quan}{NFR-01: Thời gian tải báo cáo < 5 giây; NFR-05: Audit logging}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item Chỉ xem báo cáo trong phạm vi được phân quyền
-  \item Giờ làm được tính dựa trên ca làm việc đã cấu hình (UC-41)
-  \item Đi muộn/về sớm được xác định dựa trên giờ bắt đầu/kết thúc ca
-  \item Dữ liệu chỉ hiển thị sau khi đã đồng bộ từ kiosk
-\end{itemize}}
+\ucbranch{E1 tại bước 2}{Actor chọn phạm vi ngoài quyền (sửa tham số trên URL): từ chối, ghi log truy cập trái quyền.}
+\ucfield{Hậu điều kiện thành công}{Actor xem hoặc xuất được báo cáo trong phạm vi của mình.}
+\ucfield{Hậu điều kiện thất bại}{Không có dữ liệu nào được hiển thị hay thay đổi.}
+\ucfield{FR liên quan}{FR-4.1}
+\ucfield{Quy tắc liên quan}{BR-10, BR-11, BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{Báo cáo chỉ đọc. Mọi thay đổi số liệu đi qua UC-32. Tính lương và ngày phép thuộc HR/Payroll, ngoài phạm vi (Mục~\ref{subsec:scope}).}
+\ucfield{Điểm cần review}{Executive Management có cần xem dữ liệu từng người không. Phối hợp: TV3 (NFR-PRIV-01).}
 \end{usecasespec}

@@ -52,7 +52,37 @@ khi đó là cách gọi thông dụng trong ngành.
   VPN & Mạng riêng ảo, nối mạng nội bộ của hai nhà máy và server trung tâm qua Internet có mã hóa. \\ \hline
 \end{xltabular}
 \section{Mẫu đặc tả use case}\label{sec:usecase-template}
-\todo{TV2 (T03): giải thích ngắn từng trường của mẫu. Mẫu gốc: \texttt{templates/usecase-template.tex}, môi trường \texttt{usecasespec} trong \texttt{config/macros.tex}; ví dụ đã điền ở mục~\ref{uc:UC-01}.}
+Mọi use case ở Mục~\ref{sec:functional-requirements} dùng cùng một mẫu
+(môi trường \texttt{usecasespec}, mẫu gốc \texttt{templates/usecase-template.tex}).
+Bảng~\ref{tab:uc-template-fields} giải thích từng trường; ví dụ đã điền ở
+mục~\ref{uc:UC-01}.
+
+\begin{xltabular}{\textwidth}{|p{3.6cm}|X|}
+  \caption{Các trường của mẫu đặc tả use case}\label{tab:uc-template-fields}\\
+  \hline
+  \textbf{Trường} & \textbf{Nội dung} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Trường} & \textbf{Nội dung} \\ \hline
+  \endhead
+  Mã và tên & Mã UC-xx theo nhóm (0x người dùng, 1x trạm cổng, 2x sự kiện, 3x báo cáo, 4x quản trị); tên bắt đầu bằng động từ. \\ \hline
+  Trạng thái & Nháp, Chờ review hoặc Đã duyệt; kèm người viết, người review và ngày duyệt. \\ \hline
+  Mục tiêu / mô tả & Kết quả nghiệp vụ actor muốn đạt, một đến ba câu. \\ \hline
+  Actor chính, actor phụ & Actor khởi động và actor tham gia, dùng đúng tên trong Bảng~\ref{tab:actors}. \\ \hline
+  Trigger & Sự kiện bắt đầu use case: thao tác của người dùng, lịch hẹn giờ hoặc tín hiệu từ thiết bị. \\ \hline
+  Tiền điều kiện & Trạng thái phải đúng trước khi bắt đầu; hệ thống không kiểm tra lại trong luồng. \\ \hline
+  Dependencies & Use case hoặc dữ liệu cần có trước; không tự động là quan hệ include/extend trên sơ đồ. \\ \hline
+  Luồng chính & Các bước đánh số của kịch bản thành công, mỗi bước một hành động của actor hoặc hệ thống. \\ \hline
+  Luồng thay thế & Nhánh A1, A2\ldots{} rẽ tại một bước, vẫn đạt mục tiêu theo cách khác. \\ \hline
+  Ngoại lệ & Nhánh E1, E2\ldots{} khi có lỗi: phản hồi, dữ liệu được giữ lại và kết thúc thất bại. \\ \hline
+  Hậu điều kiện thành công & Kết quả quan sát được và dữ liệu đã lưu khi luồng chính hoàn tất. \\ \hline
+  Hậu điều kiện thất bại & Bảo đảm tối thiểu khi thất bại, kể cả thao tác đã xảy ra không thể hoàn tác (ví dụ bản ghi audit). \\ \hline
+  FR liên quan & Mã trong Bảng~\ref{tab:fr-list} hoặc Bảng~\ref{tab:fr-bo-sung}. \\ \hline
+  Quy tắc liên quan & Mã BR trong Bảng~\ref{tab:business-rules} và mã giả định GT ở Mục~\ref{subsec:assumptions}. \\ \hline
+  NFR liên quan & Mã trong Bảng~\ref{tab:nfr-list}. \\ \hline
+  Ghi chú & Lý do thiết kế, giới hạn phạm vi, ràng buộc không thuộc trường nào ở trên. \\ \hline
+  Điểm cần review & Câu hỏi còn mở, ảnh hưởng và người phối hợp; ``Không có'' nếu đã đủ. \\ \hline
+\end{xltabular}
 
 \section{Mẫu ADR}\label{sec:adr-template}
 \todo{TV6 (T04): chốt các trường của ADR. Hiện dùng môi trường \texttt{adr} trong \texttt{config/macros.tex} với 4 trường: Bối cảnh, Quyết định, Phương án đã cân nhắc, Hệ quả; ví dụ ở mục~\ref{sec:adr}.}

@@ -1,0 +1,29 @@
+% UC-04: Cấp, khóa, thu hồi chứng danh QR
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-04}{Cấp, khóa, thu hồi chứng danh QR}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Quản lý vòng đời chứng danh QR của nhân viên: cấp khi nhân viên vào làm, khóa tạm khi nghi bị lạm dụng, thu hồi khi nghỉ việc. Kiosk phải từ chối chứng danh bị khóa hoặc thu hồi dù không gọi server khi quét.}
+\ucfield{Actor chính}{HR Staff}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Được gọi từ UC-03 (nhân viên mới, nghỉ việc) hoặc HR chọn ``Khóa'' / ``Mở khóa'' chứng danh.}
+\ucfield{Tiền điều kiện}{HR đã đăng nhập và có quyền quản lý chứng danh tại nhà máy của nhân viên.}
+\ucfield{Dependencies}{UC-03; UC-10, UC-13 (kiosk nhận danh sách thu hồi).}
+\ucflow{Luồng chính}
+\ucstep{1}{HR chọn nhân viên và thao tác: cấp, khóa, mở khóa hoặc thu hồi; nhập lý do với khóa và thu hồi.}
+\ucstep{2}{Hệ thống kiểm tra trạng thái hiện tại cho phép thao tác (ví dụ: không mở khóa chứng danh đã thu hồi).}
+\ucstep{3}{Hệ thống cập nhật trạng thái chứng danh.}
+\ucstep{4}{Với khóa và thu hồi, hệ thống thêm \texttt{employeeId} vào danh sách thu hồi và phát bản danh sách mới tới mọi kiosk của nhà máy. Với mở khóa, hệ thống xóa \texttt{employeeId} khỏi danh sách.}
+\ucstep{5}{Kiosk nhận bản danh sách mới và xác nhận phiên bản đã áp dụng.}
+\ucstep{6}{Hệ thống ghi audit và hiển thị số kiosk đã áp dụng trên tổng số kiosk.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 5}{Có kiosk đang mất kết nối: kiosk đó nhận danh sách khi kết nối lại. Hệ thống hiển thị kiosk chưa áp dụng để HR báo bảo vệ theo dõi cổng đó.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 2}{Thao tác không hợp lệ với trạng thái hiện tại: từ chối, giữ nguyên trạng thái.}
+\ucfield{Hậu điều kiện thành công}{Chứng danh ở trạng thái mới. Kiosk đã kết nối từ chối mã của nhân viên bị khóa hoặc thu hồi; UC-01 ngừng cấp mã cho nhân viên đó.}
+\ucfield{Hậu điều kiện thất bại}{Trạng thái chứng danh giữ nguyên.}
+\ucfield{FR liên quan}{FR-1.4}
+\ucfield{Quy tắc liên quan}{BR-14, BR-15, BR-16}
+\ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01}
+\ucfield{Ghi chú}{Kiosk mất kết nối vẫn chấp nhận mã của nhân viên vừa bị thu hồi cho đến khi nhận danh sách mới; tuy vậy UC-01 đã ngừng cấp mã nên nhân viên chỉ còn dùng được mã đã lấy trong tối đa 90 giây. Thay khóa HMAC khi mất kiosk là việc khác, do quản trị viên làm qua UC-42.}
+\ucfield{Điểm cần review}{Độ trễ chấp nhận được khi kiosk mất kết nối chưa nhận danh sách thu hồi. Phối hợp: TV3 (NFR-SEC-01).}
+\end{usecasespec}

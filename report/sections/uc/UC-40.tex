@@ -1,39 +1,29 @@
 % UC-40: Quản lý vai trò và quyền (RBAC)
-% Phụ trách: TV2  ·  Trạng thái: Nháp
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-40}{Quản lý vai trò và quyền (RBAC)}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Quản trị viên tạo, sửa, xóa vai trò và phân quyền cho từng actor theo nguyên tắc RBAC (Role-Based Access Control). Đảm bảo nguyên tắc least privilege và separation of duties.}
-\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên gán vai trò và phạm vi dữ liệu cho tài khoản, và tạo tài khoản cho người dùng không phải nhân viên sản xuất (bảo vệ thuê ngoài, quản trị viên). Mỗi người chỉ có quyền tối thiểu cần cho công việc.}
+\ucfield{Actor chính}{System Administrator}
 \ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Quản trị viên chọn quản lý vai trò/quyền, hoặc được yêu cầu tạo vai trò mới}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Quản trị viên đã đăng nhập
-  \item Có quyền quản lý RBAC
-\end{itemize}}
+\ucfield{Trigger}{Có người mới cần quyền, người đổi vị trí, hoặc rà soát quyền định kỳ.}
+\ucfield{Tiền điều kiện}{Quản trị viên đã đăng nhập và có quyền quản lý RBAC.}
+\ucfield{Dependencies}{UC-03 (tài khoản nhân viên).}
 \ucflow{Luồng chính}
-\ucstep{1}{Quản trị viên chọn chức năng "Quản lý RBAC".}
-\ucstep{2}{Hệ thống hiển thị danh sách vai trò hiện có với mô tả và số người được gán.}
-\ucstep{3}{Quản trị viên chọn tạo vai trò mới hoặc chỉnh sửa vai trò hiện có.}
-\ucstep{4}{Nếu tạo mới: nhập tên vai trò, mô tả, chọn các quyền từ danh sách quyền hệ thống.}
-\ucstep{5}{Nếu chỉnh sửa: thay đổi quyền, cập nhật mô tả.}
-\ucstep{6}{Hệ thống kiểm tra không có xung đột quyền (separation of duties).}
-\ucstep{7}{Hệ thống lưu và ghi audit log.}
-\ucstep{8}{Quản trị viên gán vai trò cho người dùng (nếu cần).}
+\ucstep{1}{Quản trị viên chọn tài khoản (hoặc tạo tài khoản mới cho Security Guard, System Administrator).}
+\ucstep{2}{Quản trị viên gán vai trò từ danh sách vai trò cố định (Bảng~\ref{tab:actors}) và phạm vi dữ liệu: bộ phận, nhà máy, trạm cổng hoặc toàn công ty.}
+\ucstep{3}{Hệ thống kiểm tra quy tắc tách nhiệm vụ: quản trị viên không tự gán quyền cho chính mình; vai trò System Administrator không kèm quyền điều chỉnh chấm công.}
+\ucstep{4}{Hệ thống lưu, buộc phiên hiện tại của tài khoản đó lấy lại quyền, và ghi audit với giá trị trước và sau.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 3}{Quản trị viên xóa vai trò: hệ thống kiểm tra không có người dùng đang dùng vai trò này, nếu có phải gán vai trò khác trước.}
+\ucbranch{A1 tại bước 2}{Thu hồi vai trò: hệ thống kết thúc ngay các phiên của tài khoản đối với chức năng bị thu hồi.}
+\ucbranch{A2 tại bước 1}{Rà soát quyền: hệ thống xuất danh sách tài khoản, vai trò, phạm vi và lần đăng nhập cuối để quản trị viên đối chiếu.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 6}{Xung đột quyền: hiển thị cảnh báo, yêu cầu điều chỉnh.}
-\ucbranch{E2 tại bước 7}{Không thể lưu: thông báo lỗi, ghi log.}
-\ucfield{Hậu điều kiện thành công}{Vai trò được tạo/sửa/xóa, audit log được ghi.}
-\ucfield{Hậu điều kiện thất bại}{Thay đổi không được lưu, phải thử lại.}
-\ucfield{FR liên quan}{FR-5.1: Quản lý vai trò và quyền (RBAC)}
-\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-04: Bảo mật -- phân quyền}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item Mỗi vai trò có tên duy nhất
-  \item Quyền được gán theo nguyên tắc least privilege
-  \item Không gán quyền xung đột cho cùng một vai trò
-  \item Mọi thay đổi RBAC đều được audit
-\end{itemize}}
+\ucbranch{E1 tại bước 3}{Vi phạm tách nhiệm vụ: từ chối, ghi log.}
+\ucbranch{E2 tại bước 4}{Gỡ vai trò HR cuối cùng có quyền duyệt tại một nhà máy: cảnh báo vì UC-32 cần ít nhất hai HR; quản trị viên phải xác nhận.}
+\ucfield{Hậu điều kiện thành công}{Tài khoản có đúng vai trò và phạm vi; có audit.}
+\ucfield{Hậu điều kiện thất bại}{Quyền giữ nguyên.}
+\ucfield{FR liên quan}{FR-5.1}
+\ucfield{Quy tắc liên quan}{BR-10, BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{Danh sách vai trò cố định theo Bảng~\ref{tab:actors}; nhóm không làm chức năng tự tạo vai trò mới vì làm khó kiểm soát quyền và không cần cho bài toán.}
+\ucfield{Điểm cần review}{Không có.}
 \end{usecasespec}
