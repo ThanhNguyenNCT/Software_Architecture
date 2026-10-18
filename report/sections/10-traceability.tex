@@ -4,8 +4,66 @@
 % =============================================================================
 \section{Truy vết yêu cầu}
 
-\subsection{Use case -- component}
-\todo{TV2 cùng TV5: mỗi use case do component nào đảm nhận.}
+\subsection{Use case -- component}\label{subsec:trace-uc-component}
+\todo{TV5 (T21): điền cột Component chính và Component phối hợp theo component diagram; TV2 rà lại để không use case nào thiếu component.}
+
+Bảng~\ref{tab:trace-uc-component} cho biết mỗi use case chạy ở đâu và do
+component nào đảm nhận. Cột \emph{Nơi xử lý} lấy từ đặc tả use case ở
+Mục~2: Kiosk là máy tại trạm cổng, Edge là edge server của nhà máy, Trung
+tâm là server trung tâm của công ty. Cột \emph{Hệ thống ngoài} là hệ thống
+bên ngoài mà use case gọi tới.
+
+{\small
+\begin{xltabular}{\textwidth}{|p{1.25cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|}
+  \caption{Truy vết use case -- component}\label{tab:trace-uc-component}\\
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endhead
+  \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
+  UC-01 & Hiển thị mã QR động & Trung tâm & & & -- \\ \hline
+  UC-02 & Cấp mã QR tạm qua email & Trung tâm & & & Máy chủ email \\ \hline
+  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & & & -- \\ \hline
+  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Kiosk & & & -- \\ \hline
+  UC-05 & Đăng nhập / đăng xuất & Trung tâm & & & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
+  UC-10 & Đăng ký kiosk và cổng & Trung tâm, Kiosk & & & -- \\ \hline
+  UC-13 & Gán kiosk cho nhà máy & Trung tâm & & & -- \\ \hline
+  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & & & -- \\ \hline
+  UC-12 & Mở cổng thủ công & Kiosk & & & Turnstile \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
+  UC-20 & Quét QR vào/ra & Kiosk & & & Turnstile \\ \hline
+  UC-21 & Chống quẹt hộ (anti-passback) & Kiosk, Trung tâm & & & -- \\ \hline
+  UC-22 & Ghi sự kiện khi không gửi được lên server & Kiosk & & & -- \\ \hline
+  UC-23 & Đồng bộ outbox & Kiosk, Trung tâm & & & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
+  UC-30 & Xem báo cáo chấm công & Trung tâm & & & -- \\ \hline
+  UC-31 & Đối soát chấm công & Trung tâm & & & -- \\ \hline
+  UC-32 & Điều chỉnh chấm công có duyệt & Trung tâm & & & -- \\ \hline
+  UC-33 & Gửi dữ liệu sang HR\slash Payroll & Trung tâm & & & HR\slash Payroll \\ \hline
+  UC-34 & Tra cứu audit log & Trung tâm & & & -- \\ \hline
+  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & & & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
+  UC-40 & Quản lý vai trò và quyền & Trung tâm & & & -- \\ \hline
+  UC-41 & Cấu hình ca làm việc & Trung tâm & & & -- \\ \hline
+  UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Kiosk & & & HR\slash Payroll \\ \hline
+\end{xltabular}}
+
+Một số điểm cần giữ khi gán component:
+\begin{itemize}
+  \item UC-20 và UC-22 phải chạy được hoàn toàn trên kiosk, kể cả khi mất
+        kết nối tới edge và trung tâm (GT-03, GT-04). Component xác minh QR
+        và outbox vì vậy nằm trên kiosk, không phải trên server.
+  \item UC-21 có hai lớp: kiosk chặn lượt lặp của chính nó, trung tâm kiểm tra
+        chéo giữa các kiosk khi sự kiện lên tới (BR-06).
+  \item UC-04 và UC-42 thay đổi dữ liệu ở trung tâm rồi đẩy xuống kiosk
+        (danh sách thu hồi, khóa xác minh có \texttt{keyVersion}); cần một
+        component phân phối cấu hình xuống kiosk.
+  \item Mọi use case có thao tác ghi đều ghi audit log (BR-15); component
+        audit là component phối hợp chung, không lặp lại ở từng dòng.
+\end{itemize}
 
 \subsection{NFR -- cơ chế kiến trúc}
 \todo{TV3: mỗi NFR được đáp ứng bằng cơ chế nào, theo ADR nào.}
