@@ -1,0 +1,22 @@
+% Chỉ sao chép; KHÔNG input template vào main.tex.
+% Đổi ADR-XX, điền đủ 6 trường theo đúng thứ tự và xóa placeholder trước khi đưa vào báo cáo.
+% Giải thích từng trường: Phụ lục, mục "Mẫu ADR" (sections/appendix.tex).
+% Trạng thái (tham số thứ 3): Đề xuất | Chấp nhận | Bị thay thế bởi ADR-yy | Bãi bỏ.
+\begin{adr}{ADR-XX}{Quyết định ngắn gọn, bắt đầu bằng động từ}{Đề xuất}
+  \adrfield{Bối cảnh}{Vấn đề cần quyết định: ... Đặc tính kiến trúc bị ảnh hưởng: ...
+    Ràng buộc và giả định liên quan (mã RB-xx, GT-xx): ...}
+  \adrfield{Quyết định}{Hệ thống sẽ ... Lý do chọn: ...}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Phương án A}: ... Loại vì ...
+      \item \textit{Phương án B}: ... Loại vì ...
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: ...
+      \item \textit{Đánh đổi}: ...
+      \item \textit{Rủi ro và cách giảm}: ...
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Cách xác nhận hệ thống tuân theo quyết định: fitness function, kiểm thử hoặc review ...}
+  \adrfield{Liên quan}{NFR: ...; FR/UC: ...; ADR: ...; sơ đồ: ...}
+\end{adr}
