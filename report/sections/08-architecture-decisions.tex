@@ -1,16 +1,128 @@
 % =============================================================================
 % MỤC 8 — ARCHITECTURE DECISIONS (ADR)               Phụ trách: TV6 (ADR về style: TV4)
-% Task: T26, T27  ·  Hạn: 21/10 (G3)  ·  Mục tiêu 8–10 ADR, dùng môi trường adr (mẫu: templates/adr-template.tex).  ·  ~5 trang
+% Task: T15 (danh sách), T26, T27  ·  Hạn: 21/10 (G3)  ·  Mục tiêu 8–10 ADR, dùng môi trường adr (mẫu: templates/adr-template.tex).  ·  ~5 trang
 % =============================================================================
 \section{Quyết định kiến trúc}\label{sec:adr}
 
-\todo{Danh sách đề xuất: QR động; kiểm tra QR tại kiosk; offline giới hạn với outbox; on-premise edge và server trung tâm; kiểu kiến trúc (TV4); message broker; tích hợp HR (push và pull); RBAC và audit log; lưu trữ dữ liệu cá nhân.}
+Mục này ghi lại các quyết định kiến trúc quan trọng của hệ thống dưới dạng
+ADR, theo mẫu ở Phụ lục~\ref{sec:adr-template}. Bảng~\ref{tab:adr-list}
+liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết định phục vụ.
 
-\begin{adr}{ADR-01}{Sử dụng mã QR động}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{Vấn đề và đặc tính kiến trúc bị ảnh hưởng.}}
+\begin{xltabular}{\textwidth}{|p{1.5cm}|X|p{4.2cm}|p{1.3cm}|}
+  \caption{Danh sách quyết định kiến trúc}\label{tab:adr-list}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} & \textbf{Người viết} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} & \textbf{Người viết} \\ \hline
+  \endhead
+  ADR-01 & Chọn kiểu kiến trúc \todo{tên style theo T16} & Tất cả driving characteristics & TV4 \\ \hline
+  ADR-02 & Dùng mã QR động ký HMAC, đổi mỗi 30 giây & Security; NFR-SEC-01 & TV6 \\ \hline
+  ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 & TV6 \\ \hline
+  ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 & TV6 \\ \hline
+  ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox có \texttt{eventId} & Availability, Data Integrity; NFR-DUR-01 & TV6 \\ \hline
+  ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01 & TV6 \\ \hline
+  ADR-07 & Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm & Data Integrity, Interoperability; NFR-DUR-01 & TV6 \\ \hline
+  ADR-08 & Gửi dữ liệu HR/Payroll: tự đẩy 00:30 ngày 1 và API cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 & TV6 \\ \hline
+  ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 & TV6 \\ \hline
+  ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Security; NFR-PRIV-01 & TV6 \\ \hline
+\end{xltabular}
+
+% Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
+% mã QR -> kiosk -> cổng -> offline -> hạ tầng -> đồng bộ -> HR -> bảo mật dữ liệu.
+% Góp ý reviewer (tab Giả định) cần được trả lời trong trường Hệ quả:
+%   ADR-02: mã đổi theo thời gian chưa đủ chống dùng lại -> trạng thái mã đã dùng.
+%   ADR-03: kiosk giữ secret (lộ khóa khi mất thiết bị); cùng mã quét ở 2 kiosk trong 90 s.
+%   ADR-05: phân biệt mất WAN với mất LAN / edge / cổng xoay.
+%   ADR-07: nêu vai trò RabbitMQ, không chọn công nghệ trước nhu cầu.
+%   ADR-08: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
+
+\begin{adr}{ADR-01}{Chọn kiểu kiến trúc \todo{tên style}}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{TV4 (T27): tóm tắt ma trận ở Mục~5.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Các style xếp sau trong Bảng~\ref{tab:architecture-style-result}.}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{...}}
+\end{adr}
+
+\begin{adr}{ADR-02}{Dùng mã QR động ký HMAC, đổi mỗi 30 giây}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{Chống chụp màn hình dùng lại mã; GT-01.}}
   \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
   \adrfield{Phương án đã cân nhắc}{\todo{QR tĩnh; thẻ RFID; ...}}
-  \adrfield{Hệ quả}{\todo{Được gì; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{Fitness function hoặc kiểm thử xác nhận quyết định.}}
-  \adrfield{Liên quan}{\todo{NFR-SEC-01; FR/UC; ADR khác.}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-SEC-01; ...}}
+\end{adr}
+
+\begin{adr}{ADR-03}{Kiểm tra mã QR tại kiosk bằng secret lưu sẵn}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{Phản hồi $\le$ 2 giây (RB-01); GT-03.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Kiểm tra tại edge server; kiểm tra tại server trung tâm.}}
+  \adrfield{Hệ quả}{\todo{Rủi ro lộ khóa khi mất kiosk; cùng mã quét ở hai kiosk.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-PER-01, NFR-SEC-01; ADR-02.}}
+\end{adr}
+
+\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{GT-07; RB-04.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Mở cổng qua edge server; qua server trung tâm.}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-PER-01; ADR-03.}}
+\end{adr}
+
+\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{GT-04; RB-02.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Không cho vào khi mất mạng; đồng bộ hai chiều.}}
+  \adrfield{Hệ quả}{\todo{Phân biệt mất WAN với mất LAN, edge, cổng xoay.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-DUR-01; ADR-07.}}
+\end{adr}
+
+\begin{adr}{ADR-06}{Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{GT-05; RB-07.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Cloud công cộng; chỉ một server trung tâm.}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-PRIV-01; Hình~\ref{fig:deployment}.}}
+\end{adr}
+
+\begin{adr}{ADR-07}{Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{RB-08; vai trò RabbitMQ.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Gọi REST đồng bộ; Kafka; ...}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-DUR-01; ADR-05.}}
+\end{adr}
+
+\begin{adr}{ADR-08}{Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{GT-06; RB-03.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{Chỉ đẩy; chỉ để HR lấy; xuất file thủ công.}}
+  \adrfield{Hệ quả}{\todo{Kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-HR-01; ...}}
+\end{adr}
+
+\begin{adr}{ADR-09}{Phân quyền RBAC và audit log chỉ ghi thêm}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{RB-06.}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{...}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-AUTH-01; ...}}
+\end{adr}
+
+\begin{adr}{ADR-10}{Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu}{Đề xuất}
+  \adrfield{Bối cảnh}{\todo{RB-07; Mục~3 (pháp lý).}}
+  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
+  \adrfield{Phương án đã cân nhắc}{\todo{...}}
+  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
+  \adrfield{Kiểm chứng}{\todo{...}}
+  \adrfield{Liên quan}{\todo{NFR-PRIV-01; ADR-06.}}
 \end{adr}
