@@ -85,7 +85,30 @@ mục~\ref{uc:UC-01}.
 \end{xltabular}
 
 \section{Mẫu ADR}\label{sec:adr-template}
-\todo{TV6 (T04): chốt các trường của ADR. Hiện dùng môi trường \texttt{adr} trong \texttt{config/macros.tex} với 4 trường: Bối cảnh, Quyết định, Phương án đã cân nhắc, Hệ quả; ví dụ ở mục~\ref{sec:adr}.}
+Mỗi quyết định kiến trúc ở Mục~\ref{sec:adr} được ghi thành một ADR
+(Architecture Decision Record) theo cùng một mẫu: môi trường \texttt{adr},
+mẫu gốc \texttt{templates/adr-template.tex}. Mẫu dựa trên cấu trúc ADR
+của Michael Nygard và Richards \& Ford, bổ sung trường Liên quan để
+truy vết sang yêu cầu. Bảng~\ref{tab:adr-template-fields} giải thích
+từng trường; các ADR từ mục~\ref{adr:ADR-01} trở đi dùng mẫu này.
+
+\begin{xltabular}{\textwidth}{|p{3.6cm}|X|}
+  \caption{Các trường của mẫu ADR}\label{tab:adr-template-fields}\\
+  \hline
+  \textbf{Trường} & \textbf{Nội dung} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{Trường} & \textbf{Nội dung} \\ \hline
+  \endhead
+  Mã và tiêu đề & Mã ADR-xx đánh số tăng dần, không dùng lại số đã bỏ; tiêu đề là quyết định viết gọn, bắt đầu bằng động từ. Ví dụ: ``Kiểm tra mã QR tại kiosk''. \\ \hline
+  Trạng thái & Đề xuất, Chấp nhận, Bị thay thế bởi ADR-yy hoặc Bãi bỏ. ADR đã chấp nhận không sửa nội dung; khi đổi ý thì viết ADR mới và ghi ADR cũ là bị thay thế. \\ \hline
+  Bối cảnh & Vấn đề cần quyết định, đặc tính kiến trúc bị ảnh hưởng (Mục~4) và các ràng buộc, giả định liên quan, ghi bằng mã RB-xx, GT-xx. Chỉ nêu sự thật, chưa nêu lựa chọn. \\ \hline
+  Quyết định & Lựa chọn của nhóm, viết ở thể chủ động: ``Hệ thống sẽ\ldots''. Kèm lý do chọn. \\ \hline
+  Phương án đã cân nhắc & Ít nhất hai phương án khác, mỗi phương án có lý do bị loại. \\ \hline
+  Hệ quả & Tách ba ý: được gì; đánh đổi (mất gì, đặc tính nào bị giảm); rủi ro còn lại và cách giảm. \\ \hline
+  Kiểm chứng & Cách xác nhận hệ thống vẫn tuân theo quyết định: fitness function ở Mục~4, kiểm thử hoặc điểm kiểm tra khi review. \\ \hline
+  Liên quan & Mã NFR (Bảng~\ref{tab:nfr-list}), FR và use case, ADR khác, sơ đồ có thể hiện quyết định. Bảng truy vết ở Mục~10 lấy dữ liệu từ trường này. \\ \hline
+\end{xltabular}
 
 \section{Bảng phân công chi tiết}
 \todo{Tóm tắt từ file kế hoạch nhóm.}
