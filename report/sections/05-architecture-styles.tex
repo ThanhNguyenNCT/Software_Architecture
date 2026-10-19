@@ -174,7 +174,138 @@ Ranh giới module hoặc service phải rõ ràng để nhóm dễ thay đổi,
 \end{longtable}
 
 \subsection{Ma trận đánh giá}
-\todo{Bảng chấm điểm mỗi style theo từng tiêu chí, có trọng số.}
+
+Ma trận đánh giá được xây dựng từ các driving characteristics đã xác định ở Mục 4. Reliability / Data Integrity, Performance, Availability, Security và Interoperability được ưu tiên cao vì ảnh hưởng trực tiếp đến hoạt động chấm công, mở cổng và tích hợp dữ liệu của TMC. Độ đơn giản vận hành và Scalability được bổ sung để bảo đảm phương án được chọn phù hợp với quy mô hiện tại của dự án.
+
+Nhóm sử dụng thang điểm từ 1 đến 5 để đánh giá từng architecture style. Điểm số, tổng điểm và thứ hạng sẽ được các thành viên thống nhất sau khi cùng xem xét trade-off của từng phương án.
+
+\begin{longtable}{|
+>{\centering\arraybackslash}m{2.6cm}|
+>{\centering\arraybackslash}m{1.25cm}|
+>{\centering\arraybackslash}m{1.35cm}|
+>{\centering\arraybackslash}m{1.35cm}|
+>{\centering\arraybackslash}m{1.35cm}|
+>{\centering\arraybackslash}m{1.35cm}|
+>{\centering\arraybackslash}m{1.35cm}|
+>{\centering\arraybackslash}m{1.35cm}|}
+\hline
+\rowcolor{gray!20}
+\textbf{Tiêu chí} &
+{\scriptsize\textbf{\shortstack{Trọng\\số}}} &
+{\scriptsize\textbf{\shortstack{Layered}}} &
+{\scriptsize\textbf{\shortstack{Modular\\Monolith}}} &
+{\scriptsize\textbf{\shortstack{Service-\\based}}} &
+{\scriptsize\textbf{\shortstack{Micro-\\services}}} &
+{\scriptsize\textbf{\shortstack{Event-\\driven}}} &
+{\scriptsize\textbf{\shortstack{Space-\\based}}} \\
+\hline
+\endfirsthead
+
+\hline
+\rowcolor{gray!20}
+\textbf{Tiêu chí} &
+{\scriptsize\textbf{\shortstack{Trọng\\số}}} &
+{\scriptsize\textbf{\shortstack{Layered}}} &
+{\scriptsize\textbf{\shortstack{Modular\\Monolith}}} &
+{\scriptsize\textbf{\shortstack{Service-\\based}}} &
+{\scriptsize\textbf{\shortstack{Micro-\\services}}} &
+{\scriptsize\textbf{\shortstack{Event-\\driven}}} &
+{\scriptsize\textbf{\shortstack{Space-\\based}}} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+
+\endlastfoot
+
+Reliability / Data Integrity & 25\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Performance / Response Time & 20\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Availability khi mất WAN & 15\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Security & 15\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Interoperability & 10\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Đơn giản và khả năng vận hành & 10\% & -- & -- & -- & -- & -- & -- \\
+\hline
+Scalability & 5\% & -- & -- & -- & -- & -- & -- \\
+\hline
+
+\caption{Ma trận đánh giá các architecture style cho hệ thống TMC}
+\label{tab:architecture-style-matrix}
+\end{longtable}
+
+\noindent
+\textbf{Quy ước chấm điểm:}
+
+\begin{itemize}
+  \item \textbf{5 điểm:} Style hỗ trợ rất tốt tiêu chí đang xét và phù hợp tự nhiên với bối cảnh TMC.
+  \item \textbf{4 điểm:} Style phù hợp tốt, chỉ cần bổ sung một số cơ chế thiết kế hoặc vận hành.
+  \item \textbf{3 điểm:} Style đáp ứng được nhưng tồn tại trade-off đáng kể.
+  \item \textbf{2 điểm:} Style khó đáp ứng tiêu chí hoặc cần nhiều công sức, hạ tầng và chi phí bổ sung.
+  \item \textbf{1 điểm:} Style không phù hợp với tiêu chí trong bối cảnh hiện tại của TMC.
+\end{itemize}
+
+\noindent
+Điểm đóng góp của mỗi tiêu chí được tính bằng công thức:
+
+\[
+C = \frac{S \times W}{5}
+\]
+
+\noindent
+Trong đó, $C$ là điểm đóng góp của tiêu chí; $S$ là điểm của architecture style theo tiêu chí đó (từ 1 đến 5); và $W$ là trọng số của tiêu chí. Ví dụ, nếu một style đạt $4$ điểm ở tiêu chí có trọng số $25\%$, điểm đóng góp là $(4 \times 25)/5 = 20$.
+
+\noindent
+Sau khi chấm điểm, nhóm tính tổng điểm có trọng số và xếp hạng các style như bảng sau.
+
+\begin{longtable}{|
+>{\raggedright\arraybackslash}p{3.2cm}|
+>{\centering\arraybackslash}p{3.0cm}|
+>{\centering\arraybackslash}p{2.2cm}|
+>{\raggedright\arraybackslash}p{4.0cm}|}
+\hline
+\rowcolor{gray!20}
+\textbf{Architecture style} &
+\textbf{Tổng điểm có trọng số} &
+\textbf{Xếp hạng} &
+\textbf{Nhận xét chính của nhóm} \\
+\hline
+\endfirsthead
+
+\hline
+\rowcolor{gray!20}
+\textbf{Architecture style} &
+\textbf{Tổng điểm có trọng số} &
+\textbf{Xếp hạng} &
+\textbf{Nhận xét chính của nhóm} \\
+\hline
+\endhead
+
+\hline
+\endfoot
+
+\endlastfoot
+
+Layered Architecture & -- & -- & -- \\
+\hline
+Modular Monolith & -- & -- & -- \\
+\hline
+Service-based Architecture & -- & -- & -- \\
+\hline
+Microservices Architecture & -- & -- & -- \\
+\hline
+Event-driven Architecture & -- & -- & -- \\
+\hline
+Space-based Architecture & -- & -- & -- \\
+\hline
+
+\caption{Tổng hợp kết quả đánh giá có trọng số}
+\label{tab:architecture-style-result}
+\end{longtable}
 
 \subsection{Kiểu kiến trúc được chọn}
 \todo{Kết luận và lập luận; ghi lại thành ADR ở mục 8.}
