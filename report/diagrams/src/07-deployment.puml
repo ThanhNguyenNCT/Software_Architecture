@@ -1,66 +1,73 @@
 @startuml
-' Sơ đồ triển khai thực tế (NHÁP) — Mục 7.2 — TV6 (T15, hoàn thiện ở T24)
+' Sơ đồ triển khai thực tế — Mục 7.2 — TV6 (T24)
 ' Export: diagrams/export/07-deployment.png
 ' Tên container tạm đặt; đổi theo bảng tên chung của TV5 khi có container diagram (T20).
 !pragma layout smetana
 !theme plain
 skinparam defaultFontName Arial
-skinparam defaultFontSize 11
+skinparam defaultFontSize 13
+skinparam dpi 150
 skinparam nodeFontStyle bold
 
 top to bottom direction
 
-node "Điện thoại nhân viên" as PHONE {
-  artifact "App / web portal\n(hiện QR động)" as QRAPP
-}
-
-node "Nhà máy Bình Dương — LAN" as F1 {
-  node "Kiosk ×N\n(máy quét QR + màn hình)" as K1 {
-    artifact "Kiosk app\n(kiểm tra QR, outbox)" as K1APP
-  }
-  node "Bộ điều khiển cổng xoay\n(Turnstile API)" as T1
-  node "Edge server BD\n(Docker Compose)" as E1 {
-    artifact "edge-service\n(Spring Boot)" as E1SVC
-    database "PostgreSQL edge" as E1DB
-    queue "RabbitMQ edge" as E1MQ
+cloud "Internet" as NET {
+  node "Điện thoại nhân viên" as PHONE {
+    artifact "App / trình duyệt\n(hiện QR động)" as QRAPP
   }
 }
 
-node "Nhà máy Long An — LAN" as F2 {
-  node "Kiosk ×N" as K2
-  node "Bộ điều khiển cổng xoay" as T2
-  node "Edge server LA\n(cấu hình như BD)" as E2
-}
-
-node "Server trung tâm\n(Docker Compose)" as C {
-  artifact "core-service\n(Spring Boot)" as CSVC
-  artifact "web-portal\n(React)" as CWEB
-  database "PostgreSQL trung tâm" as CDB
-  queue "RabbitMQ trung tâm" as CMQ
-}
-
-node "Máy chủ sao lưu" as BK
 node "HR/Payroll\n(hệ thống sẵn có)" as HR
 
-QRAPP ..> K1APP : quét QR\n(quang học)
-K1APP --> T1 : HTTP mở cổng\n(LAN)
-K1APP --> E1SVC : sự kiện ra vào\n(outbox, eventId)
+node "Nhà máy Bình Dương" as F1 {
+  node "DMZ" as DMZ {
+    node "Reverse proxy\n(HTTPS, rate limit)" as RP
+  }
+  node "VLAN máy chủ" as SRV1 {
+    node "Server trung tâm\n(Docker Compose)" as C {
+      artifact "web-portal\n(React)" as CWEB
+      artifact "core-service\n(Spring Boot)" as CSVC
+      database "PostgreSQL trung tâm" as CDB
+      queue "RabbitMQ trung tâm" as CMQ
+    }
+    node "Edge server BD\n(Docker Compose)" as E1 {
+      artifact "edge-service\n(Spring Boot)" as E1SVC
+      database "PostgreSQL edge" as E1DB
+      queue "RabbitMQ edge" as E1MQ
+    }
+  }
+  node "VLAN thiết bị cổng" as DEV1 {
+    node "Kiosk ×N\n(máy quét QR + màn hình)" as K1 {
+      artifact "Kiosk app\n(kiểm tra QR, outbox)" as K1APP
+    }
+    node "Bộ điều khiển cổng xoay\n(Turnstile API)" as T1
+  }
+}
+
+node "Nhà máy Long An" as F2 {
+  node "Edge server LA\n(cấu hình như BD)" as E2
+  node "Kiosk ×N" as K2
+  node "Bộ điều khiển cổng xoay" as T2
+  node "Máy chủ sao lưu" as BK
+}
+
+QRAPP --> RP : HTTPS\n(lấy mã đã ký)
+RP --> CWEB : HTTPS
+CWEB --> CSVC : REST
+CSVC --> CDB
+CMQ --> CSVC : sự kiện
+CSVC --> HR : HTTPS\n00:30 ngày 1\n+ API cho HR lấy lại
+
+K1APP --> T1 : HTTP mở cổng\n(LAN, chờ 1 s)
+K1APP <--> E1SVC : HTTPS (LAN)\nlên: sự kiện, heartbeat\nxuống: khóa, DS thu hồi, cấu hình
 E1SVC --> E1DB
-E1SVC --> E1MQ
+E1DB --> E1MQ : outbox edge
+E1MQ --> CMQ : Shovel\n(AMQP/TLS, LAN)
+
 K2 --> T2 : LAN
 K2 --> E2 : LAN
+E2 --> CMQ : Shovel qua VPN\nsite-to-site
 
-E1MQ --> CMQ : VPN site-to-site\n(AMQP over TLS)
-E2 --> CMQ : VPN site-to-site
-CMQ --> CSVC
-CSVC --> CDB
-CWEB --> CSVC : REST
-CSVC --> HR : HTTPS, 00:30 ngày 1\n+ API cho HR lấy lại
-CDB ..> BK : sao lưu định kỳ
-
-note bottom of C
-  Vị trí đặt server trung tâm: TODO chốt
-  (văn phòng công ty hoặc một nhà máy).
-  Đường truy cập web portal từ điện thoại: TODO.
-end note
+CDB ..> BK : sao lưu + WAL\nqua VPN
+E2 ..> BK : sao lưu (LAN)
 @enduml
