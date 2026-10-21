@@ -97,5 +97,83 @@ Trong quá trình thiết kế kiến trúc, nhóm phải thực hiện các s�
   (\texttt{eventId}) để giải quyết bài toán chống trùng lặp khi kết nối phục hồi.
 \end{itemize}
 
-\subsection{Cách đo (fitness functions)}
-\todo{Mỗi đặc tính chủ đạo: chỉ số, công cụ hoặc cách đo ở M2.}
+\subsection{Cách đo và đánh giá (Fitness Functions)}
+
+Để kiểm chứng các đặc tính kiến trúc chủ đạo, nhóm xác định các chỉ số
+đánh giá, phương pháp kiểm thử và tiêu chí chấp nhận tương ứng. Các phép
+đo được thực hiện trong môi trường kiểm thử M2. Cấu hình phần cứng,
+phần mềm, dữ liệu đầu vào và kết quả kiểm thử cần được ghi lại để có thể
+tái lập và đối chiếu khi cần thiết.
+
+\subsubsection{Hiệu năng (Performance)}
+
+Hiệu năng được đánh giá thông qua thời gian phản hồi của luồng xử lý
+chấm công và tỷ lệ giao dịch thất bại. Nhóm sử dụng Apache JMeter hoặc
+chương trình tạo tải tự động để mô phỏng khoảng 800 giao dịch trong
+30 phút tại mỗi nhà máy. Việc kiểm thử được thực hiện riêng cho từng
+nhà máy và trong kịch bản hai nhà máy đồng thời phát sinh giao dịch.
+Thời gian phản hồi được đo từ khi hệ thống tiếp nhận dữ liệu quét mã QR
+đến khi phát lệnh mở cổng. Tiêu chí đánh giá là thời gian phản hồi không
+vượt quá 2 giây theo yêu cầu. Ngoài ra, nhóm ghi nhận phân bố thời gian
+phản hồi và tỷ lệ giao dịch thất bại để xác định các trường hợp chưa
+đáp ứng yêu cầu.
+
+\subsubsection{Độ bền và toàn vẹn dữ liệu
+(Reliability / Data Integrity)}
+
+Độ tin cậy và toàn vẹn dữ liệu được kiểm chứng bằng cách mô phỏng tình
+huống mất kết nối WAN và khôi phục kết nối sau một khoảng thời gian.
+Nhóm ghi nhận các sự kiện đã được lưu cục bộ thông qua định danh duy
+nhất \texttt{eventId}, sau đó đối chiếu với dữ liệu tại hệ thống trung tâm
+khi quá trình đồng bộ hoàn tất. Đồng thời, nhóm kiểm tra trường hợp một
+sự kiện được gửi lại do hết thời gian chờ hoặc gián đoạn kết nối. Tiêu
+chí đánh giá là các sự kiện đã được ghi nhận bền vững không bị thất
+thoát, mỗi sự kiện chỉ tạo một bản ghi nghiệp vụ và các sự kiện đang
+chờ được đồng bộ sau khi kết nối phục hồi.
+
+\subsubsection{Bảo mật (Security)}
+
+Bảo mật được đánh giá thông qua khả năng phát hiện và từ chối các yêu
+cầu không hợp lệ, cũng như việc kiểm soát quyền truy cập và ghi nhận
+nhật ký. Nhóm kiểm thử các trường hợp gồm mã QR có chữ ký HMAC không
+hợp lệ, mã nằm ngoài khoảng thời gian cho phép, mã bị phát lại và người
+dùng thực hiện thao tác vượt quá quyền được cấp. Các thao tác cần kiểm
+toán cũng được kiểm tra trên nhật ký hệ thống. Tiêu chí đánh giá là
+những trường hợp vi phạm trong kịch bản kiểm thử phải bị từ chối,
+người dùng chỉ được thực hiện các thao tác phù hợp với quyền đã cấp và
+các sự kiện bảo mật cần thiết phải được ghi nhận đầy đủ trong nhật ký.
+
+\subsubsection{Khả năng tương tác (Interoperability)}
+
+Khả năng tương tác được kiểm chứng thông qua việc trao đổi dữ liệu giữa
+hệ thống chấm công với Turnstile Control System và hệ thống HR/Payroll.
+Nhóm sử dụng API giả lập hoặc môi trường tích hợp thử nghiệm để kiểm tra
+cấu trúc dữ liệu gửi nhận, kết quả phản hồi, tình huống hết thời gian
+chờ và cơ chế gửi lại yêu cầu khi xảy ra lỗi. Các chỉ số cần theo dõi
+bao gồm tỷ lệ trao đổi dữ liệu thành công, tính chính xác của dữ liệu
+và thời điểm hoàn tất quá trình chuyển dữ liệu. Tiêu chí đánh giá là
+dữ liệu phải tuân thủ hợp đồng giao tiếp đã thống nhất, việc gửi lại
+yêu cầu không tạo bản ghi trùng và dữ liệu chấm công hằng tháng phải
+sẵn sàng trước 12:00 ngày 1 hằng tháng theo yêu cầu nghiệp vụ.
+
+\subsubsection{Tính sẵn sàng (Availability)}
+
+Tính sẵn sàng được đánh giá bằng cách mô phỏng tình huống mất kết nối
+WAN trong khi kiosk và edge server cục bộ vẫn hoạt động. Nhóm kiểm tra
+khả năng tiếp tục thực hiện các chức năng chấm công được hỗ trợ, lưu
+các sự kiện phát sinh vào bộ lưu trữ cục bộ và đồng bộ dữ liệu sau khi
+kết nối được khôi phục. Các sự cố mất mạng nội bộ, edge server hoặc
+thiết bị điều khiển cổng được kiểm thử riêng nhằm xác định phạm vi
+chịu lỗi của hệ thống. Tiêu chí đánh giá là hệ thống tiếp tục thực hiện
+được các chức năng cục bộ đã thiết kế khi chỉ mất kết nối WAN, các sự
+kiện được bảo toàn và quá trình đồng bộ được hoàn tất sau khi kết nối
+phục hồi. Kết quả kiểm thử cần phân biệt rõ giữa mất kết nối WAN và
+các sự cố khiến thành phần xử lý cục bộ không còn hoạt động.
+
+Các kết quả kiểm thử được sử dụng để đánh giá mức độ đáp ứng của thiết
+kế kiến trúc đối với các yêu cầu đã xác định. Đối với những chỉ số chưa
+có ngưỡng định lượng cụ thể trong yêu cầu, chẳng hạn tỷ lệ giao dịch
+thất bại tối đa hoặc thời gian hoàn tất đồng bộ, nhóm cần thống nhất
+tiêu chí chấp nhận trước khi nghiệm thu. Kết quả trong môi trường M2
+là cơ sở kiểm chứng thiết kế, nhưng không thay thế việc đánh giá hệ
+thống trong điều kiện triển khai thực tế tại nhà máy.
