@@ -21,7 +21,7 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
   ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 & TV6 \\ \hline
   ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 & TV6 \\ \hline
   ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox có \texttt{eventId} & Availability, Data Integrity; NFR-DUR-01 & TV6 \\ \hline
-  ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01 & TV6 \\ \hline
+  ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01, NFR-PER-01 & TV6 \\ \hline
   ADR-07 & Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm & Data Integrity, Interoperability; NFR-DUR-01 & TV6 \\ \hline
   ADR-08 & Gửi dữ liệu HR/Payroll: tự đẩy 00:30 ngày 1 và API cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 & TV6 \\ \hline
   ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 & TV6 \\ \hline
@@ -30,12 +30,6 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
 
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
 % mã QR -> kiosk -> cổng -> offline -> hạ tầng -> đồng bộ -> HR -> bảo mật dữ liệu.
-% Góp ý reviewer (tab Giả định) cần được trả lời trong trường Hệ quả:
-%   ADR-02: mã đổi theo thời gian chưa đủ chống dùng lại -> trạng thái mã đã dùng.
-%   ADR-03: kiosk giữ secret (lộ khóa khi mất thiết bị); cùng mã quét ở 2 kiosk trong 90 s.
-%   ADR-05: phân biệt mất WAN với mất LAN / edge / cổng xoay.
-%   ADR-07: nêu vai trò RabbitMQ, không chọn công nghệ trước nhu cầu.
-%   ADR-08: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
 
 \begin{adr}{ADR-01}{Chọn kiểu kiến trúc \todo{tên style}}{Đề xuất}
   \adrfield{Bối cảnh}{\todo{TV4 (T27): tóm tắt ma trận ở Mục~5.}}
@@ -46,83 +40,512 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
   \adrfield{Liên quan}{\todo{...}}
 \end{adr}
 
-\begin{adr}{ADR-02}{Dùng mã QR động ký HMAC, đổi mỗi 30 giây}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{Chống chụp màn hình dùng lại mã; GT-01.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{QR tĩnh; thẻ RFID; ...}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-SEC-01; ...}}
+\begin{adr}{ADR-02}{Dùng mã QR động ký HMAC, đổi mỗi 30 giây}{Chấp nhận}
+  \adrfield{Bối cảnh}{Nhân viên được nhận diện tại cổng bằng mã QR trên
+    điện thoại (RB-05). Mã cố định có thể bị chụp màn hình và đưa cho người
+    khác quét hộ. Đặc tính bị ảnh hưởng: Security. Giả định liên quan:
+    GT-01, GT-02.}
+  \adrfield{Quyết định}{Hệ thống sẽ dùng mã QR động gồm \texttt{employeeId},
+    số thứ tự chu kỳ 30 giây (\texttt{timeStep}) và phiên bản khóa
+    (\texttt{keyVersion}), ký bằng HMAC-SHA256 (BR-01). Server ký mã; ứng
+    dụng di động và web portal chỉ nhận mã đã ký của chu kỳ hiện tại và chu
+    kỳ kế tiếp, không bao giờ nhận khóa (UC-01). Kiosk chấp nhận lệch
+    $\pm$1 chu kỳ nên một mã có hiệu lực tối đa 90 giây (BR-02), và mỗi mã
+    chỉ được chấp nhận một lần (BR-03). Nhân viên quên hoặc hỏng điện thoại
+    dùng mã tạm 24 giờ do HR cấp qua email (BR-04). Lý do chọn: ảnh chụp màn
+    hình nhanh chóng hết hạn mà không cần thêm phần cứng; HMAC là thuật toán
+    chuẩn, kiểm tra nhanh và kiosk tự kiểm tra được (ADR-03).}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{QR tĩnh}: đơn giản nhất. Loại vì chụp lại một lần là
+        dùng được mãi, không chống được quét hộ.
+      \item \textit{Thẻ RFID}: khó sao chép hơn QR. Loại vì phải mua thẻ và
+        đầu đọc cho khoảng 1.400 nhân viên và mọi cổng, trong khi đề bài
+        yêu cầu nhận diện bằng QR.
+      \item \textit{Điện thoại tự sinh mã kiểu TOTP}: không cần mạng khi
+        hiển thị. Loại vì phải đưa khóa xuống 1.400 điện thoại cá nhân,
+        khó bảo vệ và khó thu hồi.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: ảnh chụp màn hình hết hạn sau tối đa 90 giây;
+        mã không chứa họ tên hay thông tin liên lạc; thay khóa bằng cách
+        tăng \texttt{keyVersion}.
+      \item \textit{Đánh đổi}: điện thoại phải kết nối được tới server để
+        lấy mã mới, chậm nhất khoảng một phút một lần (đường truy cập ở
+        ADR-06). Đồng hồ của server và kiosk phải đồng bộ bằng NTP.
+      \item \textit{Rủi ro và cách giảm}: chỉ đổi mã theo thời gian thì
+        chưa chống được dùng lại trong 90 giây. Kiosk lưu các mã đã chấp
+        nhận trong cửa sổ này và từ chối lần quét lại (BR-03); trường hợp
+        cùng mã quét ở hai kiosk xử lý ở ADR-03. Mã tạm không đổi trong 24
+        giờ nên dễ chia sẻ hơn; anti-passback (BR-06) và báo cáo số lần cấp
+        mã tạm hạn chế việc này (UC-02).
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Bảo mật ở Mục~4: mã sai chữ ký,
+    mã ngoài cửa sổ $\pm$1 chu kỳ và mã quét lần thứ hai đều bị từ chối
+    (kịch bản QA-03, Mục~\ref{subsec:quality-attribute-scenarios}). Review:
+    không API nào trả khóa HMAC cho ứng dụng của nhân viên.}
+  \adrfield{Liên quan}{NFR: NFR-SEC-01; FR/UC: FR-1.1, FR-1.2, UC-01,
+    UC-02, UC-20; ADR: ADR-03, ADR-06; quy tắc: BR-01 đến BR-04; bảo mật mã
+    QR: Mục~\ref{subsec:qr-security}.}
 \end{adr}
 
-\begin{adr}{ADR-03}{Kiểm tra mã QR tại kiosk bằng secret lưu sẵn}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{Phản hồi $\le$ 2 giây (RB-01); GT-03.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Kiểm tra tại edge server; kiểm tra tại server trung tâm.}}
-  \adrfield{Hệ quả}{\todo{Rủi ro lộ khóa khi mất kiosk; cùng mã quét ở hai kiosk.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-PER-01, NFR-SEC-01; ADR-02.}}
+\begin{adr}{ADR-03}{Kiểm tra mã QR tại kiosk bằng secret lưu sẵn}{Chấp nhận}
+  \adrfield{Bối cảnh}{Kiosk phải phản hồi không quá 2 giây khi khoảng 800
+    lượt quét dồn vào 30 phút đổi ca ở mỗi nhà máy (RB-01,
+    Mục~\ref{subsec:quantitative-load}). Nếu mỗi lần quét phải hỏi server
+    thì thời gian phản hồi và việc mở cổng phụ thuộc vào mạng và server.
+    Đặc tính bị ảnh hưởng: Performance, Security, Availability. Giả định
+    liên quan: GT-03.}
+  \adrfield{Quyết định}{Hệ thống sẽ để kiosk tự kiểm tra mã bằng khóa xác
+    minh lưu sẵn, không gọi server khi quét. Kiosk kiểm tra chữ ký theo
+    \texttt{keyVersion}, cửa sổ \texttt{timeStep} (BR-02), danh sách mã đã
+    chấp nhận trong 90 giây (BR-03) và danh sách thu hồi (BR-16). Kiosk
+    nhận khóa khi kích hoạt (UC-10) qua kênh TLS có chứng chỉ thiết bị và
+    nhận khóa mới từ edge server mỗi khi khóa được thay; khóa lưu mã hóa
+    trên đĩa kiosk. Khóa được thay định kỳ và thay ngay khi mất kiosk
+    (UC-42). Kiosk giữ khóa hiện tại và khóa liền trước để mã đã phát không
+    bị từ chối trong lúc chuyển. Lý do chọn: đường quét chỉ còn xử lý cục
+    bộ và một lệnh gọi cổng trong LAN (ADR-04), không phụ thuộc WAN hay
+    server.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Kiosk hỏi edge server mỗi lần quét}: edge giữ khóa và
+        trạng thái mã đã dùng chung cho cả nhà máy, chặn được việc quét
+        cùng mã ở hai kiosk. Loại vì đường quét phụ thuộc LAN và edge;
+        edge ngừng là mọi cổng của nhà máy ngừng.
+      \item \textit{Kiosk hỏi server trung tâm}: chỉ một nơi giữ khóa.
+        Loại vì phụ thuộc WAN, khó bảo đảm 2 giây cho Long An, và mất WAN
+        là không quét được.
+      \item \textit{Khóa riêng cho từng nhà máy}: lộ khóa ở một kiosk chỉ
+        ảnh hưởng một nhà máy. Chưa chọn vì nhân viên làm việc ở cả hai nhà
+        máy sẽ cần mã khác nhau tùy nơi quét. Nhóm giữ một khóa chung, dựa
+        vào việc thay khóa nhanh, và xem lại ở M2.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: thời gian quét không phụ thuộc mạng; kiosk vẫn
+        kiểm tra được mã khi mất LAN hoặc mất edge (ADR-05).
+      \item \textit{Đánh đổi}: khóa nằm trên nhiều thiết bị đặt ở cổng,
+        nơi kiểm soát vật lý kém hơn phòng máy. Trạng thái ``mã đã dùng''
+        chỉ có trong từng kiosk. Danh sách thu hồi trên kiosk có thể cũ
+        khi mất kết nối (UC-04).
+      \item \textit{Rủi ro và cách giảm}: \emph{Lộ khóa khi mất kiosk.}
+        Khóa lưu mã hóa; kiosk gửi heartbeat nên mất kiosk được phát hiện
+        qua UC-11. Quản trị viên thu hồi chứng chỉ kiosk (UC-23, E2) và
+        phát hành \texttt{keyVersion} mới (UC-42). Server ký mã bằng khóa
+        mới ngay, các kiosk còn lại nhận khóa mới qua edge, khóa cũ bị loại
+        sau thời gian chuyển. \emph{Cùng một mã quét ở hai kiosk trong 90
+        giây.} Nhóm chấp nhận rủi ro này để giữ đường quét cục bộ. Edge
+        server nhận sự kiện của mọi kiosk trong nhà máy sau vài giây nên
+        phát hiện được, gắn cờ và cảnh báo bảo vệ (BR-03, BR-06); HR xử lý
+        khi đối soát (UC-31).
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Hiệu năng ở Mục~4: đo từ lúc nhận
+    dữ liệu quét đến lệnh mở cổng với tải 800 lượt trong 30 phút, kể cả khi
+    ngắt kết nối kiosk--edge (kịch bản QA-01). Fitness function Bảo mật:
+    quét cùng một mã ở hai kiosk phải sinh cờ và cảnh báo. Review: đường quét
+    của kiosk không có lời gọi mạng nào ngoài API cổng xoay.}
+  \adrfield{Liên quan}{NFR: NFR-PER-01, NFR-SEC-01; FR/UC: FR-3.1, UC-10,
+    UC-20, UC-21, UC-23, UC-42; ADR: ADR-02, ADR-04, ADR-05; giả định, ràng
+    buộc, quy tắc: GT-03, RB-01, BR-02, BR-03, BR-16.}
 \end{adr}
 
-\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{GT-07; RB-04.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Mở cổng qua edge server; qua server trung tâm.}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-PER-01; ADR-03.}}
+\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Chấp nhận}
+  \adrfield{Bối cảnh}{Sau khi mã hợp lệ, cổng phải mở trong phần còn lại
+    của ngân sách 2 giây (RB-01). Hệ thống cổng xoay có sẵn API nhận lệnh
+    mở cho từng lượt trong LAN nhà máy và không được sửa (GT-07, RB-04).
+    Đặc tính bị ảnh hưởng: Performance, Availability, Interoperability.}
+  \adrfield{Quyết định}{Hệ thống sẽ để kiosk gọi API cổng xoay của làn mình
+    trực tiếp qua LAN, không qua edge server hay server trung tâm. Kiosk ghi
+    sự kiện vào outbox trước rồi mới gửi lệnh mở (UC-20). Lệnh gọi có thời
+    gian chờ 1 giây và không tự thử lại, để tổng thời gian không vượt 2 giây
+    (UC-20, E6). Địa chỉ API và mã cổng được cấu hình khi đăng ký kiosk
+    (UC-10). Kiosk gọi cổng qua interface \texttt{TurnstileGateway}, nhờ đó
+    dùng mock trong demo và API thật khi triển khai mà không đổi logic quét.
+    Lý do chọn: đường từ quét đến mở cổng nằm trọn trong LAN và có ít thành
+    phần nhất.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Gửi lệnh mở qua edge server}: cấu hình và thông tin xác
+        thực của cổng tập trung ở một chỗ. Loại vì thêm một bước mạng, và
+        edge trở thành điểm lỗi chung cho mọi cổng của nhà máy.
+      \item \textit{Gửi lệnh mở qua server trung tâm}: quản lý tập trung
+        nhất. Loại vì phụ thuộc WAN; mất WAN là cổng ở Long An không mở được.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: thời gian mở cổng chỉ phụ thuộc LAN; cổng vẫn mở
+        được khi edge server hoặc WAN gặp sự cố.
+      \item \textit{Đánh đổi}: mỗi kiosk giữ thông tin xác thực tới cổng của
+        mình; đổi cấu hình cổng phải đẩy tới từng kiosk.
+      \item \textit{Rủi ro và cách giảm}: cổng không phản hồi thì sự kiện đã
+        ghi được gắn kết quả ``cổng lỗi'', kiosk báo bảo vệ và gửi cảnh báo
+        qua UC-11; bảo vệ mở cổng thủ công theo UC-12 (BR-07). API thật của
+        cổng chưa có đặc tả nên nhóm tự định nghĩa hợp đồng gọi trong
+        \texttt{TurnstileGateway}; khi có đặc tả thật chỉ thay phần hiện
+        thực của interface.
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Hiệu năng ở Mục~4 tính cả thời
+    gian gọi cổng vào ngân sách 2 giây (kịch bản QA-01). Fitness function
+    Khả năng tương tác dùng mock cổng trả lỗi và trả chậm hơn 1 giây.}
+  \adrfield{Liên quan}{NFR: NFR-PER-01; FR/UC: FR-3.1, UC-10, UC-11, UC-12,
+    UC-20; ADR: ADR-03, ADR-05; giả định, ràng buộc, quy tắc: GT-07, RB-01,
+    RB-04, BR-07.}
 \end{adr}
 
-\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{GT-04; RB-02.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Không cho vào khi mất mạng; đồng bộ hai chiều.}}
-  \adrfield{Hệ quả}{\todo{Phân biệt mất WAN với mất LAN, edge, cổng xoay.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-DUR-01; ADR-07.}}
+\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận}
+  \adrfield{Bối cảnh}{Đề bài yêu cầu không mất bản ghi chấm công (RB-02),
+    và cổng không được ách tắc vào giờ đổi ca. Kiosk, edge server, đường WAN
+    và cổng xoay có thể hỏng độc lập với nhau. Đề bài không bắt buộc chạy
+    offline nên nhóm chỉ xử lý ở mức tối thiểu (GT-04). Đặc tính bị ảnh
+    hưởng: Availability, Reliability / Data Integrity.}
+  \adrfield{Quyết định}{Hệ thống sẽ cho kiosk tiếp tục kiểm tra mã và mở
+    cổng khi không gửi được sự kiện lên edge server. Mỗi sự kiện có
+    \texttt{eventId} (UUID) do kiosk sinh (BR-08) và được ghi bền vào outbox
+    trên đĩa kiosk trước khi mở cổng; không ghi được thì không mở cổng
+    (UC-20, E5). Sự kiện chỉ bị xóa khỏi outbox khi server xác nhận đã lưu
+    (BR-09). Có kết nối lại thì kiosk gửi theo lô tối đa 100 sự kiện, server
+    bỏ qua \texttt{eventId} đã có (UC-23). Đồng bộ chỉ đi một chiều từ kiosk
+    lên; khóa, danh sách thu hồi và cấu hình đi chiều ngược lại bằng cơ chế
+    đẩy riêng. Lý do chọn: cổng không phụ thuộc mạng, bản ghi không mất, và
+    \texttt{eventId} làm cho việc gửi lại an toàn.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Từ chối cho vào khi mất kết nối}: dữ liệu luôn nhất
+        quán. Loại vì một sự cố mạng ngắn vào giờ đổi ca làm hàng trăm người
+        kẹt ở cổng.
+      \item \textit{Cho vào nhưng không ghi gì, HR bổ sung sau}: đơn giản.
+        Loại vì mất bản ghi, trái RB-02, và tạo nhiều việc điều chỉnh thủ
+        công.
+      \item \textit{Đồng bộ hai chiều giữa kiosk và server}: kiosk có đủ
+        trạng thái để kiểm tra anti-passback. Loại vì phải giải quyết xung
+        đột dữ liệu, phức tạp hơn mức cần (GT-04).
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: cổng vẫn hoạt động khi mất LAN tới edge hoặc
+        edge server ngừng; sự kiện đã ghi không bị mất; gửi lại nhiều lần
+        không tạo bản ghi trùng.
+      \item \textit{Đánh đổi}: dữ liệu ở server chỉ đầy đủ sau khi outbox
+        được gửi hết (eventual consistency). Trong lúc mất kết nối,
+        anti-passback giữa các kiosk và danh sách thu hồi mới chỉ được áp
+        dụng sau (BR-06, UC-04).
+      \item \textit{Rủi ro và cách giảm}: mỗi loại sự cố được xử lý riêng,
+        không gộp chung là ``mất mạng''. \emph{Mất WAN}: kiosk vẫn gửi bình
+        thường tới edge server trong LAN; edge giữ sự kiện trong hàng đợi
+        (ADR-07), outbox của kiosk không phải dùng tới. \emph{Mất LAN tới
+        edge hoặc edge ngừng}: kiosk dùng outbox theo UC-22. \emph{Cổng xoay
+        lỗi hoặc kiosk mất điện}: kiosk không mở được cổng nên không ghi sự
+        kiện; bảo vệ mở cổng thủ công (UC-12), HR bổ sung chấm công qua
+        UC-32. Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
+        vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
+        thay vì ghi đè (UC-22, E1).
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Độ bền và toàn vẹn dữ liệu và
+    fitness function Tính sẵn sàng ở Mục~4: ngắt riêng từng kết nối (WAN,
+    LAN kiosk--edge, cổng xoay), quét trong lúc ngắt, khôi phục rồi đối
+    chiếu \texttt{eventId} giữa outbox và server, không được thiếu hay trùng
+    (kịch bản QA-02).}
+  \adrfield{Liên quan}{NFR: NFR-DUR-01; FR/UC: FR-3.4, FR-3.5, UC-12, UC-20,
+    UC-22, UC-23; ADR: ADR-03, ADR-07; giả định, ràng buộc, quy tắc: GT-04,
+    RB-02, BR-08, BR-09.}
 \end{adr}
 
-\begin{adr}{ADR-06}{Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{GT-05; RB-07.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Cloud công cộng; chỉ một server trung tâm.}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-PRIV-01; Hình~\ref{fig:deployment}.}}
+\begin{adr}{ADR-06}{Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm}{Chấp nhận}
+  \adrfield{Bối cảnh}{TMC có hai nhà máy ở hai tỉnh: Bình Dương khoảng 800
+    nhân viên, Long An khoảng 600 nhân viên. Kiosk và cổng xoay nằm trong
+    LAN của từng nhà máy. Dữ liệu chấm công và lịch sử ra vào là dữ liệu cá
+    nhân, phải xử lý theo quy định (RB-07). Nhân viên lấy mã QR bằng điện
+    thoại cá nhân, kể cả khi đang ở ngoài nhà máy (UC-01). Đặc tính bị ảnh
+    hưởng: Availability, Security, Performance. Giả định liên quan: GT-05.}
+  \adrfield{Quyết định}{Hệ thống sẽ triển khai on-premise trên ba nhóm máy
+    (Hình~\ref{fig:deployment}):
+    \begin{itemize}
+      \item \textit{Edge server tại mỗi nhà máy}, đặt trong LAN nhà máy:
+        phục vụ kiosk của nhà máy đó (nhận sự kiện, đẩy khóa, danh sách thu
+        hồi, cấu hình) và chuyển sự kiện lên server trung tâm (ADR-07).
+      \item \textit{Server trung tâm đặt tại nhà máy Bình Dương}, là máy
+        riêng, không dùng chung với edge server Bình Dương: giữ dữ liệu toàn
+        công ty, ký mã QR (UC-01), chạy web portal, báo cáo và gửi dữ liệu
+        HR/Payroll (ADR-08).
+      \item \textit{Mạng}: hai nhà máy nối bằng VPN site-to-site. Chỉ web
+        portal và API lấy mã QR được mở ra internet, qua reverse proxy HTTPS
+        đặt trong vùng DMZ tại Bình Dương.
+    \end{itemize}
+    Lý do chọn: đường quét chỉ nằm trong LAN; dữ liệu cá nhân nằm trong hạ
+    tầng công ty; đặt server trung tâm ở Bình Dương thì chỉ cần một đường VPN
+    giữa hai nhà máy, không phát sinh địa điểm thứ ba.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Cloud công cộng cho server trung tâm}: không phải mua và
+        vận hành máy. Loại vì dữ liệu cá nhân ra khỏi hạ tầng công ty, và
+        mỗi nhà máy vẫn cần internet ổn định tới cloud.
+      \item \textit{Chỉ một server trung tâm, không có edge}: ít máy hơn.
+        Loại vì mọi sự kiện ở Long An phụ thuộc WAN; mất WAN là toàn bộ
+        kiosk Long An phải chạy bằng outbox.
+      \item \textit{Server trung tâm ở văn phòng hoặc trung tâm dữ liệu
+        riêng}: tách rủi ro khỏi nhà máy. Loại vì phát sinh địa điểm thứ ba
+        với hai đường VPN, tốn kém so với quy mô hai nhà máy.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: cổng mỗi nhà máy không phụ thuộc WAN; dữ liệu cá
+        nhân nằm trong công ty; nhân viên lấy được mã QR ở bất kỳ đâu có
+        internet.
+      \item \textit{Đánh đổi}: TMC tự vận hành phần cứng, vá lỗi và sao lưu.
+        Sự cố ở site Bình Dương (điện, mạng) ảnh hưởng cả server trung tâm
+        lẫn edge Bình Dương. Mở portal ra internet làm tăng bề mặt tấn công.
+      \item \textit{Rủi ro và cách giảm}: server trung tâm được sao lưu chéo
+        sang máy sao lưu ở Long An qua VPN
+        (Mục~\ref{subsec:physical-resilience}). Mất internet tại Bình Dương
+        thì điện thoại không lấy được mã mới; mã kế tiếp đã nhận dùng thêm
+        được khoảng một phút (UC-01, A1), sau đó HR cấp mã tạm (UC-02) hoặc
+        bảo vệ hỗ trợ (UC-12). Nhóm đề xuất hai đường internet từ hai nhà
+        cung cấp. Portal ra internet chỉ đi qua reverse proxy, bắt buộc TLS
+        và đăng nhập (UC-05), giới hạn số yêu cầu theo tài khoản và địa chỉ
+        IP.
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Tính sẵn sàng ở Mục~4: ngắt VPN
+    giữa hai nhà máy, kiosk Long An vẫn quét và mở cổng bình thường, sự kiện
+    được chuyển lên đầy đủ khi VPN phục hồi. Review cấu hình mạng: chỉ
+    reverse proxy có địa chỉ ra internet; edge server, cơ sở dữ liệu và
+    RabbitMQ không nhận kết nối từ bên ngoài.}
+  \adrfield{Liên quan}{NFR: NFR-PRIV-01, NFR-PER-01; FR/UC: UC-01, UC-02,
+    UC-05; ADR: ADR-05, ADR-07, ADR-08, ADR-10; giả định, ràng buộc: GT-05,
+    RB-07; sơ đồ: Hình~\ref{fig:deployment}.}
 \end{adr}
 
-\begin{adr}{ADR-07}{Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{RB-08; vai trò RabbitMQ.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Gọi REST đồng bộ; Kafka; ...}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-DUR-01; ADR-05.}}
+\begin{adr}{ADR-07}{Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm}{Chấp nhận}
+  \adrfield{Bối cảnh}{Sự kiện từ hai nhà máy phải về server trung tâm qua
+    WAN, mà WAN có thể gián đoạn. Lúc đổi ca, sự kiện dồn về theo đợt
+    (Mục~\ref{subsec:quantitative-load}). Sự kiện không được mất và không
+    được ghi trùng (RB-02, BR-08). RB-08 đã đưa RabbitMQ vào stack; ADR này
+    nêu nhu cầu trước rồi mới giải thích vai trò của RabbitMQ, để tránh chọn
+    công nghệ rồi mới tìm chỗ dùng. Đặc tính bị ảnh hưởng: Reliability /
+    Data Integrity, Interoperability, Availability.}
+  \adrfield{Quyết định}{Giữa edge và trung tâm, hệ thống cần ba khả năng:
+    giữ sự kiện khi mất WAN; tự chuyển lại khi WAN phục hồi; để server
+    trung tâm xử lý theo tốc độ của mình khi sự kiện dồn về. Hệ thống sẽ dùng
+    RabbitMQ cho đúng ba việc này:
+    \begin{itemize}
+      \item Edge server lưu sự kiện vào PostgreSQL tại edge và ghi vào bảng
+        outbox trong cùng một giao dịch, rồi mới trả xác nhận cho kiosk. Một
+        tiến trình đọc bảng outbox và publish vào RabbitMQ tại edge, có
+        publisher confirm.
+      \item Queue khai báo durable, message persistent. Plugin Shovel chuyển
+        message từ RabbitMQ edge lên RabbitMQ trung tâm qua VPN (AMQP trên
+        TLS) và tự kết nối lại khi WAN phục hồi.
+      \item Consumer ở trung tâm lưu sự kiện theo \texttt{eventId}, bỏ qua
+        \texttt{eventId} đã có, rồi mới ack. Message sai định dạng chuyển
+        sang dead-letter queue, tương ứng vùng cách ly ở UC-23 (A1).
+    \end{itemize}
+    RabbitMQ không nằm trên đường quét, cũng không dùng giữa kiosk và edge
+    (kiosk gửi lên edge bằng HTTP trong LAN, UC-23). Lý do chọn: RabbitMQ đáp
+    ứng đủ ba khả năng trên với tải nhỏ, đã có trong stack và chạy được bằng
+    Docker Compose.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Edge gọi REST đồng bộ lên trung tâm}: ít thành phần.
+        Loại vì nhóm phải tự viết hàng đợi, retry và điều tiết tốc độ, tức
+        là tự làm lại phần broker đã có.
+      \item \textit{Kafka}: lưu trữ lâu, thông lượng rất lớn. Loại vì tải
+        chỉ khoảng 1.600 sự kiện trong 30 phút cao điểm, vận hành Kafka nặng
+        hơn nhiều so với nhu cầu.
+      \item \textit{Replication PostgreSQL từ edge lên trung tâm}: không cần
+        broker. Loại vì khó cách ly sự kiện lỗi (UC-23, A1), khó chạy kiểm
+        tra anti-passback khi nhận (UC-23, bước 6), và gộp hai nguồn về một
+        đích phức tạp.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: mất WAN không làm mất sự kiện và không ảnh hưởng
+        kiosk; đỉnh tải đổi ca được hàng đợi hấp thụ; gửi lại an toàn nhờ
+        \texttt{eventId}.
+      \item \textit{Đánh đổi}: thêm một thành phần phải vận hành và giám sát
+        ở ba nơi. Dữ liệu ở trung tâm trễ hơn ở edge; báo cáo toàn công ty
+        có thể thiếu sự kiện phát sinh trong lúc mất WAN.
+      \item \textit{Rủi ro và cách giảm}: mất WAN lâu làm queue ở edge phình
+        to: giới hạn dung lượng queue theo đĩa và cảnh báo khi số message
+        chờ vượt ngưỡng (UC-11). Một message có thể được giao lại nếu ack bị
+        mất: consumer bỏ qua \texttt{eventId} đã có (BR-08).
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Độ bền và toàn vẹn dữ liệu ở
+    Mục~4: ngắt VPN trong lúc phát tải đổi ca, khôi phục, rồi đối chiếu số
+    \texttt{eventId} giữa PostgreSQL edge và trung tâm (kịch bản QA-02).
+    Review: mọi queue khai báo durable; consumer chỉ ack sau khi commit.}
+  \adrfield{Liên quan}{NFR: NFR-DUR-01; FR/UC: FR-3.5, UC-23; ADR: ADR-05,
+    ADR-06; ràng buộc, quy tắc: RB-02, RB-08, BR-08; sơ đồ:
+    Hình~\ref{fig:deployment}.}
 \end{adr}
 
-\begin{adr}{ADR-08}{Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{GT-06; RB-03.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{Chỉ đẩy; chỉ để HR lấy; xuất file thủ công.}}
-  \adrfield{Hệ quả}{\todo{Kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-HR-01; ...}}
+\begin{adr}{ADR-08}{Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại}{Chấp nhận}
+  \adrfield{Bối cảnh}{HR/Payroll cần dữ liệu chấm công của tháng trước, sẵn
+    sàng đối soát trước 12:00 ngày 1 (RB-03). HR/Payroll là hệ thống có sẵn,
+    chỉ trao đổi qua API và không được sửa (RB-04); đề bài không đưa đặc tả
+    API (GT-07). Cần làm rõ kỳ dữ liệu, cách xác nhận đã nhận đủ, cách chống
+    gửi trùng và cảnh báo khi lỗi. Đặc tính bị ảnh hưởng: Interoperability,
+    Reliability. Giả định liên quan: GT-06.}
+  \adrfield{Quyết định}{Hệ thống sẽ kết hợp tự đẩy với API cho HR/Payroll
+    tự lấy (UC-33):
+    \begin{itemize}
+      \item Kỳ dữ liệu là tháng dương lịch theo giờ Việt Nam; ca qua đêm
+        tính vào ngày bắt đầu ca (BR-11).
+      \item 00:30 ngày 1, server trung tâm tạo một lô cho mỗi nhà máy với
+        \texttt{batchId} gồm kỳ, nhà máy và phiên bản (BR-12), kèm số bản
+        ghi và checksum, rồi đẩy sang API của HR/Payroll.
+      \item HR/Payroll xác nhận bằng số bản ghi và checksum. Khớp thì lô
+        chuyển sang ``Đã xác nhận'' và kỳ của nhà máy đó bị khóa (BR-13).
+      \item Lỗi hoặc chưa có xác nhận thì gửi lại cùng \texttt{batchId}
+        sau 5, 15, 30 phút rồi mỗi 30 phút; phía nhận không tạo dữ liệu
+        trùng.
+      \item HR/Payroll gọi API của hệ thống để lấy lô mới nhất của một kỳ
+        và nhà máy khi đối soát. Hệ thống gọi HR/Payroll qua interface
+        \texttt{HrPayrollClient} để dùng mock trong demo.
+    \end{itemize}
+    Lý do chọn: tự đẩy cho dữ liệu sớm, còn hơn 11 giờ dự phòng trước hạn;
+    API lấy lại giúp HR/Payroll chủ động đối soát mà không phụ thuộc vào lần
+    đẩy.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Chỉ đẩy}: đơn giản. Loại vì HR/Payroll không tự lấy lại
+        được khi đối soát hoặc khi lần đẩy lỗi.
+      \item \textit{Chỉ để HR/Payroll tự lấy}: hệ thống không cần retry.
+        Loại vì kịp hạn hay không phụ thuộc lịch chạy phía HR/Payroll, và
+        hệ thống không biết dữ liệu đã được nhận chưa.
+      \item \textit{Xuất file gửi thủ công}: không cần tích hợp. Loại vì dễ
+        sai sót, không có xác nhận và không để lại audit.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: có xác nhận nhận đủ bằng số bản ghi và checksum;
+        gửi lại nhiều lần không trùng; HR thấy trạng thái của từng lô.
+      \item \textit{Đánh đổi}: phải thống nhất định dạng lô và API xác nhận
+        với HR/Payroll. Sau khi khóa kỳ, mọi thay đổi phải đi qua lô bổ
+        sung.
+      \item \textit{Rủi ro và cách giảm}: đến 10:00 ngày 1 lô chưa được xác
+        nhận thì cảnh báo khẩn cho HR và quản trị viên để kịp xử lý trước
+        12:00 (UC-33, E2). Số bản ghi hoặc checksum lệch thì lô ở trạng thái
+        ``Lệch'', hệ thống gửi lại và cảnh báo (UC-33, E1). Kiosk còn sự kiện
+        chưa gửi lên, hoặc sự kiện đến sau khi khóa kỳ: lô vẫn gửi đúng hạn,
+        phần thiếu vào lô bổ sung có phiên bản tăng dần (UC-23, A2; UC-33,
+        A3 và E3).
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Khả năng tương tác ở Mục~4 với mock
+    HR/Payroll: cho mock trả lỗi, trả xác nhận lệch và nhận trùng
+    \texttt{batchId}. Lô phải được xác nhận trước 12:00 và phía nhận không
+    có bản ghi trùng (kịch bản QA-05).}
+  \adrfield{Liên quan}{NFR: NFR-HR-01; FR/UC: FR-4.4, UC-31, UC-32, UC-33;
+    ADR: ADR-06; giả định, ràng buộc, quy tắc: GT-06, GT-07, RB-03, RB-04,
+    BR-11 đến BR-13.}
 \end{adr}
 
-\begin{adr}{ADR-09}{Phân quyền RBAC và audit log chỉ ghi thêm}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{RB-06.}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{...}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-AUTH-01; ...}}
+\begin{adr}{ADR-09}{Phân quyền RBAC và audit log chỉ ghi thêm}{Chấp nhận}
+  \adrfield{Bối cảnh}{Sáu actor có quyền và phạm vi dữ liệu khác nhau, từ
+    nhân viên chỉ xem dữ liệu của mình tới ban giám đốc xem toàn công ty
+    (Bảng~\ref{tab:actors}). Đề bài yêu cầu phân quyền theo vai trò và audit
+    log cho mọi thao tác trên dữ liệu chấm công và cấu hình (RB-06). Dữ liệu
+    chấm công gắn trực tiếp với tiền lương nên mọi điều chỉnh phải truy vết
+    được. Đặc tính bị ảnh hưởng: Security.}
+  \adrfield{Quyết định}{%
+    \begin{itemize}
+      \item Hệ thống sẽ phân quyền theo vai trò (RBAC) kết hợp phạm vi dữ
+        liệu: bản thân, bộ phận, nhà máy hoặc toàn công ty (BR-14). Vai trò,
+        quyền và phạm vi được quản trị qua UC-40.
+      \item Quyền được kiểm tra ở tầng API của backend cho mọi yêu cầu,
+        không chỉ dựa vào việc ẩn chức năng trên giao diện.
+      \item Audit log là bảng chỉ ghi thêm (BR-15): tài khoản ứng dụng chỉ
+        có quyền INSERT và SELECT trên bảng này. Mỗi bản ghi lưu người thực
+        hiện, thời điểm, thao tác, đối tượng, giá trị trước và sau, cùng mã
+        băm của bản ghi liền trước để phát hiện bản ghi bị sửa hay xóa.
+      \item Sự kiện chấm công gốc không bị sửa. Điều chỉnh tạo bản ghi
+        riêng, và người lập không được tự duyệt (BR-10).
+    \end{itemize}
+    Lý do chọn: số vai trò ít và ổn định nên RBAC đủ dùng và dễ kiểm tra;
+    giới hạn quyền ở cơ sở dữ liệu cộng chuỗi băm làm audit log khó bị sửa
+    mà không bị phát hiện.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Phân quyền theo từng người dùng (ACL)}: linh hoạt. Loại
+        vì với khoảng 1.400 tài khoản, gán và rà soát quyền dễ sai.
+      \item \textit{Phân quyền theo thuộc tính (ABAC)}: mô tả được quy tắc
+        phức tạp. Loại vì vượt nhu cầu; phạm vi theo bộ phận và nhà máy đã
+        đủ.
+      \item \textit{Audit log ghi ra file trên server}: dễ làm. Loại vì khó
+        tra cứu, khó xuất theo yêu cầu (UC-34), và người vào được máy chủ có
+        thể sửa file.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: mỗi actor chỉ thấy dữ liệu trong phạm vi của
+        mình; mọi thay đổi trên dữ liệu chấm công và cấu hình đều truy vết
+        được.
+      \item \textit{Đánh đổi}: mỗi thao tác ghi tốn thêm một lần ghi audit;
+        bảng audit lớn dần và cần chính sách lưu trữ (ADR-10).
+      \item \textit{Rủi ro và cách giảm}: quản trị viên cơ sở dữ liệu có
+        quyền cao vẫn có thể can thiệp trực tiếp; chuỗi băm giúp phát hiện,
+        bản sao lưu cho phép đối chiếu. Gán sai vai trò: việc đổi vai trò
+        cũng được ghi audit và rà soát định kỳ.
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Fitness function Bảo mật ở Mục~4: gọi API bằng tài
+    khoản không đủ quyền hoặc ngoài phạm vi dữ liệu phải bị từ chối; mọi thao
+    tác ghi trong kịch bản đều có bản ghi audit; kiểm tra chuỗi băm chạy
+    định kỳ (kịch bản QA-04).}
+  \adrfield{Liên quan}{NFR: NFR-AUTH-01; FR/UC: FR-4.3, FR-4.5, FR-5.1,
+    UC-32, UC-34, UC-40; ADR: ADR-10; ràng buộc, quy tắc: RB-06, BR-10,
+    BR-14, BR-15; actor: Bảng~\ref{tab:actors}.}
 \end{adr}
 
-\begin{adr}{ADR-10}{Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu}{Đề xuất}
-  \adrfield{Bối cảnh}{\todo{RB-07; Mục~3 (pháp lý).}}
-  \adrfield{Quyết định}{\todo{Hệ thống sẽ ...}}
-  \adrfield{Phương án đã cân nhắc}{\todo{...}}
-  \adrfield{Hệ quả}{\todo{Được; đánh đổi; rủi ro và cách giảm.}}
-  \adrfield{Kiểm chứng}{\todo{...}}
-  \adrfield{Liên quan}{\todo{NFR-PRIV-01; ADR-06.}}
+\begin{adr}{ADR-10}{Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu}{Chấp nhận}
+  \adrfield{Bối cảnh}{Hệ thống xử lý dữ liệu cá nhân của khoảng 1.400 nhân
+    viên: mã nhân viên, thông tin định danh, giờ vào ra và lịch sử qua cổng.
+    Việc xử lý phải theo pháp luật Việt Nam về bảo vệ dữ liệu cá nhân
+    (RB-07); căn cứ là Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị
+    định 356/2025/NĐ-CP (Mục~\ref{subsec:personal-data-compliance}). Đặc
+    tính bị ảnh hưởng: Security.}
+  \adrfield{Quyết định}{%
+    \begin{itemize}
+      \item Hệ thống sẽ chỉ lưu các trường cần cho chấm công, kiểm soát ra
+        vào và đối soát lương. Mã QR không chứa họ tên hay thông tin liên
+        lạc (BR-01); hệ thống không thu thập ảnh hay dữ liệu sinh trắc học.
+      \item Toàn bộ dữ liệu nằm trong hạ tầng on-premise của TMC (ADR-06).
+        Dữ liệu truyền giữa các thành phần đi qua TLS hoặc VPN. Lô gửi sang
+        HR/Payroll chỉ gồm các trường cần để tính lương.
+      \item Truy cập theo vai trò và phạm vi dữ liệu (ADR-09); thao tác xem,
+        xuất và sửa dữ liệu chấm công được ghi audit.
+      \item Mỗi loại dữ liệu có thời hạn lưu, hết hạn thì xóa hoặc ẩn danh.
+        Thời hạn cụ thể là đề xuất của nhóm, cần HR và bộ phận pháp chế của
+        TMC xác nhận trước khi vận hành.
+      \item Nhân viên tra cứu dữ liệu chấm công của mình và gửi yêu cầu kiểm
+        tra sai sót qua UC-35.
+    \end{itemize}
+    Lý do chọn: giảm lượng dữ liệu phải bảo vệ ngay từ thiết kế; giữ dữ liệu
+    trong công ty giúp kiểm soát luồng chia sẻ.}
+  \adrfield{Phương án đã cân nhắc}{%
+    \begin{itemize}
+      \item \textit{Thu thập rộng để dành cho nhu cầu sau này} (ảnh, vị trí
+        điện thoại). Loại vì trái nguyên tắc chỉ xử lý dữ liệu cần cho mục
+        đích đã xác định, và làm tăng thiệt hại khi lộ dữ liệu.
+      \item \textit{Lưu trên cloud công cộng ở nước ngoài}. Loại vì phát
+        sinh nghĩa vụ khi chuyển dữ liệu cá nhân ra nước ngoài và trái quyết
+        định on-premise ở ADR-06.
+    \end{itemize}}
+  \adrfield{Hệ quả}{%
+    \begin{itemize}
+      \item \textit{Được}: ít dữ liệu cá nhân phải bảo vệ; luồng dữ liệu và
+        bên nhận được xác định rõ; nhân viên có kênh tra cứu và yêu cầu sửa.
+      \item \textit{Đánh đổi}: một số phân tích về sau (ví dụ theo vị trí)
+        không làm được nếu không thu thập thêm; cần quy trình xóa định kỳ.
+      \item \textit{Rủi ro và cách giảm}: thời hạn lưu chưa được pháp chế
+        xác nhận nên được đặt thành tham số cấu hình (UC-42), đổi được mà
+        không sửa mã. Dữ liệu gửi sang HR/Payroll ra khỏi phạm vi kiểm soát
+        của hệ thống: thống nhất danh sách trường và trách nhiệm của mỗi
+        bên với HR/Payroll.
+    \end{itemize}}
+  \adrfield{Kiểm chứng}{Review ERD (Hình~\ref{fig:erd}): không có trường
+    ngoài danh sách đã duyệt. Fitness function Bảo mật ở Mục~4: truy cập
+    ngoài phạm vi bị từ chối và được ghi nhật ký (kịch bản QA-06).}
+  \adrfield{Liên quan}{NFR: NFR-PRIV-01; FR/UC: FR-4.6, UC-03, UC-33, UC-35,
+    UC-42; ADR: ADR-06, ADR-09; ràng buộc, quy tắc: RB-07, BR-01, BR-14;
+    pháp lý: Mục~\ref{subsec:personal-data-compliance}.}
 \end{adr}
