@@ -160,7 +160,36 @@ Mục~\ref{subsec:external-systems}.
 
 \subsection{Hệ thống bên ngoài}
 \label{subsec:external-systems}
-\todo{HR/Payroll System (nhận dữ liệu qua API trước 12:00 ngày 1 hằng tháng); Turnstile Control System (API mở/đóng cổng).}
+Hệ thống trao đổi dữ liệu với ba hệ thống bên ngoài, liệt kê ở
+Bảng~\ref{tab:external-systems}. Hai hệ thống đầu do đề bài nêu và là
+actor phụ trong use case. Máy chủ email chỉ phục vụ việc gửi mã QR tạm
+(GT-02). Theo RB-04, hệ thống mới không được sửa các hệ thống này mà
+phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nhóm tự
+định nghĩa hợp đồng và dùng mock ở M2 (GT-07).
+
+\begin{table}[H]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \caption{Các hệ thống bên ngoài}
+  \label{tab:external-systems}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.6cm}|}
+    \hline
+    \rowcolor{gray!20}\textbf{Hệ thống} & \textbf{Trao đổi với hệ thống mới} & \textbf{Yêu cầu khi tích hợp} & \textbf{Use case} \\ \hline
+    Turnstile Control System (hệ thống cổng xoay) &
+      Kiosk gửi lệnh mở cổng cho từng lượt quét hợp lệ và nhận kết quả. Bảo vệ mở cổng thủ công cũng đi qua API này. &
+      Gọi trong LAN nhà máy để không phụ thuộc WAN. Lệnh mở phải nằm trong ngân sách 2 giây của RB-01. Cổng không phản hồi thì kiosk báo lỗi cho nhân viên và bảo vệ. &
+      UC-20, UC-12 \\ \hline
+    HR/Payroll System (hệ thống nhân sự và tính lương) &
+      Nhận dữ liệu chấm công tháng trước theo lô. Có thể gọi API của hệ thống mới để lấy lại dữ liệu một kỳ khi đối soát. &
+      Hệ thống tự đẩy lúc 00:30 ngày 1 và retry khi lỗi (GT-06). Mỗi lô có \texttt{batchId}, gửi lại không tạo trùng; HR/Payroll xác nhận bằng số bản ghi và checksum. Hạn chót 12:00 ngày 1 (RB-03). &
+      UC-33 \\ \hline
+    Máy chủ email của TMC &
+      Nhận yêu cầu gửi mã QR tạm đến email của nhân viên. &
+      Email chỉ dùng cho mã tạm do HR cấp, hết hạn sau một ngày. Gửi lỗi thì hệ thống thử lại 3 lần rồi báo HR in mã trực tiếp. &
+      UC-02 \\ \hline
+  \end{tabularx}
+\end{table}
 
 \subsection{Giả định và ràng buộc}
 \label{subsec:assumptions}
@@ -240,4 +269,28 @@ giữ nguyên quyết định và ghi lại rủi ro để xử lý ở các m�
 \end{itemize}
 
 \subsection{Sơ đồ ngữ cảnh hệ thống}
-\placeholderfig{Sơ đồ ngữ cảnh hệ thống (C4 -- Level 1)}{fig:system-context}
+\label{subsec:system-context}
+
+Hình~\ref{fig:system-context} là sơ đồ System Context theo mức 1 của
+C4 model. Toàn bộ hệ thống mới được vẽ thành một khối. Xung quanh là sáu
+actor người dùng ở Bảng~\ref{tab:actors} và ba hệ thống bên ngoài ở
+Bảng~\ref{tab:external-systems}. Nhãn trên mỗi mũi tên ghi việc trao
+đổi và kênh truy cập. Các thành phần bên trong khối (ứng dụng di động,
+web portal, kiosk, backend, edge server) được tách ra ở sơ đồ container
+tại Mục~6.
+
+\diagram{01-system-context}{Sơ đồ ngữ cảnh hệ thống (C4 -- Level 1)}{fig:system-context}{1.0}
+
+Sơ đồ cho thấy ba điểm mà các mục sau phải xử lý:
+\begin{itemize}
+  \item Employee và Security Guard là hai actor dùng hệ thống tại cổng,
+    đúng lúc đổi ca. Đây là luồng chịu ràng buộc 2 giây (RB-01) và là lý
+    do kiosk tự kiểm tra mã (GT-03). Bốn actor còn lại chỉ dùng web
+    portal và không nằm trên đường quét.
+  \item Hệ thống chủ động gọi Turnstile Control System cho từng lượt
+    qua cổng. Lỗi hoặc timeout của cổng xoay ảnh hưởng trực tiếp tới
+    nhân viên đang đứng ở cổng.
+  \item Với HR/Payroll System, dữ liệu đi theo hai chiều: hệ thống tự
+    đẩy theo lịch, HR/Payroll tự lấy lại khi cần. Hai đường này phải
+    cho cùng một kết quả và không tạo dữ liệu trùng (BR-12).
+\end{itemize}
