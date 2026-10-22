@@ -111,4 +111,32 @@ từng trường; các ADR từ mục~\ref{adr:ADR-01} trở đi dùng mẫu nà
 \end{xltabular}
 
 \section{Bảng phân công chi tiết}
-\todo{Tóm tắt từ file kế hoạch nhóm.}
+\label{sec:task-assignment}
+
+Bảng~\ref{tab:task-assignment} tóm tắt phân công theo file kế hoạch
+nhóm. Mỗi mục của báo cáo có một người viết chính và một người review
+chéo. Các task chung của cả nhóm gồm: họp kickoff và chốt giả định
+(T01), review chéo (T31), sửa theo góp ý (T32), soát lần cuối và xuất
+PDF (T34).
+
+\begin{xltabular}{\textwidth}{|p{0.8cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.4cm}|}
+  \caption{Phân công task theo thành viên}\label{tab:task-assignment}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Họ tên} & \textbf{Mục phụ trách} & \textbf{Task} & \textbf{Review} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Họ tên} & \textbf{Mục phụ trách} & \textbf{Task} & \textbf{Review} \\ \hline
+  \endhead
+  TV1 & Nguyễn Công Thành & Mục 1, 9, Phụ lục; ghép và nộp báo cáo &
+    T02 khung báo cáo và thư mục sơ đồ; T05 mục tiêu, phạm vi, stakeholder, actor; T06 giả định, ràng buộc, thuật ngữ; T07 System Context; T19 Design Principles; T30 ghép bản nháp; T33 ghép bản cuối; T35 nộp LMS & TV6 \\ \hline
+  TV2 & Trần Đăng Khoa & Mục 2, 10 &
+    T03 mẫu đặc tả use case; T08 danh sách use case và use case diagram; T09, T17 đặc tả use case, FR bổ sung, user stories; T28 truy vết use case -- component & TV5 \\ \hline
+  TV3 & Đặng Đình Thiên Quân & Mục 3, 4, 10 &
+    T10 lượng hóa NFR; T11 quality attribute scenarios; T12 driving characteristics và trade-off; T18 bảo mật QR động, pháp lý dữ liệu cá nhân; T29 fitness functions, truy vết NFR -- cơ chế kiến trúc & TV4 \\ \hline
+  TV4 & Nguyễn Gia Khiêm & Mục 5; ADR về style &
+    T13 lý thuyết các architecture style và tiêu chí so sánh; T16 ma trận chấm điểm, chọn style; T27 ADR về style & TV3 \\ \hline
+  TV5 & Lê Đức Tâm & Mục 6 &
+    T14 domain model; T20 container diagram; T21 các bước xác định component, component diagram; T22 bốn sequence diagram; T23 ERD & TV2 \\ \hline
+  TV6 & Nguyễn Chí Duy Khang & Mục 7, 8 &
+    T04 mẫu ADR; T15 danh sách ADR, deployment diagram nháp; T24 deployment diagram thực tế; T25 môi trường demo; T26 viết ADR & TV1 \\ \hline
+\end{xltabular}
