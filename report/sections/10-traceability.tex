@@ -6,18 +6,23 @@
 
 % =============================================================================
 % T28: BẢNG TRUY VẾT USE CASE ↔ COMPONENT
-% Phụ trách: TV2 + TV5
-% Trạng thái: PENDING - chờ TV5 hoàn thành T21 (Component diagram)
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)
 % =============================================================================
 \subsection{Use case -- component}\label{subsec:trace-uc-component}
-Bảng~\ref{tab:uc-component-traceability} thể hiện mối quan hệ giữa các use case
-và các component trong kiến trúc logic của hệ thống.
+Bảng~\ref{tab:uc-component-traceability} cho biết mỗi use case chạy ở đâu và
+do component nào đảm nhận. Cột \emph{Nơi xử lý} lấy từ đặc tả use case ở
+Mục~\ref{sec:functional-requirements}: Kiosk là máy tại trạm cổng, Edge là
+edge server của nhà máy, Trung tâm là server trung tâm của công ty. Cột
+\emph{Hệ thống ngoài} là hệ thống bên ngoài mà use case gọi tới.
 
-% TODO: Cập nhật sau khi TV5 hoàn thành T21 - Component Diagram
-% Component sẽ được điền dựa trên kết quả phân tích của TV5
+Hiện tên component trong bảng lấy theo tên container đã chốt ở
+Mục~\ref{sec:physical} (Bảng~\ref{tab:container-node}), vì sơ đồ component
+C4 mức 3 của TV5 (T21) chưa hoàn tất. Khi sơ đồ đó có, nhóm sẽ thay cột
+\emph{Component chính} và \emph{Component phối hợp} bằng tên component ở
+mức 3; cấu trúc bảng và cách gán không đổi.
 
 {\small
-\begin{xltabular}{\textwidth}{|p{1.2cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|}
+\begin{xltabular}{\textwidth}{|p{1.2cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{1.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|}
   \caption{Bảng truy vết use case -- component}
   \label{tab:uc-component-traceability}\\
   \hline
@@ -27,35 +32,33 @@ và các component trong kiến trúc logic của hệ thống.
   \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
   \endhead
   \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
-  UC-01 & Hiển thị mã QR động & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-02 & Cấp mã QR tạm qua email & Trung tâm & \todo{Điền component} & \todo{Điền component} & Máy chủ email \\ \hline
-  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-05 & Đăng nhập / Đăng xuất & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-01 & Hiển thị mã QR động & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-02 & Cấp mã QR tạm qua email & Trung tâm & \texttt{core-service} & \texttt{web-portal} & Máy chủ email \\ \hline
+  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-05 & Đăng nhập / đăng xuất & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
-  UC-10 & Đăng ký kiosk/cổng & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-13 & Gán trạm cổng -- nhà máy & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-12 & Mở cổng thủ công & Kiosk & \todo{Điền component} & \todo{Điền component} & Turnstile \\ \hline
+  UC-10 & Đăng ký kiosk và cổng & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-13 & Gán kiosk cho nhà máy & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & \texttt{edge-service} & \texttt{core-service}, \texttt{web-portal} & -- \\ \hline
+  UC-12 & Mở cổng thủ công & Kiosk & Kiosk app & \texttt{edge-service}, \texttt{core-service} & Turnstile \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
-  UC-20 & Quét QR vào/ra & Kiosk & \todo{Điền component} & \todo{Điền component} & Turnstile \\ \hline
-  UC-21 & Chống anti-passback & Kiosk, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-22 & Xử lý offline & Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-23 & Đồng bộ outbox & Kiosk, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-20 & Quét QR vào/ra & Kiosk & Kiosk app & \texttt{edge-service} & Turnstile \\ \hline
+  UC-21 & Chống quẹt hộ (anti-passback) & Kiosk, Trung tâm & Kiosk app & \texttt{edge-service}, \texttt{core-service} & -- \\ \hline
+  UC-22 & Ghi sự kiện khi không gửi được lên server & Kiosk & Kiosk app & \texttt{edge-service} & -- \\ \hline
+  UC-23 & Đồng bộ outbox & Kiosk, Edge, Trung tâm & Kiosk app & \texttt{edge-service}, \texttt{core-service} & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
-  UC-30 & Báo cáo chấm công tháng & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-31 & Đối soát chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-32 & HR điều chỉnh chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-33 & Gửi dữ liệu HR & Trung tâm & \todo{Điền component} & \todo{Điền component} & HR/Payroll \\ \hline
-  UC-34 & Xem audit log & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-30 & Xem báo cáo chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-31 & Đối soát chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-32 & Điều chỉnh chấm công có duyệt & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-33 & Gửi dữ liệu sang HR/Payroll & Trung tâm & \texttt{core-service} & Bộ lập lịch, RabbitMQ trung tâm & HR/Payroll \\ \hline
+  UC-34 & Tra cứu audit log & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
-  UC-40 & Quản lý vai trò và quyền (RBAC) & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-41 & Cấu hình ca làm việc & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
-  UC-42 & Cấu hình hệ thống & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & HR/Payroll \\ \hline
+  UC-40 & Quản lý vai trò và quyền & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-41 & Cấu hình ca làm việc & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & HR/Payroll \\ \hline
 \end{xltabular}}
-
-\todo{Chờ TV5 hoàn thành T21 - Component Diagram. Sau đó điền component names vào bảng trên.}
 
 Một số điểm cần giữ khi gán component:
 \begin{itemize}
@@ -63,13 +66,41 @@ Một số điểm cần giữ khi gán component:
         kết nối tới edge và trung tâm (GT-03, GT-04). Component xác minh QR
         và outbox vì vậy nằm trên kiosk, không phải trên server.
   \item UC-21 có hai lớp: kiosk chặn lượt lặp của chính nó, trung tâm kiểm tra
-        chéo giữa các kiosk khi sự kiện lên tới (BR-06).
+        chéo giữa các kiosk khi sự kiện lên tới (BR-06). Vì vậy UC-21 là
+        use case duy nhất có cả Kiosk lẫn Trung tâm trong cột \emph{Nơi xử lý}.
   \item UC-04 và UC-42 thay đổi dữ liệu ở trung tâm rồi đẩy xuống kiosk
         (danh sách thu hồi, khóa xác minh có \texttt{keyVersion}); cần một
         component phân phối cấu hình xuống kiosk.
   \item Mọi use case có thao tác ghi đều ghi audit log (BR-15); component
         audit là component phối hợp chung, không lặp lại ở từng dòng.
+  \item UC-33 do bộ lập lịch của hệ thống kích hoạt, không có người thao tác
+        trực tiếp, nên component chính vẫn là \texttt{core-service} nhưng
+        không phụ thuộc \texttt{web-portal}.
 \end{itemize}
+
+\subsubsection{Các component được dùng nhiều nhất}
+\texttt{core-service} đảm nhận 16 trong 22 use case. Sáu use case còn lại
+(UC-11, UC-12, UC-20, UC-21, UC-22, UC-23) không đi qua nó ở bước đầu
+tiên, nhưng bốn trong sáu use case đó (UC-11, UC-12, UC-21, UC-23) vẫn
+gọi \texttt{core-service} ở bước kiểm tra chéo hoặc bước ghi sự kiện, nên
+thực tế \texttt{core-service} tham gia 20 trong 22 use case. Kiosk app
+đảm nhận 5 use case (UC-12, UC-20 đến UC-23) và là nơi duy nhất xử lý
+đường quét. \texttt{web-portal} tham gia 12 use case, tất cả đều là use
+case mà con người thao tác qua giao diện web.
+
+\subsubsection{Các use case có nhiều phụ thuộc nhất}
+UC-04, UC-10, UC-11, UC-12, UC-13, UC-21, UC-23, UC-33 và UC-42 đều
+cần hai thành phần phối hợp. Trong số đó, UC-04, UC-13 và UC-42 đi trọn
+đường từ trung tâm xuống tận kiosk: dữ liệu đổi ở trung tâm rồi được đẩy
+qua \texttt{edge-service} xuống kiosk. Ba use case này là nơi ràng buộc
+cấu hình (khóa xác minh, danh sách thu hồi, khai báo kiosk) chạy dài nhất,
+nên đây là các đường cần kiểm thử kỹ nhất khi mất mạng.
+
+\subsubsection{Đảm bảo không có use case nào bị bỏ sót}
+Bảng gồm đủ 22 use case đã chốt ở Mục~\ref{sec:functional-requirements},
+khớp với danh sách trong Bảng~\ref{tab:fr-bo-sung} và với các đặc tả use
+case trong thư mục \texttt{sections/uc/}. Không có use case nào thiếu
+component chính.
 
 \subsection{NFR -- cơ chế kiến trúc}
 \todo{TV3: mỗi NFR được đáp ứng bằng cơ chế nào, theo ADR nào.}
