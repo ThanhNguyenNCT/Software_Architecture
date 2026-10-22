@@ -1,76 +1,75 @@
 % =============================================================================
-% T28: Bảng truy vết use case ↔ component
-% Phụ trách: TV2 + TV5
-% Trạng thái: PENDING - chờ TV5 hoàn thành T21 (Component diagram)
+% MỤC 10 — TRUY VẾT YÊU CẦU                          Phụ trách: TV2 + TV3
+% Task: T28, T29  ·  Hạn: 21/10 (G3)  ·  ~2 trang
 % =============================================================================
+\section{Truy vết yêu cầu}
 
 % =============================================================================
 % T28: BẢNG TRUY VẾT USE CASE ↔ COMPONENT
+% Phụ trách: TV2 + TV5
+% Trạng thái: PENDING - chờ TV5 hoàn thành T21 (Component diagram)
 % =============================================================================
-\subsection{Truy vết use case và component}
-\Cref{tab:uc-component-traceability} thể hiện mối quan hệ giữa các use case và các component trong kiến trúc logic của hệ thống.
+\subsection{Use case -- component}\label{subsec:trace-uc-component}
+Bảng~\ref{tab:uc-component-traceability} thể hiện mối quan hệ giữa các use case
+và các component trong kiến trúc logic của hệ thống.
 
 % TODO: Cập nhật sau khi TV5 hoàn thành T21 - Component Diagram
 % Component sẽ được điền dựa trên kết quả phân tích của TV5
 
-\begin{longtable}{|p{2.5cm}|p{4cm}|p{5.5cm}|p{3cm}|}
-\caption{Bảng truy vết use case ↔ component}
-\label{tab:uc-component-traceability} \\
-\hline
-\rowcolor{gray!20}\textbf{Use Case} & \textbf{Tên} & \textbf{Component chính} & \textbf{Component phụ} \\
-\hline
-\endfirsthead
-\hline
-\rowcolor{gray!20}\textbf{Use Case} & \textbf{Tên} & \textbf{Component chính} & \textbf{Component phụ} \\
-\hline
-\endhead
-UC-01 & Hiển thị mã QR động & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-05 & Đăng nhập / Đăng xuất & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-10 & Đăng ký kiosk/cổng & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-11 & Theo dõi trạng thái trạm cổng & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-12 & Mở cổng thủ công & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-20 & Quét QR vào/ra & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-21 & Chống anti-passback & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-22 & Xử lý offline & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-23 & Đồng bộ outbox & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-30 & Báo cáo chấm công tháng & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-31 & Đối soát chấm công & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-32 & HR điều chỉnh chấm công & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-33 & Gửi dữ liệu HR & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-34 & Xem audit log & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-40 & Quản lý vai trò và quyền (RBAC) & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-41 & Cấu hình ca làm việc & \todo{Điền component} & \todo{Điền component} \\
-\hline
-UC-42 & Cấu hình hệ thống & \todo{Điền component} & \todo{Điền component} \\
-\hline
-\end{longtable}
+{\small
+\begin{xltabular}{\textwidth}{|p{1.2cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|}
+  \caption{Bảng truy vết use case -- component}
+  \label{tab:uc-component-traceability}\\
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endhead
+  \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
+  UC-01 & Hiển thị mã QR động & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-02 & Cấp mã QR tạm qua email & Trung tâm & \todo{Điền component} & \todo{Điền component} & Máy chủ email \\ \hline
+  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-05 & Đăng nhập / Đăng xuất & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
+  UC-10 & Đăng ký kiosk/cổng & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-13 & Gán trạm cổng -- nhà máy & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-12 & Mở cổng thủ công & Kiosk & \todo{Điền component} & \todo{Điền component} & Turnstile \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
+  UC-20 & Quét QR vào/ra & Kiosk & \todo{Điền component} & \todo{Điền component} & Turnstile \\ \hline
+  UC-21 & Chống anti-passback & Kiosk, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-22 & Xử lý offline & Kiosk & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-23 & Đồng bộ outbox & Kiosk, Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
+  UC-30 & Báo cáo chấm công tháng & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-31 & Đối soát chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-32 & HR điều chỉnh chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-33 & Gửi dữ liệu HR & Trung tâm & \todo{Điền component} & \todo{Điền component} & HR/Payroll \\ \hline
+  UC-34 & Xem audit log & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
+  UC-40 & Quản lý vai trò và quyền (RBAC) & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-41 & Cấu hình ca làm việc & Trung tâm & \todo{Điền component} & \todo{Điền component} & -- \\ \hline
+  UC-42 & Cấu hình hệ thống & Trung tâm, Kiosk & \todo{Điền component} & \todo{Điền component} & HR/Payroll \\ \hline
+\end{xltabular}}
 
 \todo{Chờ TV5 hoàn thành T21 - Component Diagram. Sau đó điền component names vào bảng trên.}
 
-\subsection{Phân tích truy vết}
+Một số điểm cần giữ khi gán component:
+\begin{itemize}
+  \item UC-20 và UC-22 phải chạy được hoàn toàn trên kiosk, kể cả khi mất
+        kết nối tới edge và trung tâm (GT-03, GT-04). Component xác minh QR
+        và outbox vì vậy nằm trên kiosk, không phải trên server.
+  \item UC-21 có hai lớp: kiosk chặn lượt lặp của chính nó, trung tâm kiểm tra
+        chéo giữa các kiosk khi sự kiện lên tới (BR-06).
+  \item UC-04 và UC-42 thay đổi dữ liệu ở trung tâm rồi đẩy xuống kiosk
+        (danh sách thu hồi, khóa xác minh có \texttt{keyVersion}); cần một
+        component phân phối cấu hình xuống kiosk.
+  \item Mọi use case có thao tác ghi đều ghi audit log (BR-15); component
+        audit là component phối hợp chung, không lặp lại ở từng dòng.
+\end{itemize}
 
-% TODO: Hoàn thành sau khi có component list từ TV5
-
-\subsubsection{Các component được sử dụng nhiều nhất}
-\todo{Điền component và số lượng UC phụ thuộc}
-
-\subsubsection{Các UC có nhiều phụ thuộc nhất}
-\todo{Điền UC và số lượng component phụ thuộc}
-
-\subsubsection{Đảm bảo không có UC nào bị bỏ sót}
-\todo{Xác nhận tất cả 24 use case đều có component được phân công}
+\subsection{NFR -- cơ chế kiến trúc}
+\todo{TV3: mỗi NFR được đáp ứng bằng cơ chế nào, theo ADR nào.}
