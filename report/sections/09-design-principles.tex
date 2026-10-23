@@ -52,8 +52,9 @@ nguyên tắc:
     hệ thống không mặc nhiên sửa được dữ liệu chấm công. Kiosk chỉ giữ
     khóa kiểm tra mã và danh sách thu hồi; nó gửi sự kiện lên nhưng không
     đọc hay sửa được dữ liệu chấm công trên server.
-  \item \textbf{Thu thập tối thiểu.} Theo ADR-02 và ADR-10, mã QR chỉ chứa \texttt{employeeId},
-    \texttt{timeStep}, \texttt{keyVersion} và chữ ký, không chứa họ tên
+  \item \textbf{Thu thập tối thiểu.} Theo ADR-02 và ADR-10, mã QR chỉ
+    gồm mã nhân viên (\texttt{employeeId}), chu kỳ (\texttt{timeStep}),
+    phiên bản khóa (\texttt{keyVersion}) và chữ ký, không chứa họ tên
     hay thông tin liên lạc (BR-01). Lộ ảnh mã không làm lộ dữ liệu cá
     nhân. Đây cũng là yêu cầu của quy định bảo vệ dữ liệu cá nhân (RB-07).
   \item \textbf{Giả định thiết bị biên có thể bị mất.} Vì kiosk giữ

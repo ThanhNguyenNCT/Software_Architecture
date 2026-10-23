@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 20/10/2026 (TV1, sau T07 và T19).
+Cập nhật lần cuối: 24/10/2026 (TV1, T33 đang làm).
 
 ## Dự án trong 5 dòng
 
@@ -99,6 +99,8 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 | T06 giả định, ràng buộc, thuật ngữ | Nháp xong: mục 1.6 (`01-context.tex`) có bảng GT-01–GT-08, RB-01–RB-09 và rủi ro đã biết; Phụ lục A thuật ngữ (`appendix.tex`). Mục khác dẫn chiếu giả định bằng mã GT-xx / RB-xx. PR của TV1, chờ TV6 review |
 | T07 System Context | Nháp xong: mục 1.5 bảng 3 hệ thống ngoài (Turnstile, HR/Payroll, máy chủ email cho QR tạm), mục 1.7 sơ đồ C4 L1 `diagrams/src/01-system-context.puml` (PlantUML + C4 stdlib, `!pragma layout smetana`, không cần Graphviz) — PR của TV1, chờ TV6 review |
 | T19 Design Principles | Nháp xong mục 9: bảng SOLID, security by design, fail-safe và idempotency, nguyên tắc khác; mỗi ý dẫn chiếu GT/RB/BR/UC. Tên interface (`TurnstileGateway`, `PayrollGateway`, `CredentialPolicy`) là minh họa, cần khớp bảng tên của TV5 khi có — PR của TV1, chờ TV6 review |
+| Sửa build mục 8 | PR #29: upload qua web (PR #28) làm hỏng định dạng ADR-03, ADR-05; đã khôi phục từ `07b0691`, giữ ADR-01 của TV4. Không upload file qua web GitHub nữa |
+| T33 bản cuối | Đã điền bảng thành viên (trừ cột % HT), soát lỗi dàn trang. Còn: TV3 viết mục 10.2, rồi mới đổi `\showtodosfalse` và build sạch |
 
 ## Cách làm việc (tóm tắt)
 
