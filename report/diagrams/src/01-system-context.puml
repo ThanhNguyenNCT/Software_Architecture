@@ -1,0 +1,45 @@
+@startuml
+' Sơ đồ ngữ cảnh hệ thống (C4 Level 1) — Mục 1.7 — TV1 (T07)
+' Export: diagrams/export/01-system-context.png
+' Actor khớp Bảng tab:actors (Mục 1.4); hệ thống ngoài khớp Mục 1.5 và GT-02, GT-06, GT-07.
+!pragma layout smetana
+!include <C4/C4_Context>
+
+skinparam defaultFontName Arial
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+Person(emp, "Employee", "Nhân viên hai nhà máy. Hiện mã QR động trên điện thoại để qua cổng; xem công của mình.")
+Person(guard, "Security Guard", "Bảo vệ tại cổng. Xem kết quả quét; mở cổng thủ công kèm lý do.")
+Person(sup, "Production Supervisor", "Quản lý sản xuất. Xem chấm công của bộ phận được giao.")
+Person(hr, "HR Staff", "Nhân viên nhân sự. Quản lý hồ sơ và chứng danh QR; đối soát, điều chỉnh, gửi dữ liệu.")
+Person(admin, "System Administrator", "Quản trị hệ thống. Tài khoản, vai trò, ca, kiosk, cổng, tích hợp.")
+Person(exec, "Executive Management", "Ban lãnh đạo. Xem báo cáo tổng hợp hai nhà máy.")
+
+System(tmc, "Hệ thống chấm công và kiểm soát ra vào bằng QR", "Ứng dụng di động, web portal, kiosk tại cổng. Kiểm tra mã QR, mở cổng, ghi sự kiện chấm công, báo cáo, audit.")
+
+System_Ext(turnstile, "Turnstile Control System", "Hệ thống cổng xoay hiện có tại mỗi nhà máy. Có API mở cổng.")
+System_Ext(payroll, "HR/Payroll System", "Hệ thống nhân sự và tính lương hiện có. Có API nhận dữ liệu chấm công.")
+System_Ext(mail, "Máy chủ email của TMC", "Gửi mã QR tạm do HR cấp.")
+
+Rel(emp, tmc, "Hiện mã QR; quét tại kiosk; xem lịch sử chấm công", "App di động, web portal")
+Rel(guard, tmc, "Xem kết quả quét; mở cổng thủ công", "Màn hình kiosk, web portal")
+Rel(sup, tmc, "Xem chấm công bộ phận", "Web portal")
+Rel(hr, tmc, "Quản lý chứng danh; đối soát; điều chỉnh", "Web portal")
+Rel(admin, tmc, "Cấu hình và giám sát", "Web portal")
+Rel(exec, tmc, "Xem dashboard", "Web portal")
+
+Rel(tmc, turnstile, "Gửi lệnh mở cổng cho từng lượt hợp lệ", "API trong LAN nhà máy")
+Rel(tmc, payroll, "Đẩy dữ liệu chấm công tháng lúc 00:30 ngày 1", "API, theo lô")
+Rel_Back(tmc, payroll, "Lấy lại dữ liệu kỳ khi đối soát", "API")
+Rel(tmc, mail, "Gửi mã QR tạm", "SMTP")
+Rel(mail, emp, "Email chứa mã QR tạm")
+
+Lay_R(emp, guard)
+Lay_R(guard, sup)
+Lay_R(hr, admin)
+Lay_R(admin, exec)
+Lay_D(emp, hr)
+Lay_D(guard, admin)
+Lay_D(sup, exec)
+@enduml

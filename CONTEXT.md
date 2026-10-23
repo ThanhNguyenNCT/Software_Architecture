@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 13/10/2026 (TV1, sau T06).
+Cập nhật lần cuối: 20/10/2026 (TV1, sau T07 và T19).
 
 ## Dự án trong 5 dòng
 
@@ -97,6 +97,8 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 | T10 NFR | Xong |
 | T05 mục tiêu, phạm vi, stakeholder, actor | Nháp xong trong `01-context.tex` (1.2–1.4): 5 mục tiêu MT1–MT5, phạm vi trong/ngoài, bảng stakeholder, bảng 6 actor — PR của TV1, chờ TV6 review. Bảng actor bám quy tắc quyền trong `docs/t01-decisions.md` mục 3 |
 | T06 giả định, ràng buộc, thuật ngữ | Nháp xong: mục 1.6 (`01-context.tex`) có bảng GT-01–GT-08, RB-01–RB-09 và rủi ro đã biết; Phụ lục A thuật ngữ (`appendix.tex`). Mục khác dẫn chiếu giả định bằng mã GT-xx / RB-xx. PR của TV1, chờ TV6 review |
+| T07 System Context | Nháp xong: mục 1.5 bảng 3 hệ thống ngoài (Turnstile, HR/Payroll, máy chủ email cho QR tạm), mục 1.7 sơ đồ C4 L1 `diagrams/src/01-system-context.puml` (PlantUML + C4 stdlib, `!pragma layout smetana`, không cần Graphviz) — PR của TV1, chờ TV6 review |
+| T19 Design Principles | Nháp xong mục 9: bảng SOLID, security by design, fail-safe và idempotency, nguyên tắc khác; mỗi ý dẫn chiếu GT/RB/BR/UC. Tên interface (`TurnstileGateway`, `PayrollGateway`, `CredentialPolicy`) là minh họa, cần khớp bảng tên của TV5 khi có — PR của TV1, chờ TV6 review |
 
 ## Cách làm việc (tóm tắt)
 
