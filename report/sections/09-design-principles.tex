@@ -3,15 +3,117 @@
 % Task: T19  ·  Hạn: 17/10 (G2)  ·  Mỗi nguyên tắc kèm ví dụ áp dụng cho TMC.  ·  ~2 trang
 % =============================================================================
 \section{Nguyên tắc thiết kế}
+\label{sec:design-principles}
+
+Mục này nêu các nguyên tắc nhóm dùng khi chia component ở Mục~6 và khi
+viết mã ở M2. Mỗi nguyên tắc kèm một chỗ áp dụng cụ thể trong hệ thống
+TMC, dẫn chiếu tới giả định (GT), ràng buộc (RB), quy tắc nghiệp vụ (BR),
+use case hoặc quyết định kiến trúc (ADR, Mục~\ref{sec:adr}) liên quan. Tên interface trong mục
+này dùng để minh họa;
+tên component chính thức theo bảng tên ở Mục~6.
 
 \subsection{Nguyên tắc SOLID}
-\todo{S, O, L, I, D -- mỗi nguyên tắc 1 ví dụ trong hệ thống (ví dụ: interface TurnstileGateway để thay qua lại giữa mock và hệ thống thật).}
+
+SOLID áp dụng ở mức module và lớp trong backend và ứng dụng kiosk.
+Bảng~\ref{tab:solid} ghi mỗi nguyên tắc một ví dụ.
+
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Áp dụng SOLID trong hệ thống TMC}\label{tab:solid}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Nội dung} & \textbf{Áp dụng trong TMC} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Nội dung} & \textbf{Áp dụng trong TMC} \\ \hline
+  \endhead
+  Single Responsibility (S) &
+    Mỗi module chỉ có một lý do để thay đổi. &
+    Việc kiểm tra mã QR ở kiosk tách thành các bước riêng: kiểm chữ ký HMAC, kiểm thời hạn, kiểm mã đã dùng và danh sách thu hồi, kiểm anti-passback (UC-20 bước 2--5). Đổi chu kỳ 30 giây (BR-02) chỉ sửa phần kiểm thời hạn, không đụng phần kiểm chữ ký. \\ \hline
+  Open/Closed (O) &
+    Mở rộng được mà không sửa mã đang chạy. &
+    Kiosk chấp nhận hai loại mã: mã động (BR-01, BR-02) và mã tạm (BR-04). Mỗi loại là một cách kiểm thời hạn riêng cài cùng một interface \texttt{CredentialPolicy}. Thêm loại mã mới, ví dụ mã cho nhà thầu, là thêm một lớp, không sửa luồng quét. \\ \hline
+  Liskov Substitution (L) &
+    Lớp con thay được lớp cha mà không làm sai hành vi. &
+    Bản thật và bản mock của API cổng xoay cùng cài \texttt{TurnstileGateway}. Cả hai phải trả lời trong 1 giây hoặc báo timeout như nhau (UC-20, E6). Nhờ vậy kết quả kiểm thử với mock ở M2 (GT-08) còn đúng khi nối cổng xoay thật. \\ \hline
+  Interface Segregation (I) &
+    Không bắt client phụ thuộc vào hàm nó không dùng. &
+    Kiosk chỉ cần đọc khóa theo \texttt{keyVersion} và danh sách thu hồi. Màn hình quản trị cần thêm hàm tạo khóa và thu hồi chứng danh. Hai nhóm hàm nằm ở hai interface riêng, nên mã kiosk không có hàm nào làm thay đổi chứng danh. \\ \hline
+  Dependency Inversion (D) &
+    Module nghiệp vụ phụ thuộc vào abstraction, không phụ thuộc chi tiết hạ tầng. &
+    Nghiệp vụ gửi dữ liệu tháng (UC-33) gọi \texttt{PayrollGateway}, không gọi thẳng HTTP client. Đề bài chưa cho đặc tả API của HR/Payroll (GT-07); khi có, chỉ phải viết lại adapter. Tương tự, nghiệp vụ phát sự kiện chỉ biết interface gửi tin, không biết bên dưới là RabbitMQ (RB-08, ADR-07). \\ \hline
+\end{xltabular}
 
 \subsection{Security by design}
-\todo{Nguyên tắc và ví dụ áp dụng.}
+
+Bảo mật được tính từ lúc thiết kế, không thêm vào sau. Nhóm áp dụng bốn
+nguyên tắc:
+\begin{itemize}
+  \item \textbf{Đặc quyền tối thiểu.} Mỗi vai trò chỉ có quyền nó cần,
+    giới hạn thêm theo phạm vi dữ liệu (Bảng~\ref{tab:actors}). Quản trị
+    hệ thống không mặc nhiên sửa được dữ liệu chấm công. Kiosk chỉ giữ
+    khóa kiểm tra mã và danh sách thu hồi; nó gửi sự kiện lên nhưng không
+    đọc hay sửa được dữ liệu chấm công trên server.
+  \item \textbf{Thu thập tối thiểu.} Theo ADR-02 và ADR-10, mã QR chỉ chứa \texttt{employeeId},
+    \texttt{timeStep}, \texttt{keyVersion} và chữ ký, không chứa họ tên
+    hay thông tin liên lạc (BR-01). Lộ ảnh mã không làm lộ dữ liệu cá
+    nhân. Đây cũng là yêu cầu của quy định bảo vệ dữ liệu cá nhân (RB-07).
+  \item \textbf{Giả định thiết bị biên có thể bị mất.} Vì kiosk giữ
+    secret (GT-03), khóa có \texttt{keyVersion} để thay định kỳ hoặc thay
+    ngay khi mất kiosk. Mỗi kiosk có chứng chỉ riêng; chứng chỉ bị thu hồi
+    thì server từ chối dữ liệu từ kiosk đó (UC-23, E2). Rủi ro này được
+    chấp nhận và ghi trong ADR-03.
+  \item \textbf{Mọi thao tác ghi đều truy vết được.} Audit log chỉ được
+    ghi thêm (BR-15). Người lập yêu cầu điều chỉnh chấm công không tự
+    duyệt được (BR-10, ADR-09).
+\end{itemize}
 
 \subsection{Fail-safe và idempotency}
-\todo{Nguyên tắc và ví dụ áp dụng.}
+
+\textbf{Fail-safe} nghĩa là khi một phần hỏng, hệ thống rơi về trạng
+thái an toàn và đã biết trước. Ở cổng nhà máy, ``an toàn'' khác nhau
+tùy phần nào hỏng:
+\begin{itemize}
+  \item Mất kết nối tới server: kiosk vẫn kiểm tra mã và mở cổng, sự
+    kiện nằm trong outbox (GT-04, UC-22, ADR-05). Nhân viên không bị kẹt ngoài
+    cổng chỉ vì WAN lỗi.
+  \item Không ghi được outbox: kiosk \emph{không} mở cổng (UC-20, E5).
+    Mở cổng mà không lưu được sự kiện sẽ làm mất bản ghi, vi phạm RB-02.
+  \item Cổng xoay không phản hồi: kiosk chờ tối đa 1 giây rồi báo lỗi
+    cho nhân viên và bảo vệ (UC-20, E6, ADR-04), không treo luồng quét của người
+    sau. Lối thoát hiểm thuộc phần cứng cổng xoay, ngoài phạm vi hệ thống.
+\end{itemize}
+
+\textbf{Idempotency} nghĩa là gửi lại cùng một yêu cầu nhiều lần cho
+kết quả như gửi một lần. Mọi đường gửi có retry đều phải idempotent:
+\begin{itemize}
+  \item Kiosk gửi sự kiện kèm \texttt{eventId} do kiosk sinh. Server bỏ
+    qua \texttt{eventId} đã có và vẫn trả xác nhận (BR-08, UC-23). Mất
+    kết nối giữa chừng thì kiosk gửi lại cả lô mà không tạo trùng.
+  \item Sự kiện chỉ bị xóa khỏi outbox sau khi server xác nhận đã lưu
+    (BR-09). Thứ tự ``lưu trước, xác nhận sau'' bảo đảm không mất bản ghi.
+  \item Lô gửi HR/Payroll có \texttt{batchId} cố định theo kỳ, nhà máy
+    và phiên bản (BR-12). Retry lúc 00:30 và việc HR/Payroll tự lấy lại
+    cùng trả về một lô, không sinh dữ liệu trùng phía nhận (ADR-08).
+\end{itemize}
 
 \subsection{Các nguyên tắc khác}
-\todo{Bổ sung nếu cần.}
+
+\begin{itemize}
+  \item \textbf{Dữ liệu gốc không sửa.} Sự kiện chấm công gốc không bị
+    sửa hay xóa; điều chỉnh là một bản ghi riêng có giá trị trước và sau
+    (BR-10). Báo cáo tính từ sự kiện gốc cộng điều chỉnh đã duyệt, nên
+    luôn dựng lại được con số của bất kỳ kỳ nào khi đối soát.
+  \item \textbf{Tách đường quét khỏi phần còn lại.} Luồng quét ở kiosk
+    (UC-20 bước 1--8) không gọi mạng ngoài LAN (ADR-03, ADR-04). Báo cáo, đồng bộ và gửi
+    HR chạy ở nền hoặc trên server. Tải báo cáo cuối tháng không làm chậm
+    cổng lúc đổi ca (RB-01).
+  \item \textbf{Giữ đơn giản (KISS, YAGNI).} Nhóm chỉ làm offline một
+    chiều: kiosk đẩy sự kiện lên, không đồng bộ hai chiều (GT-04). Cấu
+    hình và danh sách thu hồi đi từ server xuống theo phiên bản (UC-04).
+    Cách này đủ cho quy mô 1.400 nhân viên và tránh phải xử lý xung đột
+    dữ liệu.
+  \item \textbf{Một nguồn sự thật.} Server trung tâm là nơi lưu chính thức
+    sự kiện và điều chỉnh. Outbox ở kiosk chỉ là vùng đệm tạm. Các vi
+    phạm mà một kiosk không thấy được, như một mã bị quét ở hai kiosk
+    (BR-03) hay anti-passback giữa các kiosk (BR-06), được server phát
+    hiện sau khi nhận đủ sự kiện.
+\end{itemize}
