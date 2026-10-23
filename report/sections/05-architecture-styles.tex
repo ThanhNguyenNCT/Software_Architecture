@@ -219,19 +219,19 @@ Nhóm sử dụng thang điểm từ 1 đến 5 để đánh giá từng archite
 
 \endlastfoot
 
-Reliability / Data Integrity & 25\% & -- & -- & -- & -- & -- & -- \\
+Reliability / Data Integrity & 25\% & 3 & 4 & 4 & 3 & 3 & 3 \\
 \hline
-Performance / Response Time & 20\% & -- & -- & -- & -- & -- & -- \\
+Performance / Response Time & 20\% & 3 & 4 & 4 & 4 & 4 & 5 \\
 \hline
-Availability khi mất WAN & 15\% & -- & -- & -- & -- & -- & -- \\
+Availability khi mất WAN & 15\% & 2 & 3 & 4 & 3 & 4 & 4 \\
 \hline
-Security & 15\% & -- & -- & -- & -- & -- & -- \\
+Security & 15\% & 4 & 4 & 4 & 4 & 3 & 3 \\
 \hline
-Interoperability & 10\% & -- & -- & -- & -- & -- & -- \\
+Interoperability & 10\% & 3 & 3 & 5 & 5 & 5 & 4 \\
 \hline
-Đơn giản và khả năng vận hành & 10\% & -- & -- & -- & -- & -- & -- \\
+Đơn giản và khả năng vận hành & 10\% & 5 & 5 & 3 & 2 & 3 & 1 \\
 \hline
-Scalability & 5\% & -- & -- & -- & -- & -- & -- \\
+Scalability & 5\% & 2 & 3 & 4 & 5 & 4 & 5 \\
 \hline
 
 \caption{Ma trận đánh giá các architecture style cho hệ thống TMC}
@@ -290,17 +290,40 @@ Sau khi chấm điểm, nhóm tính tổng điểm có trọng số và xếp h�
 
 \endlastfoot
 
-Layered Architecture & -- & -- & -- \\
+Layered Architecture
+& 63/100
+& 6
+& Dễ phát triển và vận hành, nhưng hạn chế về khả năng mở rộng độc lập và hỗ trợ hoạt động phân tán tại edge. \\
 \hline
-Modular Monolith & -- & -- & -- \\
+
+Modular Monolith
+& 76/100
+& 2
+& Đơn giản trong triển khai, dễ quản lý transaction và tính toàn vẹn dữ liệu; tuy nhiên, khả năng triển khai từng module độc lập còn hạn chế. \\
 \hline
-Service-based Architecture & -- & -- & -- \\
+
+Service-based Architecture
+& 80/100
+& 1
+& Cân bằng giữa phân chia nghiệp vụ, khả năng tích hợp và độ phức tạp vận hành; phù hợp để cân nhắc cho TMC. \\
 \hline
-Microservices Architecture & -- & -- & -- \\
+
+Microservices Architecture
+& 71/100
+& 4 
+& Hỗ trợ triển khai và mở rộng độc lập, nhưng làm tăng độ phức tạp về giao tiếp mạng, bảo mật, giám sát và nhất quán dữ liệu. \\
 \hline
-Event-driven Architecture & -- & -- & -- \\
+
+Event-driven Architecture
+& 72/100
+& 3
+& Phù hợp với xử lý bất đồng bộ và tích hợp hệ thống; cần kiểm soát event trùng lặp, thứ tự xử lý và độ trễ đồng bộ. \\
 \hline
-Space-based Architecture & -- & -- & -- \\
+
+Space-based Architecture
+& 71/100
+& 4 
+& Có tiềm năng xử lý tải lớn và mở rộng tốt, nhưng chi phí thiết kế, triển khai và vận hành có thể vượt quá nhu cầu hiện tại của TMC. \\
 \hline
 
 \caption{Tổng hợp kết quả đánh giá có trọng số}
@@ -308,5 +331,63 @@ Space-based Architecture & -- & -- & -- \\
 \end{longtable}
 
 \subsection{Kiểu kiến trúc được chọn}
-\todo{Kết luận và lập luận; ghi lại thành ADR ở mục 8.}
+\label{subsec:chosen-architecture-style}
 
+Dựa trên Bảng~\ref{tab:architecture-style-result},
+nhóm đề xuất \textbf{Service-based Architecture} làm
+kiểu kiến trúc chính cho hệ thống TMC. Phương án đạt
+80/100 điểm, cao nhất trong sáu kiến trúc được đánh giá.
+
+\textbf{Lý do lựa chọn}
+
+\begin{itemize}
+    \item \textbf{Hiệu năng:} Phân chia hệ thống theo
+    nghiệp vụ giúp tổ chức luồng xác minh QR, kiểm soát
+    cổng và ghi nhận chấm công, hướng tới đáp ứng yêu
+    cầu phản hồi tại kiosk không quá hai giây.
+
+    \item \textbf{Tính toàn vẹn dữ liệu:} Có thể kết hợp
+    lưu trữ bền vững tại edge, đồng bộ khi WAN được khôi
+    phục và cơ chế chống ghi nhận trùng để hạn chế mất
+    hoặc trùng dữ liệu chấm công.
+
+    \item \textbf{Khả năng tích hợp:} Các service có
+    ranh giới nghiệp vụ rõ ràng giúp tổ chức tích hợp
+    với Turnstile Control System và HR/Payroll System.
+
+    \item \textbf{Độ phức tạp vận hành:} So với
+    Microservices và Space-based, phương án này cân bằng
+    tốt hơn giữa khả năng phân chia nghiệp vụ, mở rộng
+    và chi phí vận hành ở quy mô hiện tại của TMC.
+\end{itemize}
+
+\textbf{Đánh đổi và biện pháp giảm thiểu}
+
+Kiến trúc này vẫn có thể phát sinh độ trễ giao tiếp giữa
+các service, phụ thuộc vào thành phần dùng chung và khó
+khăn trong việc duy trì tính nhất quán dữ liệu phân tán.
+
+Để hạn chế các vấn đề trên, nhóm cần xác định rõ trách
+nhiệm và ranh giới dữ liệu của từng service, giảm các
+lời gọi mạng không cần thiết trong luồng xử lý QR, đồng
+thời thiết kế cơ chế timeout, retry, logging và giám sát
+lỗi phù hợp.
+
+\textbf{Điều kiện kiểm chứng}
+
+Trước khi chốt quyết định, nhóm cần đối chiếu kết quả
+đánh giá với các Architecture Characteristics và NFR
+đã thống nhất. Các kiểm thử cần tập trung vào:
+
+\begin{itemize}
+    \item Hiệu năng phản hồi tại kiosk theo tải mục tiêu.
+    \item Tính toàn vẹn dữ liệu khi mất và khôi phục WAN.
+    \item Khả năng chống ghi nhận trùng khi retry.
+    \item Khả năng tích hợp với các hệ thống bên ngoài.
+\end{itemize}
+
+Trên cơ sở kết quả đánh giá hiện tại, Service-based
+Architecture được đề xuất làm phương án ưu tiên để phát
+triển thiết kế chi tiết. Quyết định chính thức sẽ được
+ghi nhận trong ADR sau khi nhóm thống nhất điểm số và
+phạm vi triển khai.
