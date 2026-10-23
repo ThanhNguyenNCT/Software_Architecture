@@ -5,7 +5,37 @@
 \section{Bối cảnh hệ thống}
 
 \subsection{Giới thiệu doanh nghiệp và bài toán}
-\todo{TMC: 2 nhà máy Bình Dương (khoảng 800 NV) và Long An (khoảng 600 NV); nhu cầu kiểm soát ra vào và báo cáo chấm công hằng tháng.}
+\label{subsec:introduction}
+
+Công ty Cổ phần Sản xuất TMC hoạt động trong lĩnh vực sản xuất, có hai
+nhà máy: Bình Dương với khoảng 800 nhân viên và Long An với khoảng 600
+nhân viên. Công ty cần một hệ thống kiểm soát việc ra vào nơi làm việc
+của nhân viên, đồng thời lập được báo cáo chấm công hằng tháng.
+
+Nhân viên được nhận diện bằng mã QR. Mỗi nhân viên có điện thoại cá
+nhân, truy cập được ứng dụng di động, web portal hoặc email của công ty
+để hiển thị mã. Khi nhân viên qua cổng, máy quét đọc mã và gửi tín hiệu
+tới bộ điều khiển cổng xoay để mở cổng. Mỗi lượt vào hoặc ra được ghi
+thành một giao dịch chấm công.
+
+Hệ thống mới không đứng riêng. TMC đã có hệ thống HR/Payroll và hệ
+thống cổng xoay, cả hai đều cung cấp API. Dữ liệu chấm công phải được
+chuyển sang HR/Payroll qua API và sẵn sàng để đối soát trước 12:00 ngày 1
+mỗi tháng. Việc mở và đóng cổng cho từng lượt đi qua API của hệ thống
+cổng xoay.
+
+Bài toán khó nhất nằm ở lúc đổi ca. Mỗi nhà máy có khoảng 800 lượt qua
+cổng trong 30 phút, và kiosk phải phản hồi trong 2 giây để không gây ùn
+tắc. Dữ liệu chấm công dùng để tính lương nên không được mất bản ghi.
+Hệ thống còn xử lý dữ liệu cá nhân của khoảng 1.400 nhân viên, nên phải
+phân quyền theo vai trò, ghi audit và tuân thủ quy định về bảo vệ dữ
+liệu cá nhân.
+
+Đề bài chia dự án thành hai milestone. M1, nội dung của báo cáo này,
+gồm phân tích yêu cầu và thiết kế kiến trúc. M2 hoàn thiện thiết kế,
+hiện thực và kiểm thử hệ thống. Các mục tiếp theo của Mục~1 nêu mục
+tiêu, phạm vi, các bên liên quan, hệ thống bên ngoài, giả định và ràng
+buộc, và sơ đồ ngữ cảnh.
 
 \subsection{Mục tiêu dự án}
 \label{subsec:goals}
