@@ -1,31 +1,202 @@
-% =============================================================================
-% MỤC 6 — LOGICAL ARCHITECTURE                       Phụ trách: TV5
-% Task: T14, T20–T23  ·  Hạn: 21/10 (G3)  ·  ~8 trang
-% Đề yêu cầu trình bày TỪNG BƯỚC cách dựng kiến trúc, không chỉ đưa sơ đồ cuối.
-% =============================================================================
 \section{Kiến trúc logic}
 
 \subsection{Quy trình xây dựng kiến trúc logic}
-\todo{Các bước: xác định component (actor/action hoặc workflow approach), gán yêu cầu cho component, phân tích characteristics, tái cấu trúc component.}
+
+Kiến trúc logic được xây dựng từ các tác nhân, yêu cầu chức năng và luồng
+nghiệp vụ đã xác định ở các mục trước. Quá trình bắt đầu bằng việc nhận
+diện trách nhiệm nghiệp vụ, sau đó phân nhóm chúng thành các component
+và container có ranh giới rõ ràng. Các phương án được đánh giá theo
+những đặc tính kiến trúc chủ đạo của hệ thống: thời gian phản hồi tại
+kiosk, độ bền và toàn vẹn dữ liệu, bảo mật, khả năng tích hợp và tính
+sẵn sàng khi kết nối diện rộng bị gián đoạn.
+
+\begin{enumerate}
+  \item \textbf{Xác định tác nhân và workflow.} Sáu tác nhân chính gồm
+    Employee, Production Supervisor, HR Staff, Security Guard, System
+    Administrator và Executive Management. Các workflow được chọn để
+    định hình kiến trúc logic là lấy và xác minh QR, mở cổng và ghi nhận
+    sự kiện, đồng bộ outbox, đối soát và điều chỉnh chấm công, cũng như
+    gửi dữ liệu sang HR/Payroll. Mỗi workflow được lần theo từ điểm bắt
+    đầu đến kết quả và các nhánh lỗi quan trọng.
+  \item \textbf{Nhóm trách nhiệm thành component.} Các bước có cùng mục
+    tiêu nghiệp vụ và ranh giới dữ liệu được nhóm lại. Ví dụ, xác thực
+    quyền và quản lý hồ sơ thuộc nhóm Identity; xác minh QR và quản lý
+    vòng đời chứng danh thuộc nhóm QR; tiếp nhận, chống trùng và đối
+    soát sự kiện thuộc nhóm Attendance. Giao diện, xử lý nghiệp vụ, lưu
+    trữ và tích hợp được phân biệt để trách nhiệm của từng component
+    không bị nhập nhằng.
+  \item \textbf{Ánh xạ yêu cầu vào component.} Các chức năng được đối
+    chiếu với FR và use case. Luồng QR tương ứng UC-01, UC-04 và UC-20;
+    cấu hình kiosk/cổng tương ứng UC-10--UC-13; xử lý sự kiện và
+    outbox tương ứng UC-20--UC-23; báo cáo, điều chỉnh và gửi HR tương
+    ứng UC-30--UC-35. Việc ánh xạ này giúp mỗi trách nhiệm trên sơ đồ có
+    căn cứ trong yêu cầu, đồng thời chỉ ra các component tham gia nhiều
+    workflow.
+  \item \textbf{Đánh giá theo đặc tính kiến trúc.} Đường quét QR được
+    giữ tại kiosk để kiểm tra mã và gọi cổng trong LAN, đáp ứng mục tiêu
+    phản hồi không quá 2 giây mà không phụ thuộc vào kết nối tới server.
+    Sự kiện được ghi bền vững trước lệnh mở cổng và được đồng bộ bằng
+    \texttt{eventId} để tránh mất hoặc ghi trùng. Các giao tiếp với
+    HR/Payroll và luồng chuyển sự kiện giữa edge với trung tâm được tách
+    khỏi phản hồi tức thời tại cổng.
+  \item \textbf{Xác định container và giao tiếp.} Các component được đặt
+    vào Web Portal, Kiosk, Core Service và Edge Service. PostgreSQL và
+    RabbitMQ được thể hiện như các container hỗ trợ tương ứng; HR/Payroll
+    và Turnstile Control System nằm ngoài ranh giới hệ thống. Giao tiếp
+    đồng bộ được dùng cho thao tác cần phản hồi ngay, trong khi hàng đợi
+    được dùng cho chuyển sự kiện giữa edge và trung tâm.
+  \item \textbf{Kiểm tra chéo và điều chỉnh.} Ranh giới component được
+    đối chiếu với domain model, container diagram, các sequence diagram
+    và ERD. Mỗi bước trong workflow phải có component thực hiện; dữ liệu
+    trao đổi phải có khái niệm tương ứng trong mô hình miền hoặc mô hình
+    dữ liệu. Các trường hợp mất WAN, mất LAN tới edge, lỗi lưu trữ cục
+    bộ và lỗi cổng được kiểm tra riêng để tránh coi mọi sự cố là cùng
+    một tình huống.
+\end{enumerate}
+
+Kiến trúc logic sử dụng các service nghiệp vụ có phạm vi tương đối lớn,
+được tổ chức theo trách nhiệm domain; giao tiếp hướng sự kiện được áp
+dụng cho đồng bộ và xử lý nền. Cách tổ chức này giữ đường quét tại kiosk
+độc lập với server, đồng thời tập trung các chức năng quản trị, báo cáo
+và tích hợp tại Core Service. Edge Service tiếp nhận sự kiện từ kiosk
+trong phạm vi nhà máy và chuyển dữ liệu lên hệ thống trung tâm. Các ranh
+giới này là cơ sở để ánh xạ sang kiến trúc vật lý ở
+Mục~\ref{sec:physical}.
 
 \subsection{Mô hình miền (domain model)}
-\placeholderfig{Mô hình miền}{fig:domain-model}
+
+Mô hình miền xác định các khái niệm nghiệp vụ chính và quan hệ giữa
+chúng, không phụ thuộc vào cách các lớp phần mềm hay bảng cơ sở dữ liệu
+được cài đặt. Employee gắn với Factory và có thể có tài khoản đăng nhập,
+chứng danh QR cùng mã QR tạm. Factory quản lý các Gate Station; mỗi
+station xác định hướng làn và điều khiển một Turnstile. Các lượt quét
+được ghi thành Attendance Event gắn với nhân viên, trạm ghi nhận và ca
+làm việc tương ứng.
+
+Attendance Adjustment lưu vết việc điều chỉnh mà không làm thay đổi dữ
+liệu sự kiện gốc. HR Batch gom dữ liệu của một kỳ và một nhà máy để gửi
+sang HR/Payroll; các lần gửi bổ sung được phân biệt bằng phiên bản lô.
+Audit Entry ghi nhận các thao tác cần truy vết. Các quan hệ và bội số
+trên hình được dùng làm cơ sở để phát triển ERD ở phần cuối mục này.
+Các use case làm căn cứ gồm UC-01--UC-05, UC-10, UC-20--UC-23,
+UC-30--UC-35 và UC-40--UC-42; các quy tắc nghiệp vụ liên quan được nêu
+tại Mục~\ref{subsec:business-rules}.
+
+\diagram{06-domain-model.png}{Mô hình miền}{fig:domain-model}{0.95}
 
 \subsection{Sơ đồ container}
-\placeholderfig{Sơ đồ container (C4 -- Level 2)}{fig:container}
+
+Sơ đồ container biểu diễn ranh giới các ứng dụng và dịch vụ có thể được
+phát triển, triển khai hoặc vận hành độc lập. Web Portal cung cấp giao
+diện theo vai trò; Kiosk đọc và xác minh QR tại cổng, lưu sự kiện vào
+outbox cục bộ và gọi Turnstile Control System trong LAN. Core Service
+xử lý nghiệp vụ dùng chung như quản lý người dùng, ký QR, báo cáo, điều
+chỉnh, audit và tích hợp HR/Payroll. Edge Service tiếp nhận sự kiện từ
+kiosk của nhà máy, lưu trữ cục bộ và chuyển sự kiện lên trung tâm.
+
+PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ hỗ trợ chuyển sự kiện từ
+edge lên trung tâm. Các kết nối đồng bộ và bất đồng bộ được phân biệt
+trên hình. Việc tách Kiosk khỏi các dịch vụ phía máy chủ cho phép luồng
+xác minh QR và mở cổng tiếp tục hoạt động khi WAN bị gián đoạn; các
+workflow cần dữ liệu toàn công ty hoặc trao đổi với HR/Payroll được xử
+lý qua Core Service.
+
+\diagram{06-container.png}{Sơ đồ container (C4 -- Level 2)}{fig:container}{0.95}
 
 \subsection{Sơ đồ component}
-\placeholderfig{Sơ đồ component (C4 -- Level 3)}{fig:component}
+
+Component diagram phân rã các container có xử lý nghiệp vụ thành những
+trách nhiệm nhỏ hơn. Trong Web Portal, các màn hình theo vai trò sử
+dụng API client để gọi giao diện dịch vụ. Trong Core Service, REST API
+áp dụng kiểm tra quyền trước khi chuyển yêu cầu tới các component
+Identity, QR, Attendance, Reporting, Adjustment và HR Batch. Các
+component nghiệp vụ ghi audit khi có thao tác cần truy vết và truy cập
+dữ liệu qua lớp persistence.
+
+Trong Kiosk, scanner chuyển dữ liệu quét cho bộ xác minh cục bộ; kết quả
+hợp lệ được kiểm tra anti-passback trong phạm vi dữ liệu kiosk đang có,
+sau đó được ghi vào outbox bền vững. Từ outbox, kiosk gọi Turnstile
+Gateway và đồng bộ sự kiện khi kết nối tới edge được khôi phục. Tại
+Edge Service, Device API xác thực thiết bị và tiếp nhận batch; event
+processor kiểm tra định dạng, chống trùng theo \texttt{eventId}, lưu
+sự kiện và chuyển tiếp qua broker. Ranh giới này tách công việc cần
+phản hồi tại cổng khỏi việc xử lý liên nhà máy và các tác vụ nền.
+
+\diagram{06-component.png}{Sơ đồ component (C4 -- Level 3)}{fig:component}{0.95}
 
 \subsection{Các luồng xử lý chính}
 \subsubsection{Quét QR và mở cổng}
-\placeholderfig{Sequence: quét QR và mở cổng}{fig:seq-scan}
+
+Kiosk đọc payload QR, kiểm tra chữ ký HMAC, thời hạn, danh sách thu hồi
+và mã đã dùng; sau đó kiểm tra anti-passback theo dữ liệu cục bộ. Nếu
+được chấp nhận, kiosk tạo \texttt{eventId} và ghi sự kiện bền vững vào
+outbox trước khi gửi lệnh mở cổng. Turnstile Gateway gọi API của cổng
+trong LAN với thời gian chờ tối đa một giây. Kiosk chỉ báo nhân viên
+được qua khi nhận xác nhận mở cổng. Nếu ghi outbox thất bại thì không
+gửi lệnh mở; nếu cổng lỗi, sự kiện được giữ với kết quả lỗi để phục vụ
+giám sát nhưng không được tính là lượt qua cổng thành công.
+
+\diagram{06-seq-scan.png}{Sequence: quét QR và mở cổng}{fig:seq-scan}{0.95}
+
 \subsubsection{Sinh và kiểm tra QR động}
-\placeholderfig{Sequence: sinh và kiểm tra QR động}{fig:seq-qr}
+
+Sau khi xác thực phiên đăng nhập và trạng thái chứng danh, Core Service
+tạo payload gồm mã nhân viên, chu kỳ thời gian 30 giây và phiên bản
+khóa, rồi ký bằng HMAC-SHA256. Web Portal chỉ nhận payload đã ký, không
+nhận khóa bí mật; ứng dụng hiển thị mã của chu kỳ hiện tại và chu kỳ kế
+tiếp. Khi quét, kiosk lựa chọn khóa theo phiên bản, kiểm tra chữ ký và
+chấp nhận mã có chu kỳ hiện tại hoặc lệch tối đa một chu kỳ. Mã sai
+chữ ký, hết hạn, thuộc chứng danh bị thu hồi hoặc đã được kiosk chấp
+nhận trước đó sẽ bị từ chối.
+
+\diagram{06-seq-qr.png}{Sequence: sinh và kiểm tra QR động}{fig:seq-qr}{0.95}
+
 \subsubsection{Gửi dữ liệu chấm công cho HR cuối tháng}
-\placeholderfig{Sequence: gửi dữ liệu HR}{fig:seq-hr}
+
+Bộ lập lịch khởi tạo việc tổng hợp vào 00:30 ngày đầu tháng cho kỳ
+tháng trước, theo từng nhà máy. Core Service tổng hợp sự kiện cùng các
+điều chỉnh đã duyệt, tạo \texttt{batchId}, số lượng bản ghi và checksum,
+sau đó gửi batch qua HR integration adapter. HR/Payroll trả xác nhận
+gồm mã batch, số bản ghi và checksum; hệ thống chỉ đánh dấu batch đã
+xác nhận khi các giá trị khớp. Khi gửi lỗi hoặc không nhận được xác
+nhận, hệ thống retry với cùng \texttt{batchId} để phía nhận xử lý
+idempotent. HR/Payroll cũng có thể lấy batch qua API; các thay đổi sau
+khi khóa kỳ được gửi bằng batch bổ sung với phiên bản tiếp theo.
+
+\diagram{06-seq-hr.png}{Sequence: gửi dữ liệu HR}{fig:seq-hr}{0.95}
+
 \subsubsection{Đồng bộ outbox khi có mạng trở lại}
-\placeholderfig{Sequence: đồng bộ outbox}{fig:seq-outbox}
+
+Trong thời gian không kết nối được tới edge/server, kiosk tiếp tục lưu
+các sự kiện đã chấp nhận trên đĩa cục bộ. Khi kết nối phục hồi, kiosk
+lấy tối đa 100 sự kiện chưa được xác nhận theo thứ tự ghi và gửi kèm
+định danh thiết bị. Edge Service xác thực thiết bị, kiểm tra dữ liệu và
+lưu các \texttt{eventId} mới; sự kiện đã nhận trước đó không được tạo
+bản ghi trùng. Server trả danh sách mã sự kiện đã nhận, sau đó kiosk
+chỉ xóa các mục tương ứng khỏi outbox. Nếu mất kết nối trước khi nhận
+xác nhận, kiosk giữ nguyên batch và gửi lại ở lần tiếp theo. Các sự
+kiện nhận được được kiểm tra anti-passback theo thời điểm phát sinh,
+không theo thời điểm đồng bộ.
+
+\diagram{06-seq-outbox.png}{Sequence: đồng bộ outbox}{fig:seq-outbox}{0.95}
 
 \subsection{Mô hình dữ liệu}
-\placeholderfig{Sơ đồ ERD}{fig:erd}
+
+ERD chuyển các khái niệm cần lưu trữ thành các bảng có khóa chính,
+khóa ngoại và ràng buộc quan hệ. Bảng \texttt{ATTENDANCE\_EVENT} lưu
+thời điểm, hướng, kiosk và kết quả xử lý; \texttt{event\_id} là định
+danh duy nhất được dùng để chống trùng khi đồng bộ. Các bảng
+\texttt{EMPLOYEE}, \texttt{USER\_ACCOUNT}, \texttt{QR\_CREDENTIAL} và
+\texttt{TEMPORARY\_QR} hỗ trợ quản lý hồ sơ và vòng đời chứng danh.
+\texttt{GATE\_STATION}, \texttt{TURNSTILE} và \texttt{SHIFT} mô tả
+cấu hình thiết bị, làn và ca làm việc.
+
+\texttt{ADJUSTMENT} lưu giá trị trước/sau, người lập, người duyệt và
+trạng thái điều chỉnh; dữ liệu sự kiện gốc được giữ nguyên.
+\texttt{HR\_BATCH} cùng \texttt{HR\_BATCH\_ITEM} liên kết batch gửi
+với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung. Bảng
+\texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin
+thay đổi; nhật ký chỉ được ghi thêm theo BR-15. ERD là mô hình dữ liệu
+logic dùng để thống nhất cấu trúc và quan hệ trước khi triển khai schema.
+
+\diagram{06-erd.png}{Sơ đồ ERD}{fig:erd}{0.95}
