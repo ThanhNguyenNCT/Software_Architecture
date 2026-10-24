@@ -39,7 +39,7 @@ Bảng~\ref{tab:solid} ghi mỗi nguyên tắc một ví dụ.
     Kiosk chỉ cần đọc khóa theo \texttt{keyVersion} và danh sách thu hồi. Màn hình quản trị cần thêm hàm tạo khóa và thu hồi chứng danh. Hai nhóm hàm nằm ở hai interface riêng, nên mã kiosk không có hàm nào làm thay đổi chứng danh. \\ \hline
   Dependency Inversion (D) &
     Module nghiệp vụ phụ thuộc vào abstraction, không phụ thuộc chi tiết hạ tầng. &
-    Nghiệp vụ gửi dữ liệu tháng (UC-33) gọi \texttt{PayrollGateway}, không gọi thẳng HTTP client. Đề bài chưa cho đặc tả API của HR/Payroll (GT-07); khi có, chỉ phải viết lại adapter. Tương tự, nghiệp vụ phát sự kiện chỉ biết interface gửi tin, không biết bên dưới là RabbitMQ (RB-08, ADR-07). \\ \hline
+    Nghiệp vụ gửi dữ liệu tháng (UC-33) gọi \texttt{HrPayrollClient} như ADR-08, không gọi thẳng HTTP client. Interface này thuộc HR API adapter trong sơ đồ component. Đề bài chưa cho đặc tả API của HR/Payroll (GT-07); khi có, chỉ phải viết lại adapter. Tương tự, nghiệp vụ phát sự kiện chỉ biết interface gửi tin, không biết bên dưới là RabbitMQ (RB-08, ADR-07). \\ \hline
 \end{xltabular}
 
 \subsection{Security by design}
@@ -55,8 +55,10 @@ nguyên tắc:
   \item \textbf{Thu thập tối thiểu.} Theo ADR-02 và ADR-10, mã QR chỉ
     gồm mã nhân viên (\texttt{employeeId}), chu kỳ (\texttt{timeStep}),
     phiên bản khóa (\texttt{keyVersion}) và chữ ký, không chứa họ tên
-    hay thông tin liên lạc (BR-01). Lộ ảnh mã không làm lộ dữ liệu cá
-    nhân. Đây cũng là yêu cầu của quy định bảo vệ dữ liệu cá nhân (RB-07).
+    hay thông tin liên lạc (BR-01). Việc này giảm dữ liệu bị lộ khi mã
+    bị chụp lại; mã nhân viên vẫn có thể liên kết với một cá nhân nên
+    payload QR vẫn cần được bảo vệ theo RB-07. HMAC xác thực nội dung,
+    không mã hóa payload.
   \item \textbf{Giả định thiết bị biên có thể bị mất.} Vì kiosk giữ
     secret (GT-03), khóa có \texttt{keyVersion} để thay định kỳ hoặc thay
     ngay khi mất kiosk. Mỗi kiosk có chứng chỉ riêng; chứng chỉ bị thu hồi

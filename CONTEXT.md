@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 24/10/2026 (TV1, T33 đang làm).
+Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nhánh `codex/tv1-final-report`).
 
 ## Dự án trong 5 dòng
 
@@ -87,20 +87,14 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 
 ## Trạng thái hiện tại
 
-| Hạng mục | Trạng thái |
-|---|---|
-| T01 kickoff | Xong |
-| T02 khung báo cáo + thư mục sơ đồ | Khung LaTeX đủ mục theo Mục lục BC, có header ghi người viết/task/số trang; `report/diagrams/` có bảng sơ đồ dự kiến — PR của TV1 |
-| T03 mẫu UC | Đã merge (PR #1): môi trường `usecasespec`, `templates/usecase-template.tex`, ví dụ `sections/uc/UC-01.tex`. Phần giải thích mẫu ở Phụ lục còn `\todo` |
-| T04 mẫu ADR | Có môi trường `adr` + ví dụ ADR-01 trong mục 8; TV6 cần chốt trường và viết vào Phụ lục |
-| Nhánh TV2 sau merge | 2 commit chưa merge (docs T01–T03 + **file .xlsx kế hoạch bị commit vào repo**) — cần PR riêng, bỏ file .xlsx |
-| T10 NFR | Xong |
-| T05 mục tiêu, phạm vi, stakeholder, actor | Nháp xong trong `01-context.tex` (1.2–1.4): 5 mục tiêu MT1–MT5, phạm vi trong/ngoài, bảng stakeholder, bảng 6 actor — PR của TV1, chờ TV6 review. Bảng actor bám quy tắc quyền trong `docs/t01-decisions.md` mục 3 |
-| T06 giả định, ràng buộc, thuật ngữ | Nháp xong: mục 1.6 (`01-context.tex`) có bảng GT-01–GT-08, RB-01–RB-09 và rủi ro đã biết; Phụ lục A thuật ngữ (`appendix.tex`). Mục khác dẫn chiếu giả định bằng mã GT-xx / RB-xx. PR của TV1, chờ TV6 review |
-| T07 System Context | Nháp xong: mục 1.5 bảng 3 hệ thống ngoài (Turnstile, HR/Payroll, máy chủ email cho QR tạm), mục 1.7 sơ đồ C4 L1 `diagrams/src/01-system-context.puml` (PlantUML + C4 stdlib, `!pragma layout smetana`, không cần Graphviz) — PR của TV1, chờ TV6 review |
-| T19 Design Principles | Nháp xong mục 9: bảng SOLID, security by design, fail-safe và idempotency, nguyên tắc khác; mỗi ý dẫn chiếu GT/RB/BR/UC. Tên interface (`TurnstileGateway`, `PayrollGateway`, `CredentialPolicy`) là minh họa, cần khớp bảng tên của TV5 khi có — PR của TV1, chờ TV6 review |
-| Sửa build mục 8 | PR #29: upload qua web (PR #28) làm hỏng định dạng ADR-03, ADR-05; đã khôi phục từ `07b0691`, giữ ADR-01 của TV4. Không upload file qua web GitHub nữa |
-| T33 bản cuối | Đã điền bảng thành viên (trừ cột % HT), soát lỗi dàn trang. Còn: TV3 viết mục 10.2, rồi mới đổi `\showtodosfalse` và build sạch |
+- Đã cập nhật `main` đến `53ab53f`, gồm T29/mục 10.2 từ PR #31. Ghi chú cũ chờ TV3 không còn áp dụng.
+- TV1 đã xác nhận nhóm chọn Service-based Architecture và ghi 100% hoàn thành cho cả sáu thành viên. Mục 5, ADR-01 và bảng thành viên đã cập nhật theo xác nhận này.
+- T30: đã ghép đủ các phần, 22 đặc tả UC, 10 ADR và toàn bộ hình được chèn trong báo cáo.
+- T31/T32 (phần TV1): đã rà mục 7 và 8 của TV6; đối chiếu QR cục bộ, outbox, timeout cổng, RabbitMQ, HR batch, RBAC và deployment. Góp ý và cách xử lý ghi ở `docs/tv1-final-review.md`. Không đại diện xác nhận review của các cặp khác.
+- T33: đã biên tập bản cuối, đối chiếu tên component trong bảng truy vết với sơ đồ C4 L3, sửa label, cập nhật phân công và tắt cờ TODO. Nguồn còn ở nhánh làm việc; chưa merge lên `main`.
+- T34 (phần TV1): build PDF bằng `report/build.ps1`; các file trung gian nằm trong `report/build/` và không commit. Kết quả kiểm tra được ghi trong hồ sơ review.
+- T35: người dùng tự nộp LMS; đã yêu cầu trợ lý chỉ hoàn tất đến PDF. Không có bằng chứng nộp bài hoặc gửi ảnh xác nhận.
+- Trạng thái trong file Excel tải xuống là ảnh chụp cũ; chưa cập nhật file đó hoặc Google Sheets.
 
 ## Cách làm việc (tóm tắt)
 
