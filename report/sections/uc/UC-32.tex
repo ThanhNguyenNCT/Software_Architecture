@@ -1,30 +1,4 @@
-% UC-32: Điều chỉnh chấm công có duyệt
-% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
-\begin{usecasespec}{UC-32}{Điều chỉnh chấm công có duyệt}
-\ucfield{Mục tiêu / mô tả}{Sửa sai sót chấm công (thiếu lượt, sai giờ, lượt bị gắn cờ nhầm) mà không sửa dữ liệu gốc. Một HR lập yêu cầu, một HR khác duyệt.}
-\ucfield{Actor chính}{HR Staff (người lập)}
-\ucfield{Actor phụ}{HR Staff khác (người duyệt); Employee (nhận thông báo kết quả)}
-\ucfield{Trigger}{Từ UC-31 (bất thường) hoặc UC-35 (yêu cầu của nhân viên).}
-\ucfield{Tiền điều kiện}{Người lập và người duyệt đã đăng nhập, có quyền tại nhà máy của nhân viên. Nhà máy có ít nhất hai tài khoản HR có quyền duyệt.}
-\ucfield{Dependencies}{UC-31, UC-35 (nguồn yêu cầu); UC-33 (lô bổ sung).}
-\ucflow{Luồng chính}
-\ucstep{1}{Người lập chọn nhân viên, ngày và loại điều chỉnh: thêm lượt, sửa giờ của lượt, hủy hiệu lực một lượt, bỏ cờ anti-passback.}
-\ucstep{2}{Người lập nhập giá trị mới, lý do và đính kèm căn cứ (bản ghi mở cổng thủ công, xác nhận của supervisor, yêu cầu của nhân viên).}
-\ucstep{3}{Hệ thống kiểm tra: giờ mới nằm trong ngày đã chọn, không trùng lượt có sẵn, ngày không thuộc kỳ đang gửi.}
-\ucstep{4}{Hệ thống lưu yêu cầu ``Chờ duyệt'' và thông báo các HR khác có quyền duyệt.}
-\ucstep{5}{Người duyệt xem giá trị trước, giá trị sau, căn cứ và chọn duyệt hoặc từ chối kèm lý do.}
-\ucstep{6}{Khi duyệt, hệ thống tạo bản ghi điều chỉnh gắn với sự kiện gốc. Báo cáo (UC-30) dùng giá trị sau điều chỉnh; sự kiện gốc giữ nguyên.}
-\ucstep{7}{Hệ thống ghi audit (người lập, người duyệt, trước, sau, lý do) và thông báo kết quả cho người lập và nhân viên.}
-\ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 5}{Từ chối: yêu cầu chuyển ``Bị từ chối''; người lập có thể lập yêu cầu mới.}
-\ucbranch{A2 tại bước 6}{Ngày thuộc kỳ đã khóa (BR-13): điều chỉnh vẫn được áp dụng và được đưa vào lô bổ sung của kỳ đó (UC-33).}
-\ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 5}{Người duyệt chính là người lập: hệ thống không hiện nút duyệt và từ chối nếu gọi API trực tiếp.}
-\ucbranch{E2 tại bước 3}{Dữ liệu không hợp lệ: báo lỗi, không lưu.}
-\ucfield{Hậu điều kiện thành công}{Có bản ghi điều chỉnh đã duyệt; sự kiện gốc không đổi; có audit.}
-\ucfield{Hậu điều kiện thất bại}{Dữ liệu chấm công không đổi.}
-\ucfield{FR liên quan}{FR-4.3}
-\ucfield{Quy tắc liên quan}{BR-10, BR-13, BR-14, BR-15}
-\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-DUR-01}
-\ucfield{Ghi chú}{Production Supervisor không duyệt điều chỉnh vì chỉ có quyền xem (Bảng~\ref{tab:actors}); supervisor chỉ cung cấp xác nhận làm căn cứ. System Administrator mặc định không có quyền điều chỉnh.}
-\end{usecasespec}
+% UC-32 đã được TV1 loại khỏi phạm vi ngày 24/10/2026.
+% Không còn chức năng HR nhập bù, sửa giờ hoặc duyệt điều chỉnh chấm công.
+% File được giữ như ghi chú lịch sử để không làm mất tab đang mở;
+% không còn được input vào báo cáo. Các mã UC còn lại giữ nguyên.

@@ -6,12 +6,12 @@
 \ucfield{Actor phụ}{Không có}
 \ucfield{Trigger}{Actor mở ``Báo cáo chấm công''.}
 \ucfield{Tiền điều kiện}{Actor đã đăng nhập.}
-\ucfield{Dependencies}{UC-41 (ca); UC-32 (điều chỉnh đã duyệt); UC-35.}
+\ucfield{Dependencies}{UC-41 (ca); UC-35 (yêu cầu kiểm tra).}
 \ucflow{Luồng chính}
 \ucstep{1}{Actor chọn kỳ (ngày hoặc tháng), và tùy vai trò chọn nhà máy, bộ phận, ca, nhân viên.}
 \ucstep{2}{Hệ thống giới hạn bộ lọc theo phạm vi dữ liệu của actor (BR-14).}
-\ucstep{3}{Hệ thống ghép sự kiện vào ca theo cấu hình UC-41 và quy tắc ca qua đêm (BR-11), áp dụng các điều chỉnh đã duyệt (UC-32).}
-\ucstep{4}{Hệ thống hiển thị bảng theo nhân viên và ngày: giờ vào, giờ ra, số giờ, đi trễ, về sớm, thiếu lượt, cờ anti-passback, dấu đã điều chỉnh.}
+\ucstep{3}{Hệ thống ghép sự kiện vào ca theo cấu hình UC-41 và quy tắc ca qua đêm (BR-11). Không tự thêm hoặc sửa lượt quét.}
+\ucstep{4}{Hệ thống hiển thị bảng theo nhân viên và ngày: giờ vào, giờ ra, số giờ, đi trễ, về sớm, thiếu lượt, cờ anti-passback.}
 \ucstep{5}{Actor xuất báo cáo ra Excel hoặc PDF nếu vai trò cho phép. Hệ thống ghi audit lần xuất.}
 \ucflow{Luồng thay thế}
 \ucbranch{A1 tại bước 4}{Executive Management: hệ thống hiển thị dashboard tổng hợp (tỷ lệ chuyên cần, đi trễ theo nhà máy, bộ phận, ca); không hiện tên nhân viên.}
@@ -24,5 +24,5 @@
 \ucfield{FR liên quan}{FR-4.1}
 \ucfield{Quy tắc liên quan}{BR-10, BR-11, BR-14, BR-15}
 \ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
-\ucfield{Ghi chú}{Báo cáo chỉ đọc. Mọi thay đổi số liệu đi qua UC-32. Tính lương và ngày phép thuộc HR/Payroll, ngoài phạm vi (Mục~\ref{subsec:scope}).}
+\ucfield{Ghi chú}{Báo cáo chỉ đọc, tính từ sự kiện quét đã ghi nhận; không có chức năng sửa giờ hoặc nhập bù. Quên quét là trách nhiệm của nhân viên, không mặc nhiên được tính đủ công. Tính lương và ngày phép thuộc HR/Payroll, ngoài phạm vi (Mục~\ref{subsec:scope}).}
 \end{usecasespec}

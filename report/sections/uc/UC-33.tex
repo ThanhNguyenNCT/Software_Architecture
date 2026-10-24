@@ -6,10 +6,10 @@
 \ucfield{Actor phụ}{HR/Payroll System; HR Staff (theo dõi, gửi lô bổ sung); System Administrator (nhận cảnh báo)}
 \ucfield{Trigger}{00:30 ngày 1 hằng tháng; HR/Payroll gọi API lấy dữ liệu; HR yêu cầu gửi lô bổ sung.}
 \ucfield{Tiền điều kiện}{Cấu hình tích hợp HR/Payroll (địa chỉ API, thông tin xác thực) đã được khai báo (UC-42).}
-\ucfield{Dependencies}{UC-42 (cấu hình tích hợp); UC-31, UC-32.}
+\ucfield{Dependencies}{UC-42 (cấu hình tích hợp); UC-31 (đối soát).}
 \ucflow{Luồng chính}
 \ucstep{1}{Bộ lập lịch xác định kỳ là tháng dương lịch vừa kết thúc (BR-11) và tạo một lô cho mỗi nhà máy với \texttt{batchId} = kỳ, nhà máy, phiên bản 1 (BR-12).}
-\ucstep{2}{Hệ thống tổng hợp dữ liệu theo nhân viên và ngày từ sự kiện và điều chỉnh đã duyệt; tính số bản ghi và checksum của lô.}
+\ucstep{2}{Hệ thống tổng hợp dữ liệu theo nhân viên và ngày từ các sự kiện quét thực tế đã được lưu bền vững; tính số bản ghi và checksum của lô.}
 \ucstep{3}{Hệ thống gửi lô tới API của HR/Payroll.}
 \ucstep{4}{HR/Payroll trả về xác nhận gồm \texttt{batchId}, số bản ghi đã nhận và checksum.}
 \ucstep{5}{Hệ thống so khớp số bản ghi và checksum. Khớp thì đánh dấu lô ``Đã xác nhận'' và khóa kỳ của nhà máy đó (BR-13).}
@@ -17,7 +17,7 @@
 \ucflow{Luồng thay thế}
 \ucbranch{A1 tại bước 3}{Gửi lỗi hoặc không có xác nhận: gửi lại cùng \texttt{batchId} sau 5, 15, 30 phút rồi mỗi 30 phút. Phía nhận không tạo dữ liệu trùng vì cùng \texttt{batchId}.}
 \ucbranch{A2 (HR/Payroll lấy dữ liệu)}{HR/Payroll gọi API lấy lô của kỳ, nhà máy. Hệ thống trả lô mới nhất cùng số bản ghi, checksum; HR/Payroll xác nhận như bước 4.}
-\ucbranch{A3 (lô bổ sung)}{Có điều chỉnh hoặc sự kiện đến sau khóa kỳ: HR chọn ``Gửi bổ sung''. Hệ thống tạo lô phiên bản tiếp theo chỉ gồm các ngày thay đổi, rồi chạy từ bước 2.}
+\ucbranch{A3 (lô bổ sung)}{Có sự kiện quét thực tế đến sau khóa kỳ do đồng bộ outbox: HR chọn ``Gửi bổ sung''. Hệ thống tạo lô phiên bản tiếp theo chỉ gồm các ngày thay đổi, rồi chạy từ bước 2.}
 \ucflow{Ngoại lệ}
 \ucbranch{E1 tại bước 5}{Số bản ghi hoặc checksum không khớp: lô ở trạng thái ``Lệch''; hệ thống gửi lại lô và cảnh báo HR, quản trị viên.}
 \ucbranch{E2 tại bước 3}{Đến 10:00 ngày 1 lô vẫn chưa được xác nhận: cảnh báo khẩn cho HR và quản trị viên để phối hợp với HR/Payroll trước hạn 12:00.}

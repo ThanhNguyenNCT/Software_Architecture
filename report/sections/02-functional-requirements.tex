@@ -38,10 +38,10 @@ Cột ``Nguồn'' ghi ``Đề bài'' cho yêu cầu đề bài nêu trực tiế
   \endhead
   \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{1. Quản lý người dùng và mã QR}} \\ \hline
   FR-1.1 & Hiển thị mã QR động của nhân viên trên ứng dụng di động và web portal, đổi mã mỗi 30 giây. & UC-01 & Đề bài, Nhóm \\ \hline
-  FR-1.2 & HR cấp mã QR tạm qua email, hết hạn sau một ngày. & UC-02 & Nhóm \\ \hline
+  FR-1.2 & HR/người quản lý hoặc kiểm soát được cấp quyền xác minh trực tiếp thông tin nhân viên và in QR tạm tại điểm quét; không gửi qua email. Mã hết hạn sau 24 giờ. & UC-02 & Nhóm \\ \hline
   FR-1.3 & Quản lý hồ sơ nhân viên và tài khoản: tạo, sửa, khóa, mở khóa, đánh dấu nghỉ việc. & UC-03 & Đề bài \\ \hline
   FR-1.4 & Cấp, khóa và thu hồi chứng danh QR; thông báo danh sách thu hồi xuống kiosk. & UC-04 & Đề bài \\ \hline
-  FR-1.5 & Đăng nhập, đăng xuất, quản lý phiên. & UC-05 & Đề bài \\ \hline
+  FR-1.5 & Đăng nhập bằng tài khoản nội bộ, đăng xuất và quản lý phiên; không tích hợp SSO. & UC-05 & Đề bài \\ \hline
   \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{2. Quản lý trạm cổng}} \\ \hline
   FR-2.1 & Đăng ký kiosk và cổng xoay, khai báo làn vào hoặc làn ra. & UC-10 & Đề bài \\ \hline
   FR-2.2 & Gán kiosk và cổng cho nhà máy. & UC-13 & Đề bài \\ \hline
@@ -56,7 +56,6 @@ Cột ``Nguồn'' ghi ``Đề bài'' cho yêu cầu đề bài nêu trực tiế
   \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{4. Báo cáo và audit}} \\ \hline
   FR-4.1 & Báo cáo chấm công theo ngày, tháng, bộ phận, nhà máy; dashboard tổng hợp. & UC-30 & Đề bài \\ \hline
   FR-4.2 & HR đối soát dữ liệu chấm công của kỳ, xử lý các bất thường (thiếu lượt, cờ anti-passback, mở cổng thủ công). & UC-31 & Đề bài \\ \hline
-  FR-4.3 & HR điều chỉnh chấm công theo quy trình có người duyệt. & UC-32 & Nhóm \\ \hline
   FR-4.4 & Gửi dữ liệu chấm công tháng sang HR/Payroll qua API; HR/Payroll tự lấy lại được. & UC-33 & Đề bài \\ \hline
   FR-4.5 & Tra cứu và xuất audit log. & UC-34 & Đề bài \\ \hline
   FR-4.6 & Nhân viên gửi yêu cầu kiểm tra sai sót chấm công của mình. & UC-35 & Nhóm \\ \hline
@@ -80,16 +79,16 @@ Cột ``Nguồn'' ghi ``Đề bài'' cho yêu cầu đề bài nêu trực tiế
   BR-01 & Mã QR động chứa \texttt{employeeId}, số thứ tự chu kỳ 30 giây (\texttt{timeStep}), phiên bản khóa (\texttt{keyVersion}) và chữ ký HMAC-SHA256 của ba trường trên. Mã không chứa họ tên hay thông tin liên lạc (GT-01). & UC-01, UC-20 \\ \hline
   BR-02 & Kiosk chấp nhận \texttt{timeStep} bằng chu kỳ hiện tại hoặc lệch $\pm$1 chu kỳ. Một mã có hiệu lực tối đa 90 giây. & UC-20 \\ \hline
   BR-03 & Mỗi mã chỉ được chấp nhận một lần. Kiosk lưu các mã đã chấp nhận trong cửa sổ 90 giây và từ chối lần quét lại. Cùng một mã được chấp nhận ở hai kiosk khác nhau thì server phát hiện khi nhận sự kiện, gắn cờ và cảnh báo (rủi ro đã nêu ở Mục~\ref{subsec:assumptions}). & UC-20, UC-23 \\ \hline
-  BR-04 & Mã QR tạm do HR cấp, có thời hạn 24 giờ, dùng được nhiều lượt trong thời hạn và vẫn chịu anti-passback. Cấp mã tạm mới thì mã tạm cũ của cùng nhân viên bị thu hồi (GT-02). & UC-02, UC-20 \\ \hline
+  BR-04 & Mã QR tạm chỉ được cấp và in tại điểm quét sau khi nhân viên khai báo đầy đủ thông tin và được HR/người phụ trách có quyền xác minh trực tiếp; không gửi mã qua email. Mã có thời hạn 24 giờ, dùng được nhiều lượt trong thời hạn và vẫn chịu anti-passback. Cấp mã tạm mới thì mã tạm cũ của cùng nhân viên bị thu hồi (GT-02). & UC-02, UC-20 \\ \hline
   BR-05 & Hướng vào hoặc ra của sự kiện lấy theo làn của kiosk, khai báo khi đăng ký kiosk. Kiosk không hỏi server để xác định hướng (GT-03). & UC-10, UC-20 \\ \hline
   BR-06 & Anti-passback: không chấp nhận hai lượt cùng hướng liên tiếp của một nhân viên tại cùng nhà máy. Kiosk từ chối khi phát hiện trên dữ liệu nó có. Vi phạm giữa các kiosk khác nhau được server phát hiện sau khi nhận sự kiện. & UC-21 \\ \hline
   BR-07 & Mở cổng thủ công bắt buộc có lý do, ghi audit và không tạo sự kiện chấm công. & UC-12 \\ \hline
   BR-08 & Mỗi sự kiện có \texttt{eventId} (UUID) do kiosk sinh. Server bỏ qua sự kiện có \texttt{eventId} đã lưu (GT-04). & UC-20, UC-23 \\ \hline
   BR-09 & Outbox nằm trên đĩa của kiosk. Sự kiện chỉ bị xóa khỏi outbox sau khi server xác nhận đã lưu. Không ghi đè hay xóa sự kiện chưa được xác nhận. & UC-22, UC-23 \\ \hline
-  BR-10 & Dữ liệu sự kiện gốc không bị sửa hay xóa. Điều chỉnh tạo bản ghi điều chỉnh riêng, giữ giá trị trước và sau. Người lập yêu cầu không được tự duyệt. & UC-32, UC-35 \\ \hline
+  BR-10 & Dữ liệu sự kiện gốc không bị sửa hay xóa; hệ thống không có chức năng thêm lượt, sửa giờ hoặc nhập bù chấm công. Yêu cầu kiểm tra chỉ ghi kết quả đối soát và giải thích. Quên quét không được tự động tính đủ công. & UC-30, UC-31, UC-35 \\ \hline
   BR-11 & Kỳ dữ liệu là tháng dương lịch theo giờ Việt Nam. Sự kiện thuộc ca qua đêm được tính vào ngày bắt đầu ca. & UC-30, UC-31, UC-33 \\ \hline
   BR-12 & Mỗi lần gửi HR/Payroll là một lô có mã \texttt{batchId} gồm kỳ, nhà máy và số phiên bản. Gửi lại cùng \texttt{batchId} không tạo dữ liệu trùng phía nhận. HR/Payroll xác nhận bằng số bản ghi và checksum của lô. & UC-33 \\ \hline
-  BR-13 & Sau khi HR/Payroll xác nhận lô, dữ liệu kỳ đó bị khóa. Điều chỉnh sau thời điểm khóa vẫn đi qua UC-32 và được gửi bằng lô bổ sung có số phiên bản tăng dần. & UC-32, UC-33 \\ \hline
+  BR-13 & Sau khi HR/Payroll xác nhận lô, dữ liệu kỳ đó bị khóa. Sự kiện quét thực tế đến muộn qua đồng bộ outbox được gửi bằng lô bổ sung có số phiên bản tăng dần; không nhập bù giờ công thủ công. & UC-23, UC-33 \\ \hline
   BR-14 & Mọi truy cập dữ liệu bị giới hạn theo vai trò và phạm vi dữ liệu: bản thân, bộ phận, nhà máy hoặc toàn công ty (Bảng~\ref{tab:actors}). & Tất cả \\ \hline
   BR-15 & Audit log chỉ được ghi thêm, không có chức năng sửa hay xóa. Thời hạn lưu theo chính sách lưu trữ ở Mục~\ref{subsec:personal-data-compliance}. & UC-34 và các UC có thao tác ghi \\ \hline
   BR-16 & Chứng danh bị khóa hoặc thu hồi được đưa vào danh sách thu hồi. Danh sách được đẩy xuống mọi kiosk của nhà máy; kiosk từ chối \texttt{employeeId} có trong danh sách. & UC-04, UC-20 \\ \hline
@@ -141,7 +140,6 @@ sang HR/Payroll.
 
 \input{sections/uc/UC-30}
 \input{sections/uc/UC-31}
-\input{sections/uc/UC-32}
 \input{sections/uc/UC-33}
 \input{sections/uc/UC-34}
 \input{sections/uc/UC-35}
@@ -174,11 +172,11 @@ sáu chức năng nhóm bổ sung và use case đặc tả từng chức năng.
   \rowcolor{gray!20}\textbf{Chức năng} & \textbf{Nội dung} & \textbf{Lý do} & \textbf{Use case} \\ \hline
   \endhead
   QR động & Mã đổi mỗi 30 giây, ký HMAC, chấp nhận lệch $\pm$1 chu kỳ, mỗi mã dùng một lần (BR-01 đến BR-03). & Ảnh chụp màn hình hết hạn sau tối đa 90 giây, không chuyển cho người khác dùng lại được. & UC-01, UC-20 \\ \hline
-  QR tạm qua email & HR cấp mã tạm 24 giờ khi nhân viên không dùng được điện thoại (BR-04). & Không để nhân viên kẹt ở cổng mà không mở kênh cấp mã thường xuyên qua email. & UC-02 \\ \hline
+  QR tạm in tại điểm quét & HR/người kiểm soát có quyền xác minh trực tiếp thông tin khai báo và in mã tạm 24 giờ tại điểm quét (BR-04). & Cấp mã cho đúng người có mặt tại trạm; không phát hành QR từ xa qua email. & UC-02 \\ \hline
   Anti-passback & Không chấp nhận hai lượt cùng hướng liên tiếp tại cùng nhà máy (BR-06). & Chống quẹt hộ: một người quét vào rồi đưa mã cho người khác quét vào tiếp. & UC-21 \\ \hline
   Mở cổng thủ công & Bảo vệ mở cổng khi kiosk hoặc cổng lỗi, khẩn cấp; bắt buộc lý do (BR-07). & Cổng phải thông suốt khi thiết bị lỗi, nhưng mọi lần mở ngoài quy trình đều truy vết được. & UC-12 \\ \hline
   Quản lý ca làm việc & Khai báo giờ ca, ngưỡng đi trễ, về sớm, ca qua đêm (BR-11). & Báo cáo cần phân biệt đi trễ, về sớm; ca đêm cắt qua nửa đêm. & UC-41, UC-30 \\ \hline
-  Điều chỉnh có duyệt & HR lập yêu cầu, HR khác duyệt; giữ giá trị trước và sau (BR-10). Nhân viên được gửi yêu cầu kiểm tra sai sót. & Đáp ứng MT5 và quyền của chủ thể dữ liệu được yêu cầu chỉnh sửa (Mục~\ref{subsec:personal-data-compliance}). & UC-32, UC-35 \\ \hline
+  Yêu cầu kiểm tra & Nhân viên gửi yêu cầu để HR đối chiếu dữ liệu và trả lời; không sửa lượt quét hoặc nhập bù giờ (BR-10). & Nhân viên có kênh kiểm tra dữ liệu của mình theo MT5 mà không tạo quyền sửa chấm công. & UC-35 \\ \hline
 \end{xltabular}
 
 % =============================================================================
@@ -201,8 +199,7 @@ trong use case tương ứng.
   US-01 & Employee & Là nhân viên, tôi muốn mở app là thấy mã QR để qua cổng mà không phải thao tác thêm. & Mã hiện kèm đồng hồ đếm ngược 30 giây và tự làm mới. Ảnh chụp mã quá 90 giây bị kiosk từ chối. & UC-01 \\ \hline
   US-02 & Employee & Là nhân viên, tôi muốn quét mã và qua cổng ngay. & Kiosk hiển thị kết quả và cổng mở trong $\le$ 2 giây kể cả khi mất kết nối tới server. & UC-20 \\ \hline
   US-03 & Employee & Là nhân viên, tôi muốn xem lịch sử chấm công tháng của mình và báo khi thấy sai. & Chỉ thấy dữ liệu của bản thân. Gửi được yêu cầu kiểm tra kèm ngày và mô tả; nhận được kết quả xử lý. & UC-30, UC-35 \\ \hline
-  US-04 & HR Staff & Là nhân viên HR, tôi muốn cấp mã tạm cho nhân viên quên điện thoại. & Email đến trong vài phút; mã hết hạn sau 24 giờ; mã tạm cũ bị thu hồi. & UC-02 \\ \hline
-  US-05 & HR Staff & Là nhân viên HR, tôi muốn sửa giờ công sai qua quy trình có người duyệt. & Không sửa được trực tiếp. Người lập không tự duyệt. Audit giữ giá trị trước và sau. & UC-32 \\ \hline
+  US-04 & HR Staff & Là nhân viên HR, tôi muốn cấp mã tạm cho nhân viên quên điện thoại. & Chỉ in mã khi nhân viên có mặt, khai báo đủ thông tin và được người có quyền xác minh tại điểm quét; mã hết hạn sau 24 giờ; mã cũ bị thu hồi; có audit. & UC-02 \\ \hline
   US-06 & HR Staff & Là nhân viên HR, tôi muốn dữ liệu tháng trước đã có ở HR/Payroll trước 12:00 ngày 1. & Lô được gửi từ 00:30 ngày 1; HR/Payroll xác nhận số bản ghi khớp; nếu lỗi thì có cảnh báo và tự lấy lại được qua API. & UC-33 \\ \hline
   US-07 & Production Supervisor & Là quản lý sản xuất, tôi muốn biết ai có mặt và ai đi trễ trong ca của bộ phận. & Báo cáo lọc theo ca và bộ phận được giao; không thấy bộ phận khác. & UC-30 \\ \hline
   US-08 & Security Guard & Là bảo vệ, tôi muốn mở cổng bằng tay khi kiosk lỗi. & Bắt buộc chọn lý do; không tạo sự kiện chấm công; có bản ghi audit. & UC-12 \\ \hline

@@ -1,32 +1,34 @@
-% UC-02: Cấp mã QR tạm qua email
-% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
-\begin{usecasespec}{UC-02}{Cấp mã QR tạm qua email}
-\ucfield{Mục tiêu / mô tả}{HR cấp mã QR tạm cho nhân viên không dùng được điện thoại (quên, hỏng, hết pin) để nhân viên vẫn qua cổng và được chấm công trong ngày.}
-\ucfield{Actor chính}{HR Staff}
-\ucfield{Actor phụ}{Employee (nhận email)}
-\ucfield{Trigger}{Nhân viên báo HR không hiển thị được mã QR động.}
+% UC-02: Cấp và in mã QR tạm tại điểm quét
+% TV1 chốt phạm vi ngày 24/10/2026: chỉ cấp trực tiếp, không gửi QR qua email.
+\begin{usecasespec}{UC-02}{Cấp và in mã QR tạm tại điểm quét}
+\ucfield{Mục tiêu / mô tả}{Cấp bản in mã QR tạm cho nhân viên không dùng được điện thoại, sau khi nhân viên trực tiếp khai báo đầy đủ thông tin và được HR hoặc người quản lý/kiểm soát có quyền tại điểm quét xác minh. Nhân viên vẫn phải quét mã để được ghi nhận vào/ra.}
+\ucfield{Actor chính}{HR Staff hoặc người quản lý/kiểm soát tại điểm quét được cấp quyền cấp mã tạm.}
+\ucfield{Actor phụ}{Employee (trực tiếp khai báo, nhận bản in và quét mã).}
+\ucfield{Trigger}{Nhân viên có mặt tại điểm quét và đề nghị cấp mã tạm vì không sử dụng được điện thoại.}
 \ucfield{Tiền điều kiện}{
 \begin{itemize}
-  \item HR đã đăng nhập và có quyền cấp mã tạm tại nhà máy của nhân viên.
-  \item Nhân viên có địa chỉ email đã đăng ký trong hồ sơ (UC-03).
+  \item Người cấp đã đăng nhập, được cấp quyền cấp mã tạm và được phân công phụ trách nhà máy/điểm quét tương ứng. Vai trò bảo vệ hoặc quản lý không tự động có quyền này.
+  \item Nhân viên trực tiếp có mặt, khai báo mã nhân viên, họ tên, nhà máy, bộ phận và lý do đề nghị; người cấp đối chiếu với hồ sơ nhân viên đang hoạt động.
+  \item Hệ thống cấp mã và máy in tại điểm quét đang hoạt động.
 \end{itemize}}
-\ucfield{Dependencies}{UC-03 (email trong hồ sơ); UC-04 (danh sách thu hồi).}
+\ucfield{Dependencies}{UC-03 (hồ sơ nhân viên); UC-04 (thu hồi chứng danh); UC-40 (quyền cấp mã và phạm vi điểm quét).}
 \ucflow{Luồng chính}
-\ucstep{1}{HR tìm nhân viên theo mã nhân viên và chọn ``Cấp mã QR tạm''.}
-\ucstep{2}{HR chọn lý do (quên điện thoại, hỏng điện thoại, khác) và nhập ghi chú nếu chọn ``khác''.}
-\ucstep{3}{Hệ thống kiểm tra nhân viên và chứng danh đang hoạt động.}
-\ucstep{4}{Hệ thống thu hồi mã tạm cũ còn hiệu lực của nhân viên (nếu có), tạo mã tạm mới hết hạn sau 24 giờ và ký HMAC theo BR-04.}
-\ucstep{5}{Hệ thống gửi email chứa mã tạm và thời điểm hết hạn tới địa chỉ trong hồ sơ.}
-\ucstep{6}{Hệ thống ghi audit: HR cấp, nhân viên, lý do, thời hạn. Hiển thị ``Đã gửi''.}
+\ucstep{1}{Nhân viên trực tiếp khai báo thông tin và lý do với HR/người quản lý hoặc kiểm soát được phân công tại điểm quét.}
+\ucstep{2}{Người cấp tìm hồ sơ theo mã nhân viên, đối chiếu đầy đủ thông tin khai báo và xác minh đúng người.}
+\ucstep{3}{Hệ thống kiểm tra quyền người cấp, phạm vi điểm quét, trạng thái nhân viên và chứng danh. Chỉ tiếp tục khi xác minh đạt.}
+\ucstep{4}{Hệ thống thu hồi mã tạm cũ còn hiệu lực, tạo mã tạm mới ký HMAC, hết hạn sau 24 giờ theo BR-04.}
+\ucstep{5}{Người cấp in mã tại điểm quét, kiểm tra bản in và trực tiếp bàn giao cho nhân viên đã được xác minh. Không gửi mã qua email hoặc kênh từ xa.}
+\ucstep{6}{Hệ thống ghi audit: người cấp, nhân viên, điểm quét, lý do, kết quả xác minh, thời điểm cấp và hết hạn. Nhân viên dùng bản in để quét theo UC-20.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 5}{HR chọn ``In mã'' thay vì gửi email (nhân viên đang đứng tại phòng HR): hệ thống hiển thị mã để in; vẫn ghi audit như bước 6.}
+\ucbranch{A1 tại bước 2}{Thông tin khai báo chưa đầy đủ hoặc chưa khớp hồ sơ: yêu cầu bổ sung và xác minh lại; không cấp mã khi chưa xác minh được.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 3}{Nhân viên đã nghỉ việc hoặc chứng danh bị thu hồi: từ chối cấp, thông báo lý do.}
-\ucbranch{E2 tại bước 5}{Gửi email lỗi: mã đã tạo vẫn có hiệu lực; hệ thống thử gửi lại 3 lần và báo HR để dùng A1.}
-\ucfield{Hậu điều kiện thành công}{Nhân viên có mã tạm hợp lệ 24 giờ; mã tạm cũ (nếu có) đã bị đưa vào danh sách thu hồi; có bản ghi audit.}
-\ucfield{Hậu điều kiện thất bại}{Không có mã tạm mới. Mã tạm cũ giữ nguyên trạng thái.}
+\ucbranch{E1 tại bước 3}{Người cấp không có quyền/phạm vi phù hợp, nhân viên đã nghỉ việc hoặc chứng danh bị thu hồi: từ chối cấp và ghi lý do.}
+\ucbranch{E2 tại bước 5}{Máy in lỗi hoặc bản in không đọc được: không bàn giao; thu hồi mã mới đã tạo và ghi audit lỗi. Chỉ cấp/in lại qua cùng quy trình khi máy in hoạt động.}
+\ucbranch{E3 tại bước 4}{Không kết nối được hệ thống cấp mã: không tự tạo mã tại kiosk, không chuyển sang cấp qua email; thông báo người phụ trách xử lý sự cố.}
+\ucfield{Hậu điều kiện thành công}{Nhân viên đã được xác minh nhận bản in mã tạm hợp lệ 24 giờ tại điểm quét; mã tạm cũ đã bị thu hồi; có audit. Việc cấp mã không tự tạo lượt chấm công.}
+\ucfield{Hậu điều kiện thất bại}{Không bàn giao mã tạm mới hợp lệ; không tạo hoặc nhập bù sự kiện chấm công.}
 \ucfield{FR liên quan}{FR-1.2}
 \ucfield{Quy tắc liên quan}{BR-04, BR-14, BR-15, BR-16; GT-02}
 \ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01, NFR-PRIV-01}
-\ucfield{Ghi chú}{Mã tạm không đổi theo 30 giây nên dễ bị chia sẻ hơn mã động. Anti-passback (UC-21) và giới hạn 24 giờ là hai lớp hạn chế. Báo cáo số lần cấp mã tạm theo nhân viên giúp phát hiện lạm dụng.}
+\ucfield{Ghi chú}{Mã tạm vẫn chịu kiểm tra chữ ký, thời hạn, thu hồi và anti-passback như mã động. Nhân viên phải trực tiếp quét khi vào/ra; bản in không thay thế thao tác quét. Thông tin khai báo đầy đủ dùng để xác minh, không đưa họ tên hoặc bộ phận vào payload QR.}
 \end{usecasespec}

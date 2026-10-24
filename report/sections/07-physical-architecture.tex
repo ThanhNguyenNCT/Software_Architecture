@@ -41,7 +41,7 @@ ghi ở ADR-06. Bảng~\ref{tab:container-node} là kết quả của bước 2.
   \texttt{edge-service} & Nhận sự kiện từ kiosk, phát hiện cùng mã ở hai kiosk, đẩy khóa, danh sách thu hồi và cấu hình xuống kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
   PostgreSQL edge & Sự kiện của nhà máy và bảng outbox phía edge (ADR-07) & Edge server \\ \hline
   RabbitMQ edge & Hàng đợi sự kiện chờ chuyển lên trung tâm & Edge server \\ \hline
-  \texttt{core-service} & Người dùng và RBAC, ký mã QR, báo cáo, đối soát, điều chỉnh, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
+  \texttt{core-service} & Người dùng và RBAC, ký mã QR, báo cáo, đối soát, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
   \texttt{web-portal} & Giao diện cho sáu actor; nhân viên xem mã QR & Server trung tâm \\ \hline
   PostgreSQL trung tâm & Dữ liệu toàn công ty, audit log & Server trung tâm \\ \hline
   RabbitMQ trung tâm & Nhận sự kiện từ hai edge & Server trung tâm \\ \hline
@@ -94,7 +94,7 @@ Bảng~\ref{tab:edge-central} chia việc giữa edge server và server trung t�
   Nhận sự kiện, bỏ qua \texttt{eventId} trùng & Nhận từ kiosk (UC-23) & Nhận từ edge, kiểm tra trùng lần nữa \\ \hline
   Cùng mã ở hai kiosk, anti-passback giữa các kiosk & Phát hiện trong phạm vi nhà máy (BR-03, BR-06) & Đối soát toàn công ty (UC-31) \\ \hline
   Theo dõi kiosk và cổng & Thu heartbeat & Hiển thị, cảnh báo (UC-11) \\ \hline
-  Báo cáo, đối soát, điều chỉnh, audit & -- & Có (UC-30 đến UC-35) \\ \hline
+  Báo cáo, đối soát, audit & -- & Có (UC-30, UC-31, UC-33--UC-35) \\ \hline
   Gửi dữ liệu HR/Payroll & -- & Có (UC-33) \\ \hline
   Quản trị vai trò, ca làm việc, cấu hình & -- & Có (UC-40 đến UC-42) \\ \hline
 \end{xltabular}

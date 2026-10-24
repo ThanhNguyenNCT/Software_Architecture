@@ -392,7 +392,7 @@ bao gồm:
   Mã QR chứa mã nhân viên (\texttt{employeeId}), dấu thời gian
   (\texttt{timestamp}) và mã xác thực thông điệp được tạo bằng HMAC.
   Mã QR được làm mới theo chu kỳ 30 giây trên ứng dụng di động hoặc
-  web portal của nhân viên. Mã QR tạm do HR cấp qua email cần có
+  web portal của nhân viên. Mã QR tạm chỉ được in tại điểm quét sau khi người có quyền xác minh trực tiếp nhân viên và cần có
   thời hạn hiệu lực được xác định rõ trong chính sách cấp mã và
   xác thực của hệ thống.
 
@@ -457,10 +457,10 @@ xử lý và các luồng chia sẻ dữ liệu của doanh nghiệp.
   \item \textbf{Tra cứu và xử lý sai sót:}
   Hệ thống dự kiến cung cấp chức năng để nhân viên tra cứu lịch sử
   chấm công của bản thân theo quyền được cấp. Nhân viên có thể gửi
-  yêu cầu đến bộ phận HR để kiểm tra và xử lý sai sót. Quy trình
-  tiếp nhận, xác minh, cập nhật và phản hồi cần được quy định rõ,
-  đồng thời bảo đảm việc sửa đổi dữ liệu được phân quyền và có
-  dấu vết kiểm toán.
+  yêu cầu đến bộ phận HR để kiểm tra và xử lý sai sót. Quy trình tiếp nhận, xác minh và phản hồi cần được quy định rõ.
+  Trong phạm vi này, HR chỉ đối chiếu sự kiện quét và giải thích; không
+  thêm lượt hoặc sửa giờ công. Sai thông tin hồ sơ được xử lý qua UC-03;
+  các yêu cầu khác được chuyển theo quy trình của doanh nghiệp.
 
   \item \textbf{Quản lý lưu trữ và chia sẻ dữ liệu:}
   Cần xác định thời hạn lưu trữ theo mục đích sử dụng và yêu cầu

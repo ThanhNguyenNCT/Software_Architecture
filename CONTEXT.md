@@ -67,7 +67,7 @@ Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nh�
 
 **Đã chốt** theo cột "Quyết định" của tab Giả định (nhóm xác nhận lại 13/10/2026):
 
-- QR động `employeeId + timestamp + HMAC`, đổi mỗi 30 s, lệch ±1 chu kỳ, mỗi mã dùng 1 lần. Email chỉ gửi QR tạm do HR cấp.
+- QR động `employeeId + timestamp + HMAC`, đổi mỗi 30 s, lệch ±1 chu kỳ, mỗi mã dùng 1 lần. Không tích hợp SSO. QR tạm chỉ in tại điểm quét sau xác minh trực tiếp bởi HR/người phụ trách có quyền; không gửi QR qua email.
 - Kiosk tự kiểm tra QR bằng secret lưu sẵn, không gọi server (để đạt ≤ 2 s).
 - Offline giới hạn: kiosk vẫn mở cổng, lưu outbox, có mạng thì gửi; `eventId` để chống trùng. Không đồng bộ hai chiều.
 - On-premise: mỗi nhà máy 1 edge server + 1 server trung tâm; 2 nhà máy nối VPN.
@@ -87,9 +87,9 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 
 ## Trạng thái hiện tại
 
-- Đã cập nhật `main` đến `53ab53f`, gồm T29/mục 10.2 từ PR #31. Ghi chú cũ chờ TV3 không còn áp dụng.
+- Đã cập nhật nền `main` đến `5890452` (PR #35), giữ phần dọn nội dung quy trình nhóm khỏi bản nộp. Ghi chú cũ chờ TV3 không còn áp dụng.
 - TV1 đã xác nhận nhóm chọn Service-based Architecture và ghi 100% hoàn thành cho cả sáu thành viên. Mục 5, ADR-01 và bảng thành viên đã cập nhật theo xác nhận này.
-- T30: đã ghép đủ các phần, 22 đặc tả UC, 10 ADR và toàn bộ hình được chèn trong báo cáo.
+- T30: đã ghép đủ các phần, 21 đặc tả UC, 10 ADR và toàn bộ hình được chèn trong báo cáo.
 - T31/T32 (phần TV1): đã rà mục 7 và 8 của TV6; đối chiếu QR cục bộ, outbox, timeout cổng, RabbitMQ, HR batch, RBAC và deployment. Góp ý và cách xử lý ghi ở `docs/tv1-final-review.md`. Không đại diện xác nhận review của các cặp khác.
 - T33: đã biên tập bản cuối, đối chiếu tên component trong bảng truy vết với sơ đồ C4 L3, sửa label, cập nhật phân công và tắt cờ TODO. Nguồn còn ở nhánh làm việc; chưa merge lên `main`.
 - T34 (phần TV1): build PDF bằng `report/build.ps1`; các file trung gian nằm trong `report/build/` và không commit. Kết quả kiểm tra được ghi trong hồ sơ review.
@@ -103,3 +103,13 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 - Việc chưa xong đánh `\todo{...}`; hình chưa vẽ dùng `\placeholderfig`; trước khi nộp đổi `\showtodosfalse` và build sạch.
 - Build: `cd report && latexmk` → `report/build/main.pdf` (cần MiKTeX/TeX Live có `vntex`).
 - Đổi trạng thái task trong sheet ngay khi xong, trước buổi họp mốc.
+
+## Điều chỉnh phạm vi do TV1 chốt ngày 24/10/2026
+
+- Loại bỏ chức năng điều chỉnh chấm công; bỏ FR-4.3 và US-05, không đánh lại mã các mục còn lại. UC-32 chỉ còn file ghi chú lịch sử, không được input vào báo cáo.
+- UC-31/UC-35 chỉ kiểm tra, đối chiếu và giải thích; không nhập bù, sửa giờ hoặc duyệt điều chỉnh. Sự kiện trong outbox phải đồng bộ tự động; quên quét không được tự tính đủ công.
+- Không SSO. UC-02 chỉ cấp/in và bàn giao QR tạm ngay tại điểm quét sau khi nhân viên khai báo đủ thông tin và được người có quyền xác minh trực tiếp.
+- Đã gỡ mô hình/component/bảng ADJUSTMENT cùng các liên kết và export lại sơ đồ. Không tự đánh dấu review của các thành viên khác đã hoàn tất.
+- Đã build sạch lại theo yêu cầu TV1 và cập nhật `report/main.pdf`: 150 trang, gồm bìa không đánh số và 149 trang nội dung; mục lục và chân trang đã khớp. Giữ tab UC-32 đang mở.
+
+Kiểm tra bản nộp: ba lượt pdfLaTeX và BibTeX hoàn tất tại `report/build/submission-verified-20261024`; không có tham chiếu chưa xác định, label trùng hoặc overfull box. Script build ưu tiên file phụ trợ trong thư mục đích để tránh đọc mục lục cũ ở thư mục nguồn. Trình biên dịch trong editor báo lỗi môi trường `Unable to find standard directories for platform`.
