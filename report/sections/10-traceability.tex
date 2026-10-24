@@ -103,4 +103,132 @@ case trong thư mục \texttt{sections/uc/}. Không có use case nào thiếu
 component chính.
 
 \subsection{NFR -- cơ chế kiến trúc}
-\todo{TV3: mỗi NFR được đáp ứng bằng cơ chế nào, theo ADR nào.}
+\label{subsec:nfr-architecture-mechanisms}
+
+Các yêu cầu phi chức năng được liên kết với những cơ chế kiến trúc
+nhằm xác định cách hệ thống đáp ứng các yêu cầu về hiệu năng, độ tin cậy,
+bảo mật và tích hợp. Các cơ chế dưới đây được xác định ở mức thiết kế,
+dựa trên các quyết định kiến trúc tại Mục~\ref{sec:architecture-decisions}.
+Việc triển khai và mức độ đáp ứng của từng cơ chế sẽ được kiểm chứng
+thông qua các kịch bản chất lượng đã trình bày ở Mục~3 và Mục~4.
+
+\subsubsection{Hiệu năng xử lý chấm công (NFR-PER-01)}
+
+Để đáp ứng yêu cầu kiosk phản hồi không quá 2 giây khi tải đạt khoảng
+800 giao dịch trong 30 phút tại mỗi nhà máy, hệ thống được thiết kế
+với cơ chế xác thực mã QR ngay tại kiosk bằng khóa bí mật được lưu
+cục bộ, thay vì phải gửi từng lượt quét đến máy chủ trung tâm để xác
+thực. Sau khi xác thực, kiosk gọi trực tiếp API của hệ thống điều khiển
+cổng xoay trong mạng LAN để giảm độ trễ giao tiếp. Việc bố trí edge
+server tại mỗi nhà máy giúp xử lý các tác vụ cục bộ và giảm phụ thuộc
+vào đường truyền đến trung tâm.
+
+Các cơ chế này được mô tả trong ADR-03, ADR-04 và ADR-06; ADR-01
+xác định định hướng kiến trúc tổng thể. Hiệu năng sẽ được kiểm chứng
+bằng cách đo thời gian từ khi kiosk tiếp nhận dữ liệu quét QR đến khi
+phát lệnh mở cổng, trong kịch bản tải riêng từng nhà máy và khi hai
+nhà máy hoạt động đồng thời. Kết quả cần đối chiếu với giới hạn 2 giây
+đã xác định trong NFR-PER-01.
+
+\subsubsection{Độ bền và toàn vẹn dữ liệu (NFR-DUR-01)}
+
+Để hạn chế thất thoát và trùng lặp dữ liệu chấm công khi xảy ra gián
+đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào outbox cục bộ kèm
+định danh duy nhất \texttt{eventId}. Khi không thể gửi dữ liệu lên
+hệ thống phía trên, kiosk tiếp tục lưu sự kiện theo phạm vi chức năng
+được thiết kế. Sau khi kết nối được khôi phục, các sự kiện chưa đồng bộ
+được gửi lại. Edge server tiếp nhận và chuyển sự kiện lên server trung
+tâm thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId} để nhận
+diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng khi thông
+điệp được gửi lại.
+
+Các cơ chế này được xác định trong ADR-05 và ADR-07, kết hợp với
+cách bố trí hệ thống tại ADR-06. Việc kiểm chứng sẽ mô phỏng mất kết
+nối WAN, khôi phục kết nối và gửi lại thông điệp; sau đó đối chiếu
+các \texttt{eventId} giữa outbox và dữ liệu tại server trung tâm.
+Tiêu chí đánh giá là sự kiện đã được ghi nhận bền vững không bị mất
+và việc gửi lại không tạo bản ghi nghiệp vụ trùng.
+
+\subsubsection{Bảo mật mã QR (NFR-SEC-01)}
+
+Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng mã QR động
+được ký bằng HMAC và làm mới sau mỗi 30 giây. Kiosk kiểm tra chữ ký,
+thời gian hiệu lực và phiên bản khóa theo chính sách xác thực đã xác
+định. Ngoài ra, kiosk lưu dấu các mã đã được chấp nhận trong khoảng
+thời gian áp dụng để từ chối việc quét lại cùng mã. Khóa bí mật dùng
+để xác thực được lưu tại thành phần kiosk theo thiết kế; API cung cấp
+mã QR không trả khóa HMAC cho ứng dụng của nhân viên. Đồng hồ của
+các thành phần liên quan cần được đồng bộ để hạn chế sai lệch thời gian
+khi xác thực.
+
+Các cơ chế này được mô tả trong ADR-02 và ADR-03; ADR-06 xác định
+môi trường triển khai liên quan. Việc kiểm chứng sẽ sử dụng các trường
+hợp mã sai chữ ký, mã ngoài cửa sổ thời gian cho phép, mã đã hết hạn
+và mã bị quét lại. Các trường hợp không hợp lệ phải bị từ chối theo
+chính sách xác thực. Việc lưu trữ khóa tại thiết bị biên cũng cần được
+đánh giá về quyền truy cập và nguy cơ lộ khóa.
+
+\subsubsection{Kiểm soát truy cập và kiểm toán (NFR-AUTH-01)}
+
+Để bảo đảm người dùng chỉ thực hiện các thao tác được cấp phép, hệ
+thống áp dụng kiểm soát truy cập dựa trên vai trò (RBAC) và giới hạn
+phạm vi dữ liệu theo quyền của từng nhóm người dùng. Những thao tác
+ghi dữ liệu chấm công, thay đổi cấu hình hoặc điều chỉnh thông tin
+thuộc phạm vi kiểm toán phải tạo bản ghi audit. Nhật ký được thiết kế
+theo hướng chỉ bổ sung bản ghi, hỗ trợ truy vấn theo thời gian, người
+thực hiện, đối tượng và loại thao tác nhằm phục vụ đối soát và điều
+tra sự cố.
+
+Các cơ chế này được xác định trong ADR-09. Việc kiểm chứng sẽ thử
+các thao tác với tài khoản có quyền phù hợp và không phù hợp, đồng
+thời kiểm tra các thao tác thuộc phạm vi kiểm toán có tạo bản ghi
+audit đầy đủ và có thể tra cứu hay không. Tiêu chí đánh giá là yêu
+cầu trái quyền phải bị từ chối, còn các sự kiện cần kiểm toán phải
+được ghi nhận theo chính sách đã thống nhất.
+
+\subsubsection{Sẵn sàng dữ liệu HR/Payroll (NFR-HR-01)}
+
+Để đáp ứng thời hạn cung cấp dữ liệu chấm công phục vụ đối soát trước
+12:00 ngày đầu tháng, hệ thống được thiết kế để tự động tạo và gửi
+dữ liệu HR/Payroll theo lịch đã xác định. Theo ADR-08, tác vụ gửi dữ
+liệu dự kiến được kích hoạt lúc 00:30 ngày 1 hằng tháng; đồng thời,
+hệ thống cung cấp API để HR/Payroll có thể chủ động lấy lại dữ liệu
+khi cần. Kết quả gửi, trạng thái xác nhận và các trường hợp sai lệch
+được ghi nhận để hỗ trợ việc gửi lại và đối soát.
+
+Việc kiểm chứng sẽ sử dụng API giả lập HR/Payroll để kiểm tra lịch
+chạy, cấu trúc dữ liệu, phản hồi xác nhận và tình huống hệ thống bên
+ngoài tạm thời không sẵn sàng. Tiêu chí đánh giá là dữ liệu của kỳ
+đối soát phải sẵn sàng trước 12:00 ngày đầu tháng; nếu lần gửi tự động
+không thành công, hệ thống phải có trạng thái và cơ chế cho phép thực
+hiện lại hoặc để hệ thống bên ngoài lấy dữ liệu theo thiết kế.
+
+\subsubsection{Bảo vệ dữ liệu cá nhân (NFR-PRIV-01)}
+
+Để hạn chế nguy cơ truy cập và tiết lộ dữ liệu cá nhân trái phép, hệ
+thống được thiết kế triển khai trên hạ tầng nội bộ, với các thành phần
+tại nhà máy và server trung tâm kết nối qua VPN theo ADR-06. Dữ liệu
+được cung cấp cho từng chức năng phải giới hạn theo mục đích sử dụng
+và quyền truy cập. Đối với dữ liệu gửi sang HR/Payroll, hệ thống chỉ
+truyền các trường cần thiết cho việc đối soát chấm công theo đặc tả
+giao tiếp. Quyền xem, điều chỉnh và xuất dữ liệu cần được kiểm soát;
+các thao tác thuộc phạm vi kiểm toán phải được ghi nhận theo ADR-09.
+ADR-10 quy định định hướng lưu dữ liệu cá nhân trong hạ tầng nội bộ,
+giới hạn trường dữ liệu và thời hạn lưu giữ.
+
+Việc kiểm chứng sẽ rà soát các trường dữ liệu được thu thập, lưu trữ
+và truyền sang hệ thống ngoài; kiểm thử quyền truy cập theo vai trò;
+đồng thời đối chiếu thời hạn lưu giữ và mục đích xử lý với các quy
+định pháp luật áp dụng. Tiêu chí đánh giá là dữ liệu chỉ được truy cập
+và xử lý trong phạm vi được phép, dữ liệu truyền sang HR/Payroll
+không chứa các trường ngoài nhu cầu đã xác định và các yêu cầu tuân
+thủ phải được kiểm tra riêng trước khi kết luận hệ thống đáp ứng
+quy định pháp luật.
+
+Nhìn chung, các cơ chế trên tạo mối liên hệ giữa yêu cầu phi chức năng
+và các quyết định kiến trúc tương ứng. Bảng ADR tại Mục~8 ghi lại
+quyết định và phạm vi ảnh hưởng của từng cơ chế; các kịch bản chất
+lượng tại Mục~3 và Mục~4 cung cấp phương pháp kiểm chứng. Nếu kết
+quả kiểm thử không đạt tiêu chí đã thống nhất, nhóm cần xem xét lại
+cơ chế liên quan và cập nhật ADR tương ứng thay vì mặc định rằng
+quyết định kiến trúc đã đáp ứng yêu cầu.
