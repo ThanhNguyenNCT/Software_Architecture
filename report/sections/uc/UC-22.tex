@@ -1,7 +1,6 @@
 % UC-22: Ghi sự kiện khi không gửi được lên server
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-22}{Ghi sự kiện khi không gửi được lên server}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Kiosk tiếp tục cho nhân viên qua cổng và giữ sự kiện trong outbox khi không gửi được lên server, bất kể lý do là mất WAN, mất LAN tới edge server hay server lỗi. Không sự kiện nào bị mất (RB-02).}
 \ucfield{Actor chính}{Employee (quét như bình thường)}
 \ucfield{Actor phụ}{Turnstile Control System}
@@ -27,8 +26,7 @@
 \ucfield{Ghi chú}{
 \begin{itemize}
   \item Outbox nằm trên đĩa của kiosk, không nằm trên edge server, để vẫn ghi được khi mất LAN tới edge.
-  \item Dung lượng outbox cần đủ cho ít nhất hai ngày quét của kiosk; con số cụ thể do TV3 tính từ tải ở Mục~\ref{subsec:quantitative-load}.
+  \item Dung lượng outbox cần đủ cho ít nhất hai ngày quét của kiosk; con số cụ thể tính từ tải ở Mục~\ref{subsec:quantitative-load}.
   \item Không có đồng bộ hai chiều: trong thời gian mất kết nối kiosk không nhận dữ liệu từ server (GT-04).
 \end{itemize}}
-\ucfield{Điểm cần review}{Dung lượng outbox tối thiểu. Phối hợp: TV3.}
 \end{usecasespec}

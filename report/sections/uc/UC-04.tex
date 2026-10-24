@@ -1,7 +1,6 @@
 % UC-04: Cấp, khóa, thu hồi chứng danh QR
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-04}{Cấp, khóa, thu hồi chứng danh QR}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Quản lý vòng đời chứng danh QR của nhân viên: cấp khi nhân viên vào làm, khóa tạm khi nghi bị lạm dụng, thu hồi khi nghỉ việc. Kiosk phải từ chối chứng danh bị khóa hoặc thu hồi dù không gọi server khi quét.}
 \ucfield{Actor chính}{HR Staff}
 \ucfield{Actor phụ}{Không có}
@@ -25,5 +24,4 @@
 \ucfield{Quy tắc liên quan}{BR-14, BR-15, BR-16}
 \ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01}
 \ucfield{Ghi chú}{Kiosk mất kết nối vẫn chấp nhận mã của nhân viên vừa bị thu hồi cho đến khi nhận danh sách mới; tuy vậy UC-01 đã ngừng cấp mã nên nhân viên chỉ còn dùng được mã đã lấy trong tối đa 90 giây. Thay khóa HMAC khi mất kiosk là việc khác, do quản trị viên làm qua UC-42.}
-\ucfield{Điểm cần review}{Độ trễ chấp nhận được khi kiosk mất kết nối chưa nhận danh sách thu hồi. Phối hợp: TV3 (NFR-SEC-01).}
 \end{usecasespec}

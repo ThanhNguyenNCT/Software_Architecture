@@ -1,7 +1,6 @@
 % UC-10: Đăng ký kiosk và cổng
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-10}{Đăng ký kiosk và cổng}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Quản trị viên đăng ký một kiosk mới cùng cổng xoay nó điều khiển, khai báo làn vào hoặc ra, và cấp cho kiosk khóa xác minh QR để kiosk tự kiểm tra mã khi quét.}
 \ucfield{Actor chính}{System Administrator}
 \ucfield{Actor phụ}{Turnstile Control System (kiểm tra kết nối)}
@@ -32,5 +31,4 @@
 \ucfield{Quy tắc liên quan}{BR-05, BR-15; GT-03}
 \ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01}
 \ucfield{Ghi chú}{Mỗi kiosk gắn với một làn và một cổng xoay. Làn quyết định hướng sự kiện (BR-05) nên đổi làn là thay đổi cấu hình có audit. Khóa xác minh QR nằm trên mọi kiosk; rủi ro này đã nêu ở Mục~\ref{subsec:assumptions} và được xử lý trong thiết kế bảo mật (Mục~\ref{subsec:qr-security}).}
-\ucfield{Điểm cần review}{Không có.}
 \end{usecasespec}

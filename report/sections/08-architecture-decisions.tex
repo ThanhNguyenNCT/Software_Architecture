@@ -5,27 +5,27 @@
 \section{Quyết định kiến trúc}\label{sec:adr}
 
 Mục này ghi lại các quyết định kiến trúc quan trọng của hệ thống dưới dạng
-ADR, theo mẫu ở Phụ lục~\ref{sec:adr-template}. Bảng~\ref{tab:adr-list}
+ADR. Bảng~\ref{tab:adr-list}
 liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết định phục vụ.
 
-\begin{xltabular}{\textwidth}{|p{1.5cm}|X|p{4.2cm}|p{1.3cm}|}
+\begin{xltabular}{\textwidth}{|p{1.5cm}|X|p{5cm}|}
   \caption{Danh sách quyết định kiến trúc}\label{tab:adr-list}\\
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} & \textbf{Người viết} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} \\ \hline
   \endfirsthead
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} & \textbf{Người viết} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} \\ \hline
   \endhead
-  ADR-01 & Chọn Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability & TV4 \\ \hline
-  ADR-02 & Dùng mã QR động ký HMAC, đổi mỗi 30 giây & Security; NFR-SEC-01 & TV6 \\ \hline
-  ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 & TV6 \\ \hline
-  ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 & TV6 \\ \hline
-  ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox có \texttt{eventId} & Availability, Data Integrity; NFR-DUR-01 & TV6 \\ \hline
-  ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01, NFR-PER-01 & TV6 \\ \hline
-  ADR-07 & Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm & Data Integrity, Interoperability; NFR-DUR-01 & TV6 \\ \hline
-  ADR-08 & Gửi dữ liệu HR/Payroll: tự đẩy 00:30 ngày 1 và API cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 & TV6 \\ \hline
-  ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 & TV6 \\ \hline
-  ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Security; NFR-PRIV-01 & TV6 \\ \hline
+  ADR-01 & Chọn Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability \\ \hline
+  ADR-02 & Dùng mã QR động ký HMAC, đổi mỗi 30 giây & Security; NFR-SEC-01 \\ \hline
+  ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 \\ \hline
+  ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 \\ \hline
+  ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox có \texttt{eventId} & Availability, Data Integrity; NFR-DUR-01 \\ \hline
+  ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01, NFR-PER-01 \\ \hline
+  ADR-07 & Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm & Data Integrity, Interoperability; NFR-DUR-01 \\ \hline
+  ADR-08 & Gửi dữ liệu HR/Payroll: tự đẩy 00:30 ngày 1 và API cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 \\ \hline
+  ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 \\ \hline
+  ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Security; NFR-PRIV-01 \\ \hline
 \end{xltabular}
 
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:

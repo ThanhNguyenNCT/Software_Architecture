@@ -1,7 +1,6 @@
 % UC-33: Gửi dữ liệu chấm công sang HR/Payroll
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-33}{Gửi dữ liệu chấm công sang HR/Payroll}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Đưa dữ liệu chấm công của tháng trước sang HR/Payroll trước 12:00 ngày 1. Hệ thống tự gửi từ 00:30, gửi lại khi lỗi; HR/Payroll cũng có thể tự lấy dữ liệu qua API. Mỗi lô được xác nhận bằng số bản ghi và checksum để không thiếu và không trùng.}
 \ucfield{Actor chính}{Bộ lập lịch của hệ thống (tự động)}
 \ucfield{Actor phụ}{HR/Payroll System; HR Staff (theo dõi, gửi lô bổ sung); System Administrator (nhận cảnh báo)}
@@ -33,5 +32,4 @@
   \item API của HR/Payroll do nhóm định nghĩa và giả lập (GT-07). Định dạng lô sẽ được đặc tả cùng thiết kế interface.
   \item Dữ liệu gửi chỉ gồm mã nhân viên và số liệu chấm công, không gồm thông tin liên lạc (Mục~\ref{subsec:personal-data-compliance}).
 \end{itemize}}
-\ucfield{Điểm cần review}{Định dạng lô và API do TV5 đặc tả cùng interface.}
 \end{usecasespec}

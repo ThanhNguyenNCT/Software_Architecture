@@ -226,8 +226,7 @@ phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nh
 
 Giả định là điều nhóm coi là đúng để thiết kế, dù đề bài không nói tới
 hoặc chưa xác nhận. Ràng buộc là giới hạn cố định mà thiết kế phải tuân
-theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Nội dung khớp tab Giả
-định trong file kế hoạch nhóm, chốt ngày 13/10/2026. Thuật ngữ viết tắt
+theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Thuật ngữ viết tắt
 được giải thích ở Phụ lục~\ref{sec:glossary}.
 
 \subsubsection{Giả định thiết kế}
@@ -282,15 +281,15 @@ theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. N
   RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. & Đề bài; nhóm cụ thể hóa \\ \hline
   RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. & Đề bài \\ \hline
   RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. & Đề bài \\ \hline
-  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dự kiến dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. TV3 kiểm tra số hiệu và hiệu lực ở Mục~3 trước khi trích dẫn. & Đề bài; tab Giả định \\ \hline
+  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~3. & Đề bài \\ \hline
   RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. & Nhóm chọn theo kỹ năng thành viên và yêu cầu hiện thực ở M2 \\ \hline
   RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. & Điều kiện của nhóm \\ \hline
 \end{xltabular}
 
 \subsubsection{Rủi ro đã biết của các giả định}
 
-Reviewer của nhóm nêu một số điểm yếu trong các giả định trên. Nhóm
-giữ nguyên quyết định và ghi lại rủi ro để xử lý ở các mục sau:
+Các giả định trên có một số rủi ro đã biết. Cách xử lý từng rủi ro
+được trình bày ở các mục sau:
 \begin{itemize}
   \item GT-03: secret nằm trên mọi kiosk. Mất một kiosk có thể làm lộ khóa. Cách quản lý và thay khóa trình bày ở Mục~3 và ADR ở Mục~8.
   \item GT-01 và GT-03: mỗi kiosk tự nhớ mã đã dùng. Cùng một mã có thể được quét ở hai kiosk khác nhau trong cửa sổ hiệu lực 90 giây. Anti-passback và đối soát phát hiện trường hợp này sau khi xảy ra.
