@@ -16,7 +16,7 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
   \hline
   \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} & \textbf{Người viết} \\ \hline
   \endhead
-  ADR-01 & Đề xuất Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability & TV4 \\ \hline
+  ADR-01 & Chọn Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability & TV4 \\ \hline
   ADR-02 & Dùng mã QR động ký HMAC, đổi mỗi 30 giây & Security; NFR-SEC-01 & TV6 \\ \hline
   ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 & TV6 \\ \hline
   ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 & TV6 \\ \hline
@@ -31,7 +31,7 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
 % mã QR -> kiosk -> cổng -> offline -> hạ tầng -> đồng bộ -> HR -> bảo mật dữ liệu.
 
-\begin{adr}{ADR-01}{Đề xuất Service-based Architecture}{Đề xuất}
+\begin{adr}{ADR-01}{Chọn Service-based Architecture}{Chấp nhận}
   \adrfield{Bối cảnh}{%
     Hệ thống chấm công và kiểm soát ra vào của TMC phục vụ khoảng 1.400
     nhân viên tại hai nhà máy Bình Dương và Long An. Các yêu cầu quan trọng
@@ -41,10 +41,10 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     hệ thống HR/Payroll hiện hữu (RB-04, RB-07). Mục~5 so sánh sáu kiểu
     kiến trúc theo bảy tiêu chí có trọng số. Trong bản ma trận hiện tại,
     Service-based Architecture đạt 80/100, cao nhất trong các phương án
-    được chấm. Các điểm số là đánh giá của nhóm và cần được xác nhận trước
-    khi xem đây là quyết định cuối cùng.}
+    được chấm. Nhóm đã thống nhất ma trận, trọng số và lựa chọn
+    Service-based Architecture cho thiết kế M1.}
   \adrfield{Quyết định}{%
-    Nhóm đề xuất Service-based Architecture làm kiểu kiến trúc cho hệ thống.
+    Nhóm chọn Service-based Architecture làm kiểu kiến trúc cho hệ thống.
     Các năng lực chính được phân chia thành những dịch vụ có trách nhiệm
     rõ ràng, giao tiếp qua API hoặc cơ chế truyền sự kiện phù hợp. Kiosk
     vẫn kiểm tra QR và gọi cổng xoay trực tiếp trong LAN để đáp ứng ngân
@@ -54,8 +54,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     toàn công ty, web portal, báo cáo và tích hợp HR/Payroll (ADR-08).
     Các ranh giới dịch vụ phải được xác định theo trách nhiệm nghiệp vụ,
     tránh chia nhỏ quá mức hoặc tạo nhiều dịch vụ chỉ để phản ánh cấu trúc
-    kỹ thuật. Trạng thái vẫn là ``Đề xuất'' cho đến khi nhóm thống nhất
-    kết quả ma trận và xác nhận quyết định.}
+    kỹ thuật. Quyết định được chấp nhận cho thiết kế M1; các đặc tính
+    chất lượng vẫn phải được kiểm chứng khi hiện thực ở M2.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
       \item \textit{Modular Monolith}: đạt 76/100 trong ma trận hiện tại,
@@ -91,8 +91,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         tiết vẫn được ghi riêng trong ADR tương ứng.
     \end{itemize}}
   \adrfield{Kiểm chứng}{%
-    Trước khi chấp nhận chính thức, nhóm cần xác nhận ma trận và trọng số
-    tại Mục~5, sau đó kiểm chứng các driving characteristics bằng kịch bản
+    Ma trận và trọng số tại Mục~5 là cơ sở lựa chọn đã được nhóm
+    thống nhất. Khi hiện thực ở M2, kiểm chứng các driving characteristics bằng kịch bản
     đã nêu ở Mục~4: đo thời gian từ lúc nhận lượt quét đến lệnh mở cổng
     với tải đổi ca và ngân sách 2 giây (QA-01); ngắt WAN/LAN và đối chiếu
     \texttt{eventId} sau khi khôi phục để bảo đảm không thiếu hoặc trùng
@@ -304,9 +304,11 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         thường tới edge server trong LAN; edge giữ sự kiện trong hàng đợi
         (ADR-07), outbox của kiosk không phải dùng tới. \emph{Mất LAN tới
         edge hoặc edge ngừng}: kiosk dùng outbox theo UC-22. \emph{Cổng xoay
-        lỗi hoặc kiosk mất điện}: kiosk không mở được cổng nên không ghi sự
-        kiện; bảo vệ mở cổng thủ công (UC-12), HR bổ sung chấm công qua
-        UC-32. Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
+        lỗi hoặc kiosk mất điện}: không ghi nhận một lượt qua cổng thành
+        công. Nếu đã lưu outbox trước khi gọi cổng, giữ sự kiện với kết
+        quả ``cổng lỗi'' để giám sát, không tính vào chấm công (UC-20, E6).
+        Bảo vệ mở cổng thủ công (UC-12), HR bổ sung chấm công qua UC-32.
+        Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
         vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
         thay vì ghi đè (UC-22, E1).
     \end{itemize}}

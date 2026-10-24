@@ -5,7 +5,7 @@
 
 % --- Đánh dấu việc chưa làm. Đổi \showtodostrue -> \showtodosfalse trước khi nộp.
 \newif\ifshowtodos
-\showtodostrue
+\showtodosfalse
 \newcommand{\todo}[1]{\ifshowtodos{\color{red}\textbf{[TODO]} #1}\fi}
 
 % --- Ô giữ chỗ cho hình chưa vẽ: \placeholderfig{Tên hình}{label}
@@ -23,6 +23,18 @@
     \includegraphics[width=#4\textwidth]{#1}
     \caption{#2}\label{#3}
   \end{figure}}
+
+% Sơ đồ rất rộng: dùng một trang ngang, giữ nguyên nguồn và label.
+\newcommand{\widediagram}[3]{%
+  \clearpage
+  \begin{landscape}
+  \begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{#1}
+    \caption{#2}\label{#3}
+  \end{figure}
+  \end{landscape}
+  \clearpage}
 
 % --- Mẫu ADR: \begin{adr}{ADR-01}{Tiêu đề}{Chấp nhận} ... \end{adr}
 %     Bên trong dùng \adrfield{Bối cảnh}{...}. Đủ 6 trường theo thứ tự:

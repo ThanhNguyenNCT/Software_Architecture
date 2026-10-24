@@ -125,6 +125,12 @@ latexmk -c         # dọn file trung gian
 
 Không dùng latexmk thì chạy: `pdflatex main` → `bibtex main` → `pdflatex main` ×2.
 
+Trên Windows có MiKTeX nhưng chưa có Perl, chạy `./report/build.ps1` từ
+thư mục gốc. Script dùng trực tiếp pdfLaTeX và BibTeX, xuất
+`report/build/main.pdf` và kiểm tra tham chiếu sau ba lượt biên dịch.
+Muốn build vào thư mục mới để tránh dùng file trung gian cũ:
+`./report/build.ps1 -OutputDirectory build/final`.
+
 ### Build trên Overleaf
 
 Nén thư mục `report/` thành zip → Overleaf: *New Project → Upload Project*. Compiler: **pdfLaTeX**, main document: `main.tex`.

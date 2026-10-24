@@ -177,17 +177,18 @@ Ranh giới module hoặc service phải rõ ràng để nhóm dễ thay đổi,
 
 Ma trận đánh giá được xây dựng từ các driving characteristics đã xác định ở Mục 4. Reliability / Data Integrity, Performance, Availability, Security và Interoperability được ưu tiên cao vì ảnh hưởng trực tiếp đến hoạt động chấm công, mở cổng và tích hợp dữ liệu của TMC. Độ đơn giản vận hành và Scalability được bổ sung để bảo đảm phương án được chọn phù hợp với quy mô hiện tại của dự án.
 
-Nhóm sử dụng thang điểm từ 1 đến 5 để đánh giá từng architecture style. Điểm số, tổng điểm và thứ hạng sẽ được các thành viên thống nhất sau khi cùng xem xét trade-off của từng phương án.
+Nhóm sử dụng thang điểm từ 1 đến 5 để đánh giá từng architecture style. Điểm số, tổng điểm và thứ hạng đã được nhóm thống nhất sau khi xem xét trade-off của từng phương án.
 
+{\setlength{\tabcolsep}{4pt}
 \begin{longtable}{|
 >{\centering\arraybackslash}m{2.6cm}|
 >{\centering\arraybackslash}m{1.25cm}|
->{\centering\arraybackslash}m{1.35cm}|
->{\centering\arraybackslash}m{1.35cm}|
->{\centering\arraybackslash}m{1.35cm}|
->{\centering\arraybackslash}m{1.35cm}|
->{\centering\arraybackslash}m{1.35cm}|
->{\centering\arraybackslash}m{1.35cm}|}
+>{\centering\arraybackslash}m{1.4cm}|
+>{\centering\arraybackslash}m{1.4cm}|
+>{\centering\arraybackslash}m{1.4cm}|
+>{\centering\arraybackslash}m{1.4cm}|
+>{\centering\arraybackslash}m{1.4cm}|
+>{\centering\arraybackslash}m{1.4cm}|}
 \hline
 \rowcolor{gray!20}
 \textbf{Tiêu chí} &
@@ -227,7 +228,7 @@ Availability khi mất WAN & 15\% & 2 & 3 & 4 & 3 & 4 & 4 \\
 \hline
 Security & 15\% & 4 & 4 & 4 & 4 & 3 & 3 \\
 \hline
-Interoperability & 10\% & 3 & 3 & 5 & 5 & 5 & 4 \\
+Inter\-operability & 10\% & 3 & 3 & 5 & 5 & 5 & 4 \\
 \hline
 Đơn giản và khả năng vận hành & 10\% & 5 & 5 & 3 & 2 & 3 & 1 \\
 \hline
@@ -237,6 +238,7 @@ Scalability & 5\% & 2 & 3 & 4 & 5 & 4 & 5 \\
 \caption{Ma trận đánh giá các architecture style cho hệ thống TMC}
 \label{tab:architecture-style-matrix}
 \end{longtable}
+}
 
 \noindent
 \textbf{Quy ước chấm điểm:}
@@ -334,7 +336,7 @@ Space-based Architecture
 \label{subsec:chosen-architecture-style}
 
 Dựa trên Bảng~\ref{tab:architecture-style-result},
-nhóm đề xuất \textbf{Service-based Architecture} làm
+nhóm chọn \textbf{Service-based Architecture} làm
 kiểu kiến trúc chính cho hệ thống TMC. Phương án đạt
 80/100 điểm, cao nhất trong sáu kiến trúc được đánh giá.
 
@@ -375,9 +377,9 @@ lỗi phù hợp.
 
 \textbf{Điều kiện kiểm chứng}
 
-Trước khi chốt quyết định, nhóm cần đối chiếu kết quả
-đánh giá với các Architecture Characteristics và NFR
-đã thống nhất. Các kiểm thử cần tập trung vào:
+Sau khi chốt kiểu kiến trúc, nhóm cần kiểm chứng việc đáp ứng
+các Architecture Characteristics và NFR khi hiện thực ở M2.
+Các kiểm thử cần tập trung vào:
 
 \begin{itemize}
     \item Hiệu năng phản hồi tại kiosk theo tải mục tiêu.
@@ -387,7 +389,7 @@ Trước khi chốt quyết định, nhóm cần đối chiếu kết quả
 \end{itemize}
 
 Trên cơ sở kết quả đánh giá hiện tại, Service-based
-Architecture được đề xuất làm phương án ưu tiên để phát
-triển thiết kế chi tiết. Quyết định chính thức sẽ được
-ghi nhận trong ADR sau khi nhóm thống nhất điểm số và
-phạm vi triển khai.
+Architecture được nhóm chọn để phát triển thiết kế chi tiết.
+Quyết định chính thức được ghi tại ADR-01
+(Mục~\ref{adr:ADR-01}); việc chấp nhận thiết kế không thay thế
+kiểm thử chất lượng của bản hiện thực ở M2.
