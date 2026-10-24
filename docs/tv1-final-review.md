@@ -1,7 +1,11 @@
 # TV1 — Soát tích hợp và xuất PDF M1
 
+> Bản nộp đã build lại theo chốt của TV1: bỏ UC-32, không tích hợp SSO,
+> chỉ in QR tạm tại điểm quét sau khai báo và xác minh trực tiếp.
+> `report/main.pdf` hiện có 150 trang và 21 UC.
+
 Ngày: 24/10/2026. Người phụ trách: Nguyễn Công Thành (TV1).
-Nguồn đầu vào: `main` tại `53ab53f` và file kế hoạch nhóm do người dùng cung cấp.
+Nguồn đầu vào: `main` tại `5890452` (PR #35) và file kế hoạch nhóm do người dùng cung cấp.
 Phạm vi cuối cùng: hoàn tất báo cáo và xuất PDF; người dùng tự nộp LMS.
 
 ## Trạng thái task của TV1
@@ -9,7 +13,7 @@ Phạm vi cuối cùng: hoàn tất báo cáo và xuất PDF; người dùng t�
 | Task | Kết quả |
 |---|---|
 | T02, T05, T06, T07, T19 | Đã có trong bản tích hợp; đã soát lại liên kết và thuật ngữ liên quan. |
-| T30 | Đã ghép đủ mục 1–10, phụ lục, 22 đặc tả UC, 10 ADR và 12 sơ đồ. |
+| T30 | Đã ghép đủ mục 1–10, phụ lục, 21 đặc tả UC, 10 ADR và 12 sơ đồ. |
 | T31 — phần TV1 | Đã review mục 7 và mục 8 của TV6, đối chiếu với bối cảnh, UC và kiến trúc logic. Nhận xét ghi bên dưới. |
 | T32 — phần TV1 | Đã xử lý các lỗi biên tập và nhất quán nêu trong lần review này. |
 | T33 | Đã cập nhật bảng thành viên, quyết định style, truy vết, mục lục và tham chiếu; tắt cờ TODO. |
@@ -51,20 +55,27 @@ chữ ký review của các thành viên khác.
 
 ## Kiểm tra bản xuất
 
-Lệnh: `./report/build.ps1 -OutputDirectory build/final`.
+Lệnh: `./report/build.ps1 -OutputDirectory build/submission-verified-20261024`.
 
-- Bản PDF cuối có 158 trang, gồm hai trang ngang cho sơ đồ C4 L2/L3.
+- Bản PDF cuối có 150 trang, gồm hai trang ngang cho sơ đồ C4 L2/L3.
 - Ba lượt pdfLaTeX và một lượt BibTeX hoàn tất; không còn tham chiếu/citation
   chưa xác định, label trùng hoặc yêu cầu chạy lại để ổn định tham chiếu.
 - Không còn overfull box; không có `??`, TODO hoặc hình giữ chỗ trong PDF.
-- Đủ 22/22 UC trong bảng truy vết; đủ ADR-01–ADR-10; đủ 6 ô hoàn thành 100%.
+- Đủ 21/21 UC trong bảng truy vết; đủ ADR-01–ADR-10; đủ 6 ô hoàn thành 100%.
 - Tính độc lập ma trận: Layered 63; Modular Monolith 76; Service-based 80;
   Microservices 71; Event-driven 72; Space-based 71, khớp với báo cáo.
 - MiKTeX hiện tại vẫn phát thông báo `ignored error: Infinite glue shrinkage`
   khi chia một số bảng dài. Lệnh biên dịch trả mã 0; không tắt hay che thông báo
   trong log. Bản xuất được kiểm tra bằng ảnh render, không chỉ dựa vào mã trả về.
 
-Không xác nhận thay các cặp review TV2↔TV5, TV3↔TV4. Trạng thái review vốn có
-trong đặc tả UC được giữ lại; không tự gán ngày duyệt cho TV5. Các câu hỏi về
+Giữ phần dọn nội dung quy trình nhóm từ main: không đưa trạng thái hay câu hỏi
+review nội bộ vào bản nộp. Không xác nhận thay các cặp review TV2↔TV5, TV3↔TV4. Các câu hỏi về
 API thật, thời hạn lưu dữ liệu và kiểm chứng hiệu năng vẫn là đầu vào triển khai
 M2 hoặc xác nhận với TMC, không phải kết quả kiểm thử đã thực hiện ở M1.
+
+## Build sạch ngày 24/10/2026
+
+- Sửa `build.ps1` để ưu tiên `TEXINPUTS` tại thư mục build, tránh lấy nhầm mục lục cũ cạnh `main.tex`; khôi phục biến môi trường sau khi chạy.
+- Đã kiểm tra mục lục không còn UC-32; PDF không còn FR-4.3, ADJUSTMENT, luồng gửi QR tạm qua email hoặc câu hỏi review.
+- 150 trang vật lý: bìa không đánh số, chân trang từ `Trang 1/149` đến `Trang 149/149` khớp.
+- Thư mục build và bản PDF cũ dự phòng nằm trong `report/build/`, không commit. PDF đã kiểm tra được chép vào `report/main.pdf`.

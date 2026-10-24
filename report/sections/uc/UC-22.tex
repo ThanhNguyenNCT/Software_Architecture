@@ -16,7 +16,7 @@
 \ucbranch{A1 tại bước 2}{Outbox vượt 80\% dung lượng: kiosk vẫn ghi sự kiện mới và gửi cảnh báo (qua edge server nếu còn LAN, hoặc hiển thị trên màn hình cho bảo vệ). Kiosk không xóa hay ghi đè sự kiện chưa được server xác nhận (BR-09).}
 \ucbranch{A2 tại bước 2}{Danh sách thu hồi hoặc khóa xác minh mới chưa xuống được kiosk: kiosk dùng bản đang có. Rủi ro được nêu ở UC-04.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 2}{Outbox đầy hoàn toàn: kiosk ngừng nhận quét, hiển thị ``Kiosk tạm ngưng, vui lòng gặp bảo vệ''. Bảo vệ mở cổng qua UC-12 và nhân viên được HR bổ sung chấm công qua UC-32.}
+\ucbranch{E1 tại bước 2}{Outbox đầy hoàn toàn: kiosk ngừng nhận quét, hiển thị ``Kiosk tạm ngưng, vui lòng gặp bảo vệ''. Nhân viên chuyển sang trạm còn hoạt động để quét; không cho qua bằng QR khi chưa lưu được sự kiện, không cho HR nhập bù giờ công.}
 \ucbranch{E2 tại bước 2}{Mất kết nối tới cổng xoay hoặc kiosk mất điện: không thuộc UC này. Kiosk không mở được cổng nên không ghi sự kiện; bảo vệ dùng UC-12.}
 \ucfield{Hậu điều kiện thành công}{Mọi lượt quét được chấp nhận đều có trong outbox trên đĩa kiosk, chờ UC-23.}
 \ucfield{Hậu điều kiện thất bại}{Kiosk ngừng nhận quét; không có lượt nào qua cổng bằng QR mà không có bản ghi.}

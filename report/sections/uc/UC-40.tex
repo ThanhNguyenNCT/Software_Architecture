@@ -10,14 +10,14 @@
 \ucflow{Luồng chính}
 \ucstep{1}{Quản trị viên chọn tài khoản (hoặc tạo tài khoản mới cho Security Guard, System Administrator).}
 \ucstep{2}{Quản trị viên gán vai trò từ danh sách vai trò cố định (Bảng~\ref{tab:actors}) và phạm vi dữ liệu: bộ phận, nhà máy, trạm cổng hoặc toàn công ty.}
-\ucstep{3}{Hệ thống kiểm tra quy tắc tách nhiệm vụ: quản trị viên không tự gán quyền cho chính mình; vai trò System Administrator không kèm quyền điều chỉnh chấm công.}
+\ucstep{3}{Hệ thống kiểm tra quy tắc tách nhiệm vụ: quản trị viên không tự gán quyền cho chính mình; không vai trò nào được cấp quyền sửa giờ hoặc nhập bù chấm công. Quyền cấp mã tạm tại điểm quét phải được gán riêng kèm phạm vi trạm cho người phụ trách.}
 \ucstep{4}{Hệ thống lưu, buộc phiên hiện tại của tài khoản đó lấy lại quyền, và ghi audit với giá trị trước và sau.}
 \ucflow{Luồng thay thế}
 \ucbranch{A1 tại bước 2}{Thu hồi vai trò: hệ thống kết thúc ngay các phiên của tài khoản đối với chức năng bị thu hồi.}
 \ucbranch{A2 tại bước 1}{Rà soát quyền: hệ thống xuất danh sách tài khoản, vai trò, phạm vi và lần đăng nhập cuối để quản trị viên đối chiếu.}
 \ucflow{Ngoại lệ}
 \ucbranch{E1 tại bước 3}{Vi phạm tách nhiệm vụ: từ chối, ghi log.}
-\ucbranch{E2 tại bước 4}{Gỡ vai trò HR cuối cùng có quyền duyệt tại một nhà máy: cảnh báo vì UC-32 cần ít nhất hai HR; quản trị viên phải xác nhận.}
+\ucbranch{E2 tại bước 4}{Gán quyền cấp QR tạm nhưng thiếu phạm vi điểm quét hoặc nhà máy: từ chối lưu và yêu cầu khai báo đủ phạm vi.}
 \ucfield{Hậu điều kiện thành công}{Tài khoản có đúng vai trò và phạm vi; có audit.}
 \ucfield{Hậu điều kiện thất bại}{Quyền giữ nguyên.}
 \ucfield{FR liên quan}{FR-5.1}

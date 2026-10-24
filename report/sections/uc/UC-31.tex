@@ -6,21 +6,21 @@
 \ucfield{Actor phụ}{Production Supervisor (xác nhận thực tế có mặt khi HR hỏi, không sửa dữ liệu)}
 \ucfield{Trigger}{HR mở ``Đối soát'' cho một kỳ, hoặc nhận cảnh báo bất thường.}
 \ucfield{Tiền điều kiện}{HR đã đăng nhập, có quyền đối soát tại nhà máy.}
-\ucfield{Dependencies}{UC-12, UC-21, UC-23, UC-35 (nguồn bất thường); UC-32.}
+\ucfield{Dependencies}{UC-12, UC-21, UC-23, UC-35 (nguồn bất thường).}
 \ucflow{Luồng chính}
 \ucstep{1}{HR chọn kỳ và nhà máy.}
 \ucstep{2}{Hệ thống liệt kê bất thường theo loại: thiếu lượt, cờ anti-passback hoặc mã dùng lại (UC-21), mở cổng thủ công có mã nhân viên (UC-12), yêu cầu kiểm tra của nhân viên (UC-35), sự kiện đến sau khóa kỳ (UC-23).}
 \ucstep{3}{HR mở từng bất thường, xem sự kiện gốc và bản ghi audit liên quan.}
-\ucstep{4}{HR chọn ``Không cần sửa'' kèm ghi chú, hoặc tạo yêu cầu điều chỉnh (UC-32).}
+\ucstep{4}{HR ghi kết quả kiểm tra và giải thích dựa trên sự kiện gốc; không thêm lượt, sửa giờ hoặc xóa cờ của sự kiện.}
 \ucstep{5}{Hệ thống lưu kết quả xử lý và hiển thị số bất thường còn mở của kỳ.}
 \ucflow{Luồng thay thế}
 \ucbranch{A1 tại bước 3}{HR cần xác nhận thực tế: gửi câu hỏi tới Production Supervisor của bộ phận; supervisor trả lời có mặt hay không, câu trả lời đính kèm bất thường.}
 \ucflow{Ngoại lệ}
 \ucbranch{E1 tại bước 2}{Có kiosk chưa gửi hết outbox: hệ thống cảnh báo kết quả đối soát có thể thay đổi khi sự kiện đến.}
-\ucfield{Hậu điều kiện thành công}{Mỗi bất thường của kỳ có kết quả xử lý hoặc yêu cầu điều chỉnh.}
+\ucfield{Hậu điều kiện thành công}{Mỗi bất thường được kiểm tra có kết quả đối soát và giải thích; dữ liệu sự kiện gốc không đổi.}
 \ucfield{Hậu điều kiện thất bại}{Không có thay đổi dữ liệu.}
 \ucfield{FR liên quan}{FR-4.2}
 \ucfield{Quy tắc liên quan}{BR-06, BR-10, BR-11, BR-13, BR-14}
 \ucfield{NFR liên quan}{NFR-AUTH-01, NFR-HR-01}
-\ucfield{Ghi chú}{Đối soát không chặn việc gửi tự động lúc 00:30 ngày 1 (UC-33), vì hạn 12:00 ngày 1 quá ngắn để HR xử lý hết. Bất thường xử lý sau khi gửi được đưa vào lô bổ sung (BR-13).}
+\ucfield{Ghi chú}{Đối soát không chặn việc gửi tự động lúc 00:30 ngày 1 (UC-33), vì hạn 12:00 ngày 1 quá ngắn để HR xử lý hết. Chỉ sự kiện thực tế đến muộn qua đồng bộ mới làm phát sinh dữ liệu lô bổ sung (BR-13); ghi chú đối soát không tạo giờ công mới.}
 \end{usecasespec}

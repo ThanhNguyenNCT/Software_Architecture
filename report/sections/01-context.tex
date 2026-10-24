@@ -101,11 +101,11 @@ của từng nhóm.
 Lý do và đặc tả chi tiết nằm ở Mục~2.
 \begin{itemize}
   \item Mã QR động, đổi mỗi 30 giây và mỗi mã chỉ dùng một lần, để ảnh chụp màn hình không dùng lại được.
-  \item Mã QR tạm do HR cấp qua email khi nhân viên không dùng được điện thoại. Mã tạm hết hạn sau một ngày.
+  \item QR tạm chỉ được in tại điểm quét khi nhân viên khai báo đầy đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không gửi QR tạm qua email; mã hết hạn sau 24 giờ.
   \item Chống quẹt hộ (anti-passback): không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy.
   \item Bảo vệ mở cổng thủ công, bắt buộc ghi lý do và lưu audit.
   \item Khai báo ca làm việc để báo cáo phân biệt đi trễ, về sớm và ca qua đêm.
-  \item HR điều chỉnh dữ liệu chấm công theo quy trình có người duyệt, giữ lại giá trị trước và sau khi sửa.
+  \item Nhân viên gửi yêu cầu kiểm tra dữ liệu chấm công; HR đối chiếu và trả lời, không thêm lượt hoặc sửa giờ công.
 \end{itemize}
 
 \subsubsection{Ngoài phạm vi}
@@ -115,6 +115,7 @@ giới hạn trách nhiệm của hệ thống.
 \begin{itemize}
   \item Quản lý khách (visitor management).
   \item Tính lương. HR/Payroll tính lương. Hệ thống chỉ xuất dữ liệu chấm công.
+  \item Nhập bù, sửa giờ hoặc duyệt điều chỉnh chấm công thủ công; tích hợp SSO.
   \item Nghiệp vụ nhân sự khác: hợp đồng, nghỉ phép, đăng ký và duyệt tăng ca, đánh giá nhân viên. Các nghiệp vụ này vẫn nằm ở hệ thống HR hiện có.
   \item Phần cứng và firmware cổng xoay, gồm cơ chế mở cổng khi thoát hiểm. Hệ thống chỉ gửi lệnh qua API mà hệ thống cổng xoay cung cấp.
   \item Nhận diện bằng sinh trắc học (vân tay, khuôn mặt) hoặc thẻ từ. Mã QR là phương thức nhận diện duy nhất.
@@ -141,7 +142,7 @@ với hệ thống. Actor xuất hiện trong use case.
     \hline
     \rowcolor{gray!20}\textbf{Stakeholder} & \textbf{Quan tâm chính} & \textbf{Ảnh hưởng đến kiến trúc} \\ \hline
     Ban giám đốc TMC & Chi phí đầu tư và vận hành; số liệu chuyên cần của hai nhà máy. & Ưu tiên triển khai on-premise, chi phí thấp; cần báo cáo tổng hợp toàn công ty. \\ \hline
-    Phòng Nhân sự & Dữ liệu chấm công đúng, đủ, kịp hạn chốt công. & Hạn 12:00 ngày 1; quy trình điều chỉnh có duyệt; đối soát với HR/Payroll. \\ \hline
+    Phòng Nhân sự & Dữ liệu chấm công đúng, đủ, kịp hạn chốt công. & Hạn 12:00 ngày 1; đối soát từ sự kiện quét thực tế; không nhập bù chấm công thủ công. \\ \hline
     Nhân viên hai nhà máy & Qua cổng nhanh, không bị ghi sai công; thông tin cá nhân không bị lộ. & Phản hồi kiosk $\le$ 2 giây; mã QR chỉ chứa mã nhân viên và thời điểm, không chứa họ tên hay thông tin liên lạc; nhân viên xem được lịch sử chấm công của mình. \\ \hline
     Quản lý sản xuất & Biết ai có mặt trong ca, ai đi trễ. & Báo cáo theo bộ phận và ca; dữ liệu giới hạn theo bộ phận được giao. \\ \hline
     Đội bảo vệ & Cổng chạy ổn định; xử lý được trường hợp ngoại lệ. & Có quy trình mở cổng thủ công; cảnh báo khi kiosk hoặc cổng lỗi. \\ \hline
@@ -170,15 +171,15 @@ Mục~\ref{subsec:external-systems}.
   \endhead
   Employee (nhân viên) & Qua cổng vào và ra; kiểm tra công của mình. &
     Hiển thị mã QR của mình; xem lịch sử chấm công của bản thân; báo sai sót để HR xử lý. Không xem dữ liệu người khác. &
-    Ứng dụng di động, web portal, email (mã tạm) \\ \hline
+    Ứng dụng di động, web portal; bản in QR tạm tại điểm quét \\ \hline
   Production Supervisor (quản lý sản xuất) & Theo dõi số người có mặt của bộ phận trong ca. &
-    Xem chấm công và báo cáo của nhân viên thuộc bộ phận được giao. Không sửa dữ liệu chấm công. &
+    Xem chấm công và báo cáo của nhân viên thuộc bộ phận được giao. Chỉ được cấp/in QR tạm tại điểm quét khi được ủy quyền riêng và xác minh trực tiếp nhân viên. Không sửa dữ liệu chấm công. &
     Web portal \\ \hline
   HR Staff (nhân viên nhân sự) & Có dữ liệu chấm công chính xác để chốt công hằng tháng. &
-    Quản lý hồ sơ nhân viên và chứng danh QR; cấp QR tạm; lập và duyệt yêu cầu điều chỉnh chấm công; đối soát và gửi dữ liệu sang HR/Payroll. Người lập yêu cầu không tự duyệt. Phạm vi theo nhà máy được giao. &
+    Quản lý hồ sơ và chứng danh QR; xác minh trực tiếp thông tin và in QR tạm tại điểm quét; đối soát, trả lời yêu cầu kiểm tra và gửi dữ liệu sang HR/Payroll. Không sửa giờ hoặc nhập bù chấm công. Phạm vi theo nhà máy được giao. &
     Web portal \\ \hline
   Security Guard (bảo vệ) & Giữ cổng thông suốt và xử lý trường hợp ngoại lệ. &
-    Xem kết quả quét và thông tin tối thiểu của người qua cổng tại cổng phụ trách; mở cổng thủ công kèm lý do; báo lỗi kiosk hoặc cổng. Không cấp chứng danh. Không sửa chấm công. &
+    Xem kết quả quét và thông tin tối thiểu của người qua cổng tại cổng phụ trách; mở cổng thủ công kèm lý do; báo lỗi kiosk hoặc cổng. Không được tự ý mở cổng. Chỉ cấp/in QR tạm khi được ủy quyền riêng tại điểm quét và đã xác minh trực tiếp thông tin khai báo; không sửa chấm công. &
     Màn hình kiosk, web portal \\ \hline
   System Administrator (quản trị hệ thống) & Hệ thống chạy ổn định và cấu hình đúng. &
     Quản lý tài khoản, vai trò và quyền; cấu hình ca, kiosk, cổng, tích hợp; xem audit log và log hệ thống. Không mặc nhiên được sửa dữ liệu chấm công. &
@@ -192,8 +193,8 @@ Mục~\ref{subsec:external-systems}.
 \label{subsec:external-systems}
 Hệ thống trao đổi dữ liệu với ba hệ thống bên ngoài, liệt kê ở
 Bảng~\ref{tab:external-systems}. Hai hệ thống đầu do đề bài nêu và là
-actor phụ trong use case. Máy chủ email chỉ phục vụ việc gửi mã QR tạm
-(GT-02). Theo RB-04, hệ thống mới không được sửa các hệ thống này mà
+actor phụ trong use case. Máy chủ email phục vụ kích hoạt tài khoản và khôi phục mật khẩu
+(UC-03, UC-05), không gửi mã QR tạm (GT-02). Theo RB-04, hệ thống mới không được sửa các hệ thống này mà
 phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nhóm tự
 định nghĩa hợp đồng và dùng mock ở M2 (GT-07).
 
@@ -215,9 +216,9 @@ phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nh
       Hệ thống tự đẩy lúc 00:30 ngày 1 và retry khi lỗi (GT-06). Mỗi lô có \texttt{batchId}, gửi lại không tạo trùng; HR/Payroll xác nhận bằng số bản ghi và checksum. Hạn chót 12:00 ngày 1 (RB-03). &
       UC-33 \\ \hline
     Máy chủ email của TMC &
-      Nhận yêu cầu gửi mã QR tạm đến email của nhân viên. &
-      Email chỉ dùng cho mã tạm do HR cấp, hết hạn sau một ngày. Gửi lỗi thì hệ thống thử lại 3 lần rồi báo HR in mã trực tiếp. &
-      UC-02 \\ \hline
+      Gửi email kích hoạt tài khoản hoặc liên kết khôi phục mật khẩu. &
+      Không gửi QR tạm qua email. Việc kích hoạt và đặt lại mật khẩu chỉ gửi tới địa chỉ trong hồ sơ tài khoản. &
+      UC-03, UC-05 \\ \hline
   \end{tabularx}
 \end{table}
 
@@ -226,7 +227,9 @@ phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nh
 
 Giả định là điều nhóm coi là đúng để thiết kế, dù đề bài không nói tới
 hoặc chưa xác nhận. Ràng buộc là giới hạn cố định mà thiết kế phải tuân
-theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Thuật ngữ viết tắt
+theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Hệ thống không tích hợp SSO; QR tạm chỉ được cấp và in trực tiếp tại
+điểm quét sau xác minh thông tin; không có chức năng điều chỉnh
+chấm công thủ công. Thuật ngữ viết tắt
 được giải thích ở Phụ lục~\ref{sec:glossary}.
 
 \subsubsection{Giả định thiết kế}
@@ -243,8 +246,8 @@ theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. T
     Mã gồm \texttt{employeeId}, thời điểm và chữ ký HMAC. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
     Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. \\ \hline
   GT-02 & Mã QR tạm &
-    Email chỉ dùng để gửi mã QR tạm do HR cấp. Mã tạm hết hạn sau một ngày. &
-    Phục vụ nhân viên quên hoặc hỏng điện thoại mà không mở thêm kênh cấp mã thường xuyên. \\ \hline
+    Chỉ in QR tạm tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không cấp mã qua email. Mã hết hạn sau 24 giờ. &
+    Xác minh đúng nhân viên có mặt tại trạm; việc cấp mã không thay cho thao tác quét chấm công. \\ \hline
   GT-03 & Kiểm tra mã tại cổng &
     Kiosk tự kiểm tra mã bằng secret lưu sẵn. Kiosk không gọi server khi quét. &
     Đường quét không phụ thuộc mạng và server, để đạt thời gian phản hồi $\le$ 2 giây. \\ \hline

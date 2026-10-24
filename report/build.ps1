@@ -1,6 +1,7 @@
 param([string]$OutputDirectory = 'build')
 
 $ErrorActionPreference = 'Stop'
+$previousTexInputs = $env:TEXINPUTS
 Push-Location $PSScriptRoot
 try {
     foreach ($tool in 'pdflatex', 'bibtex') {
@@ -10,6 +11,8 @@ try {
     }
     $destination = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot $OutputDirectory))
     New-Item -ItemType Directory -Force -Path $destination | Out-Null
+    # Prefer this build's auxiliary files over stale main.toc/main.aux beside main.tex.
+    $env:TEXINPUTS = "$destination;$previousTexInputs"
 
     function Invoke-PdfPass([int]$Pass) {
         $transcript = Join-Path $destination "pdflatex-pass-$Pass.txt"
@@ -32,5 +35,6 @@ try {
     }
     Write-Output (Join-Path $destination 'main.pdf')
 } finally {
+    $env:TEXINPUTS = $previousTexInputs
     Pop-Location
 }

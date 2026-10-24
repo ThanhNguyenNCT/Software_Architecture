@@ -17,7 +17,7 @@ edge server của nhà máy, Trung tâm là server trung tâm của công ty. C�
 
 Tên component trong bảng bám theo sơ đồ C4 mức 3 ở
 Hình~\ref{fig:component}. Identity \& RBAC, QR issuance, Attendance \&
-anti-passback, Reporting \& reconciliation, Adjustment workflow,
+anti-passback, Reporting \& reconciliation,
 Append-only audit và HR batch coordinator thuộc Core Service.
 Device API, Event validation \& deduplication và Broker bridge / retry
 thuộc Edge Service. Các component có tiền tố Local cùng outbox,
@@ -41,7 +41,7 @@ không lặp lại ở mọi dòng. Tên container và vị trí triển khai t�
   \endhead
   \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
   UC-01 & Hiển thị mã QR động & Trung tâm & QR issuance & Identity \& RBAC; Portal API client & -- \\ \hline
-  UC-02 & Cấp mã QR tạm qua email & Trung tâm & QR issuance & Identity \& RBAC; Portal API client & Máy chủ email \\ \hline
+  UC-02 & Cấp và in QR tạm tại điểm quét & Điểm quét, Trung tâm & QR issuance & Identity \& RBAC; Portal API client & Máy in tại điểm quét \\ \hline
   UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
   UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Edge, Kiosk & QR issuance & Device API; Local QR verifier & -- \\ \hline
   UC-05 & Đăng nhập / đăng xuất & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
@@ -58,10 +58,9 @@ không lặp lại ở mọi dòng. Tên container và vị trí triển khai t�
   \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
   UC-30 & Xem báo cáo chấm công & Trung tâm & Reporting \& reconciliation & Portal API client & -- \\ \hline
   UC-31 & Đối soát chấm công & Trung tâm & Reporting \& reconciliation & Attendance \& anti-passback; Portal API client & -- \\ \hline
-  UC-32 & Điều chỉnh chấm công có duyệt & Trung tâm & Adjustment workflow & Identity \& RBAC; Portal API client & -- \\ \hline
   UC-33 & Gửi dữ liệu sang HR/Payroll & Trung tâm & HR batch coordinator & Reporting \& reconciliation; HR API adapter & HR/\allowbreak Payroll \\ \hline
   UC-34 & Tra cứu audit log & Trung tâm & Append-only audit & Identity \& RBAC; Portal API client & -- \\ \hline
-  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & Adjustment workflow & Portal API client & -- \\ \hline
+  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & Reporting \& reconciliation & Portal API client & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
   UC-40 & Quản lý vai trò và quyền & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
   UC-41 & Cấu hình ca làm việc & Trung tâm & Attendance \& anti-passback & Portal API client & -- \\ \hline
@@ -87,7 +86,7 @@ Một số điểm cần giữ khi gán component:
 \end{itemize}
 
 \subsubsection{Kiểm tra độ phủ}
-Bảng gồm đủ 22 use case được đặc tả ở
+Bảng gồm đủ 21 use case được đặc tả ở
 Mục~\ref{sec:functional-requirements}; mỗi use case có component chính.
 Các chức năng nghiệp vụ dùng chung tập trung ở Core Service, còn đường
 quét được phân rã thành các component tại Kiosk. Đối soát liên kiosk và
@@ -209,7 +208,7 @@ tại nhà máy và server trung tâm kết nối qua VPN theo ADR-06. Dữ li�
 được cung cấp cho từng chức năng phải giới hạn theo mục đích sử dụng
 và quyền truy cập. Đối với dữ liệu gửi sang HR/Payroll, hệ thống chỉ
 truyền các trường cần thiết cho việc đối soát chấm công theo đặc tả
-giao tiếp. Quyền xem, điều chỉnh và xuất dữ liệu cần được kiểm soát;
+giao tiếp. Quyền xem, quản lý hồ sơ và xuất dữ liệu cần được kiểm soát;
 các thao tác thuộc phạm vi kiểm toán phải được ghi nhận theo ADR-09.
 ADR-10 quy định định hướng lưu dữ liệu cá nhân trong hạ tầng nội bộ,
 giới hạn trường dữ liệu và thời hạn lưu giữ.

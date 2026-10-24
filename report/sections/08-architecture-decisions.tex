@@ -120,7 +120,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     kỳ kế tiếp, không bao giờ nhận khóa (UC-01). Kiosk chấp nhận lệch
     $\pm$1 chu kỳ nên một mã có hiệu lực tối đa 90 giây (BR-02), và mỗi mã
     chỉ được chấp nhận một lần (BR-03). Nhân viên quên hoặc hỏng điện thoại
-    dùng mã tạm 24 giờ do HR cấp qua email (BR-04). Lý do chọn: ảnh chụp màn
+    dùng mã tạm 24 giờ in tại điểm quét sau khi HR/người phụ trách có
+    quyền xác minh trực tiếp thông tin khai báo (BR-04); không gửi QR qua email. Lý do chọn: ảnh chụp màn
     hình nhanh chóng hết hạn mà không cần thêm phần cứng; HMAC là thuật toán
     chuẩn, kiểm tra nhanh và kiosk tự kiểm tra được (ADR-03).}
   \adrfield{Phương án đã cân nhắc}{%
@@ -307,7 +308,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         lỗi hoặc kiosk mất điện}: không ghi nhận một lượt qua cổng thành
         công. Nếu đã lưu outbox trước khi gọi cổng, giữ sự kiện với kết
         quả ``cổng lỗi'' để giám sát, không tính vào chấm công (UC-20, E6).
-        Bảo vệ mở cổng thủ công (UC-12), HR bổ sung chấm công qua UC-32.
+        Việc mở cổng thủ công chỉ theo quy trình được cấp quyền (UC-12),
+        không thay thế lượt quét và không cho HR nhập bù chấm công.
         Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
         vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
         thay vì ghi đè (UC-22, E1).
@@ -505,7 +507,7 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     HR/Payroll: cho mock trả lỗi, trả xác nhận lệch và nhận trùng
     \texttt{batchId}. Lô phải được xác nhận trước 12:00 và phía nhận không
     có bản ghi trùng (kịch bản QA-05).}
-  \adrfield{Liên quan}{NFR: NFR-HR-01; FR/UC: FR-4.4, UC-31, UC-32, UC-33;
+  \adrfield{Liên quan}{NFR: NFR-HR-01; FR/UC: FR-4.4, UC-31, UC-33;
     ADR: ADR-06; giả định, ràng buộc, quy tắc: GT-06, GT-07, RB-03, RB-04,
     BR-11 đến BR-13.}
 \end{adr}
@@ -515,8 +517,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     nhân viên chỉ xem dữ liệu của mình tới ban giám đốc xem toàn công ty
     (Bảng~\ref{tab:actors}). Đề bài yêu cầu phân quyền theo vai trò và audit
     log cho mọi thao tác trên dữ liệu chấm công và cấu hình (RB-06). Dữ liệu
-    chấm công gắn trực tiếp với tiền lương nên mọi điều chỉnh phải truy vết
-    được. Đặc tính bị ảnh hưởng: Security.}
+    chấm công gắn trực tiếp với tiền lương nên dữ liệu quét phải được giữ nguyên; mọi thao tác quản lý
+    và truy cập quan trọng phải truy vết được. Đặc tính bị ảnh hưởng: Security.}
   \adrfield{Quyết định}{%
     \begin{itemize}
       \item Hệ thống sẽ phân quyền theo vai trò (RBAC) kết hợp phạm vi dữ
@@ -528,8 +530,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         có quyền INSERT và SELECT trên bảng này. Mỗi bản ghi lưu người thực
         hiện, thời điểm, thao tác, đối tượng, giá trị trước và sau, cùng mã
         băm của bản ghi liền trước để phát hiện bản ghi bị sửa hay xóa.
-      \item Sự kiện chấm công gốc không bị sửa. Điều chỉnh tạo bản ghi
-        riêng, và người lập không được tự duyệt (BR-10).
+      \item Sự kiện chấm công gốc không bị sửa hoặc xóa. Không vai trò nào
+        được thêm lượt, sửa giờ hoặc duyệt nhập bù chấm công (BR-10).
     \end{itemize}
     Lý do chọn: số vai trò ít và ổn định nên RBAC đủ dùng và dễ kiểm tra;
     giới hạn quyền ở cơ sở dữ liệu cộng chuỗi băm làm audit log khó bị sửa
@@ -561,8 +563,8 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     khoản không đủ quyền hoặc ngoài phạm vi dữ liệu phải bị từ chối; mọi thao
     tác ghi trong kịch bản đều có bản ghi audit; kiểm tra chuỗi băm chạy
     định kỳ (kịch bản QA-04).}
-  \adrfield{Liên quan}{NFR: NFR-AUTH-01; FR/UC: FR-4.3, FR-4.5, FR-5.1,
-    UC-32, UC-34, UC-40; ADR: ADR-10; ràng buộc, quy tắc: RB-06, BR-10,
+  \adrfield{Liên quan}{NFR: NFR-AUTH-01; FR/UC: FR-4.5, FR-5.1,
+    UC-34, UC-40; ADR: ADR-10; ràng buộc, quy tắc: RB-06, BR-10,
     BR-14, BR-15; actor: Bảng~\ref{tab:actors}.}
 \end{adr}
 

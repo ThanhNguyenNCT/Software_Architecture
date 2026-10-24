@@ -15,7 +15,7 @@ sẵn sàng khi kết nối diện rộng bị gián đoạn.
     Employee, Production Supervisor, HR Staff, Security Guard, System
     Administrator và Executive Management. Các workflow được chọn để
     định hình kiến trúc logic là lấy và xác minh QR, mở cổng và ghi nhận
-    sự kiện, đồng bộ outbox, đối soát và điều chỉnh chấm công, cũng như
+    sự kiện, đồng bộ outbox, đối soát chấm công, cũng như
     gửi dữ liệu sang HR/Payroll. Mỗi workflow được lần theo từ điểm bắt
     đầu đến kết quả và các nhánh lỗi quan trọng.
   \item \textbf{Nhóm trách nhiệm thành component.} Các bước có cùng mục
@@ -28,8 +28,8 @@ sẵn sàng khi kết nối diện rộng bị gián đoạn.
   \item \textbf{Ánh xạ yêu cầu vào component.} Các chức năng được đối
     chiếu với FR và use case. Luồng QR tương ứng UC-01, UC-04 và UC-20;
     cấu hình kiosk/cổng tương ứng UC-10--UC-13; xử lý sự kiện và
-    outbox tương ứng UC-20--UC-23; báo cáo, điều chỉnh và gửi HR tương
-    ứng UC-30--UC-35. Việc ánh xạ này giúp mỗi trách nhiệm trên sơ đồ có
+    outbox tương ứng UC-20--UC-23; báo cáo, đối soát và gửi HR tương
+    ứng UC-30, UC-31, UC-33--UC-35. Việc ánh xạ này giúp mỗi trách nhiệm trên sơ đồ có
     căn cứ trong yêu cầu, đồng thời chỉ ra các component tham gia nhiều
     workflow.
   \item \textbf{Đánh giá theo đặc tính kiến trúc.} Đường quét QR được
@@ -73,13 +73,13 @@ station xác định hướng làn và điều khiển một Turnstile. Các lư
 được ghi thành Attendance Event gắn với nhân viên, trạm ghi nhận và ca
 làm việc tương ứng.
 
-Attendance Adjustment lưu vết việc điều chỉnh mà không làm thay đổi dữ
-liệu sự kiện gốc. HR Batch gom dữ liệu của một kỳ và một nhà máy để gửi
+Sự kiện chấm công gốc được giữ nguyên, không có mô hình điều chỉnh giờ
+hoặc nhập bù. HR Batch gom dữ liệu của một kỳ và một nhà máy để gửi
 sang HR/Payroll; các lần gửi bổ sung được phân biệt bằng phiên bản lô.
 Audit Entry ghi nhận các thao tác cần truy vết. Các quan hệ và bội số
 trên hình được dùng làm cơ sở để phát triển ERD ở phần cuối mục này.
 Các use case làm căn cứ gồm UC-01--UC-05, UC-10, UC-20--UC-23,
-UC-30--UC-35 và UC-40--UC-42; các quy tắc nghiệp vụ liên quan được nêu
+UC-30, UC-31, UC-33--UC-35 và UC-40--UC-42; các quy tắc nghiệp vụ liên quan được nêu
 tại Mục~\ref{subsec:business-rules}.
 
 \diagram{06-domain-model.png}{Mô hình miền}{fig:domain-model}{0.95}
@@ -109,7 +109,7 @@ Component diagram phân rã các container có xử lý nghiệp vụ thành nh�
 trách nhiệm nhỏ hơn. Trong Web Portal, các màn hình theo vai trò sử
 dụng API client để gọi giao diện dịch vụ. Trong Core Service, REST API
 áp dụng kiểm tra quyền trước khi chuyển yêu cầu tới các component
-Identity, QR, Attendance, Reporting, Adjustment và HR Batch. Các
+Identity, QR, Attendance, Reporting và HR Batch. Các
 component nghiệp vụ ghi audit khi có thao tác cần truy vết và truy cập
 dữ liệu qua lớp persistence.
 
@@ -154,8 +154,7 @@ nhận trước đó sẽ bị từ chối.
 \subsubsection{Gửi dữ liệu chấm công cho HR cuối tháng}
 
 Bộ lập lịch khởi tạo việc tổng hợp vào 00:30 ngày đầu tháng cho kỳ
-tháng trước, theo từng nhà máy. Core Service tổng hợp sự kiện cùng các
-điều chỉnh đã duyệt, tạo \texttt{batchId}, số lượng bản ghi và checksum,
+tháng trước, theo từng nhà máy. Core Service tổng hợp các sự kiện quét thực tế, tạo \texttt{batchId}, số lượng bản ghi và checksum,
 sau đó gửi batch qua HR integration adapter. HR/Payroll trả xác nhận
 gồm mã batch, số bản ghi và checksum; hệ thống chỉ đánh dấu batch đã
 xác nhận khi các giá trị khớp. Khi gửi lỗi hoặc không nhận được xác
@@ -191,8 +190,8 @@ danh duy nhất được dùng để chống trùng khi đồng bộ. Các bản
 \texttt{GATE\_STATION}, \texttt{TURNSTILE} và \texttt{SHIFT} mô tả
 cấu hình thiết bị, làn và ca làm việc.
 
-\texttt{ADJUSTMENT} lưu giá trị trước/sau, người lập, người duyệt và
-trạng thái điều chỉnh; dữ liệu sự kiện gốc được giữ nguyên.
+Dữ liệu sự kiện gốc được giữ nguyên; không có bảng điều chỉnh giờ
+hoặc yêu cầu duyệt nhập bù chấm công.
 \texttt{HR\_BATCH} cùng \texttt{HR\_BATCH\_ITEM} liên kết batch gửi
 với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung. Bảng
 \texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin

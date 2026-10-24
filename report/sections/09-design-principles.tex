@@ -65,8 +65,8 @@ nguyên tắc:
     thì server từ chối dữ liệu từ kiosk đó (UC-23, E2). Rủi ro này được
     chấp nhận và ghi trong ADR-03.
   \item \textbf{Mọi thao tác ghi đều truy vết được.} Audit log chỉ được
-    ghi thêm (BR-15). Người lập yêu cầu điều chỉnh chấm công không tự
-    duyệt được (BR-10, ADR-09).
+    ghi thêm (BR-15). Không cấp quyền sửa giờ hoặc nhập bù chấm công;
+    quyền cấp/in QR tạm tại điểm quét được gán riêng và có audit (BR-04, BR-10, ADR-09).
 \end{itemize}
 
 \subsection{Fail-safe và idempotency}
@@ -102,9 +102,9 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
 
 \begin{itemize}
   \item \textbf{Dữ liệu gốc không sửa.} Sự kiện chấm công gốc không bị
-    sửa hay xóa; điều chỉnh là một bản ghi riêng có giá trị trước và sau
-    (BR-10). Báo cáo tính từ sự kiện gốc cộng điều chỉnh đã duyệt, nên
-    luôn dựng lại được con số của bất kỳ kỳ nào khi đối soát.
+    sửa hay xóa (BR-10). Báo cáo tính từ các sự kiện quét thực tế; đối
+    soát chỉ thêm ghi chú và giải thích, không tạo giờ công thay cho lượt
+    quét. Ca qua đêm được ghép theo cấu hình ca, không sửa giờ thủ công.
   \item \textbf{Tách đường quét khỏi phần còn lại.} Luồng quét ở kiosk
     (UC-20 bước 1--8) không gọi mạng ngoài LAN (ADR-03, ADR-04). Báo cáo, đồng bộ và gửi
     HR chạy ở nền hoặc trên server. Tải báo cáo cuối tháng không làm chậm
@@ -115,7 +115,7 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
     Cách này đủ cho quy mô 1.400 nhân viên và tránh phải xử lý xung đột
     dữ liệu.
   \item \textbf{Một nguồn sự thật.} Server trung tâm là nơi lưu chính thức
-    sự kiện và điều chỉnh. Outbox ở kiosk chỉ là vùng đệm tạm. Các vi
+    sự kiện quét đã đồng bộ. Outbox ở kiosk chỉ là vùng đệm tạm. Các vi
     phạm mà một kiosk không thấy được, như một mã bị quét ở hai kiosk
     (BR-03) hay anti-passback giữa các kiosk (BR-06), được server phát
     hiện sau khi nhận đủ sự kiện.

@@ -1,6 +1,7 @@
 @startuml
 ' Sơ đồ use case tổng quát — Mục 2.1 — TV2 (T08, T17)
 ' Export: diagrams/export/02-usecase-overview.png
+!pragma layout smetana
 !theme plain
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
@@ -34,7 +35,7 @@ package "3. Ghi nhận sự kiện" {
 
 package "1. Người dùng và mã QR" {
   usecase "UC-01 Hiển thị mã QR động" as UC01
-  usecase "UC-02 Cấp mã QR tạm qua email" as UC02
+  usecase "UC-02 Cấp và in QR tạm\ntại điểm quét" as UC02
   usecase "UC-03 Quản lý hồ sơ nhân viên" as UC03
   usecase "UC-04 Cấp, khóa, thu hồi\nchứng danh QR" as UC04
   usecase "UC-05 Đăng nhập / đăng xuất" as UC05
@@ -51,7 +52,6 @@ package "2. Trạm cổng" {
 package "4. Báo cáo và audit" {
   usecase "UC-30 Xem báo cáo chấm công" as UC30
   usecase "UC-31 Đối soát chấm công" as UC31
-  usecase "UC-32 Điều chỉnh chấm công\ncó duyệt" as UC32
   usecase "UC-33 Gửi dữ liệu sang\nHR/Payroll" as UC33
   usecase "UC-34 Tra cứu audit log" as UC34
   usecase "UC-35 Yêu cầu kiểm tra\nchấm công" as UC35
@@ -74,15 +74,16 @@ EMP --> UC30
 EMP --> UC35
 
 SUP --> UC30
+SUP --> UC02 : khi được ủy quyền tại trạm
 
 HR --> UC02
 HR --> UC03
 HR --> UC04
 HR --> UC30
 HR --> UC31
-HR --> UC32
 HR --> UC34
 
+GUARD --> UC02 : khi được ủy quyền tại trạm
 GUARD --> UC11
 GUARD --> UC12
 
