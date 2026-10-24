@@ -1,7 +1,6 @@
 % UC-21: Chống quẹt hộ (anti-passback)
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-21}{Chống quẹt hộ (anti-passback)}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Phát hiện một nhân viên có hai lượt cùng hướng liên tiếp tại một nhà máy, dấu hiệu cho thấy mã bị chuyển cho người khác. Việc kiểm tra chia hai lớp: kiosk chặn ngay trên dữ liệu nó có, server phát hiện vi phạm giữa các kiosk sau khi nhận sự kiện.}
 \ucfield{Actor chính}{Employee (người quét, được UC-20 gọi)}
 \ucfield{Actor phụ}{Security Guard (nhận cảnh báo, xử lý qua UC-12)}
@@ -29,5 +28,4 @@
   \item Sự kiện bị gắn cờ không bị xóa hay sửa; HR quyết định khi đối soát và điều chỉnh qua UC-32 nếu cần.
   \item Mở cổng thủ công (UC-12) không tạo sự kiện nên không tham gia kiểm tra anti-passback.
 \end{itemize}}
-\ucfield{Điểm cần review}{Khoảng 10 phút mặc định và hạn chế lớp kiosk chỉ thấy lượt của chính nó. Phối hợp: TV5.}
 \end{usecasespec}

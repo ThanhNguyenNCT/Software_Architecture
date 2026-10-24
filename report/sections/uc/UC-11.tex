@@ -1,7 +1,6 @@
 % UC-11: Theo dõi trạng thái trạm cổng
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-11}{Theo dõi trạng thái trạm cổng}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Bảo vệ và quản trị viên theo dõi kiosk và cổng xoay: kết nối, số sự kiện chờ gửi trong outbox, lỗi cổng. Hệ thống cảnh báo khi kiosk mất kết nối hoặc outbox gần đầy để xử lý trước khi ảnh hưởng tới việc qua cổng.}
 \ucfield{Actor chính}{Security Guard (trạm cổng của mình), System Administrator (toàn bộ)}
 \ucfield{Actor phụ}{Không có}
@@ -24,5 +23,4 @@
 \ucfield{Quy tắc liên quan}{BR-09, BR-14}
 \ucfield{NFR liên quan}{NFR-DUR-01, NFR-AUTH-01}
 \ucfield{Ghi chú}{Khi WAN giữa nhà máy và server trung tâm bị mất, màn hình tại server trung tâm thấy mọi kiosk của nhà máy mất kết nối dù kiosk vẫn chạy. Màn hình của bảo vệ chạy qua edge server của nhà máy nên vẫn thấy trạng thái thật. Đây là lý do phân biệt mất WAN với mất LAN hay mất kiosk (Mục~\ref{subsec:assumptions}).}
-\ucfield{Điểm cần review}{Chu kỳ heartbeat 15 giây và ngưỡng 3 chu kỳ là đề xuất, cần TV6 xác nhận theo triển khai.}
 \end{usecasespec}

@@ -1,7 +1,6 @@
 % UC-23: Đồng bộ outbox
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-23}{Đồng bộ outbox}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Kiosk gửi các sự kiện còn trong outbox lên server khi có kết nối. Server lưu mỗi sự kiện đúng một lần dù kiosk gửi lại nhiều lần.}
 \ucfield{Actor chính}{Kiosk (tự động, không có người thao tác)}
 \ucfield{Actor phụ}{Không có}
@@ -27,5 +26,4 @@
 \ucfield{Quy tắc liên quan}{BR-03, BR-06, BR-08, BR-09, BR-13; GT-04}
 \ucfield{NFR liên quan}{NFR-DUR-01}
 \ucfield{Ghi chú}{Đồng bộ chỉ đi một chiều từ kiosk lên server. Cấu hình, khóa và danh sách thu hồi đi chiều ngược lại bằng cơ chế đẩy cấu hình riêng (UC-04, UC-13), không thuộc UC này.}
-\ucfield{Điểm cần review}{Không có.}
 \end{usecasespec}

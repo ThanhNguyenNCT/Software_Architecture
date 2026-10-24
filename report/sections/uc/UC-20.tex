@@ -1,7 +1,6 @@
 % UC-20: Quét QR vào/ra
 % Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-20}{Quét QR vào/ra}
-\ucfield{Trạng thái}{Đã duyệt. Người viết: TV2; người review: TV5; ngày duyệt: 24/10/2026.}
 \ucfield{Mục tiêu / mô tả}{Nhân viên quét mã QR tại kiosk để qua cổng. Kiosk tự kiểm tra mã, ghi sự kiện chấm công bền vững rồi mới mở cổng. Toàn bộ đường quét không gọi server nên vẫn chạy khi mất kết nối.}
 \ucfield{Actor chính}{Employee}
 \ucfield{Actor phụ}{Turnstile Control System}
@@ -43,5 +42,4 @@
   \item Hướng lấy theo làn chứ không theo trạng thái trong/ngoài của nhân viên, vì trạng thái đó nằm ở server mà kiosk không được hỏi khi quét (GT-03).
   \item Thời điểm của sự kiện là giờ kiosk tại bước 6, không phải giờ server nhận. Vì vậy cần đồng bộ thời gian cho kiosk.
 \end{itemize}}
-\ucfield{Điểm cần review}{Thời gian chờ cổng xoay 1 giây có vừa ngân sách 2 giây của NFR-PER-01 không. Phối hợp: TV3.}
 \end{usecasespec}
