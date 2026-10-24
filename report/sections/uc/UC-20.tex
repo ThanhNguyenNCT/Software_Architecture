@@ -1,52 +1,47 @@
 % UC-20: Quét QR vào/ra
-% Phụ trách: TV2  ·  Trạng thái: Nháp
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-20}{Quét QR vào/ra}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Nhân viên quét mã QR động tại kiosk để ghi nhận sự kiện ra vào. Hệ thống kiểm tra tính hợp lệ của mã, xác định hướng (vào/ra), kiểm tra anti-passback và ra lệnh mở cổng nếu hợp lệ.}
-\ucfield{Actor chính}{ACT-01: Employee (Nhân viên)}
-\ucfield{Actor phụ}{Không có (Turnstile Control System được gọi như một dịch vụ nội bộ)}
-\ucfield{Trigger}{Nhân viên quét mã QR động tại kiosk của trạm cổng}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Nhân viên quét mã QR tại kiosk để qua cổng. Kiosk tự kiểm tra mã, ghi sự kiện chấm công bền vững rồi mới mở cổng. Toàn bộ đường quét không gọi server nên vẫn chạy khi mất kết nối.}
+\ucfield{Actor chính}{Employee}
+\ucfield{Actor phụ}{Turnstile Control System}
+\ucfield{Trigger}{Nhân viên đưa mã QR (động hoặc tạm) vào đầu đọc của kiosk.}
 \ucfield{Tiền điều kiện}{
 \begin{itemize}
-  \item Kiosk đang hoạt động (online hoặc offline mode)
-  \item Nhân viên có mã QR động còn hiệu lực
-  \item Thiết bị quét QR đang hoạt động
+  \item Kiosk ở trạng thái ``Hoạt động'', có khóa xác minh QR, danh sách thu hồi và làn được cấu hình (UC-10, UC-13).
+  \item Đồng hồ kiosk được đồng bộ thời gian với edge server.
 \end{itemize}}
+\ucfield{Dependencies}{UC-01, UC-02 (nguồn mã); UC-10, UC-13 (cấu hình kiosk); UC-21; UC-22.}
 \ucflow{Luồng chính}
-\ucstep{1}{Nhân viên quét mã QR bằng thiết bị quét tại kiosk.}
-\ucstep{2}{Hệ thống trích xuất thông tin từ mã QR: employeeId, timestamp, HMAC signature.}
-\ucstep{3}{Hệ thống xác minh HMAC signature bằng secretKey đã cấu hình trên kiosk. Nếu xác minh thất bại, chuyển đến E1.}
-\ucstep{4}{Hệ thống kiểm tra timestamp trong phạm vi cho phép (±1 chu kỳ 30 giây). Nếu hết hạn, chuyển đến E2.}
-\ucstep{5}{Hệ thống xác định hướng dựa trên trạng thái hiện tại của nhân viên tại nhà máy này (đang trong nhà máy hay ở ngoài).}
-\ucstep{6}{Hệ thống kiểm tra quy tắc anti-passback (xem UC-21). Nếu vi phạm, chuyển đến E3.}
-\ucstep{7}{Hệ thống ghi nhận sự kiện chấm công: employeeId, direction (in/out), timestamp, kioskId, eventId (UUID).}
-\ucstep{8}{Hệ thống gửi lệnh mở cổng tương ứng (in-gate hoặc out-gate) đến Turnstile Control System.}
-\ucstep{9}{Hệ thống hiển thị xác nhận thành công và thông tin sự kiện (thời gian, hướng) cho nhân viên.}
+\ucstep{1}{Kiosk đọc mã và tách \texttt{employeeId}, \texttt{timeStep}, \texttt{keyVersion}, chữ ký.}
+\ucstep{2}{Kiosk kiểm tra chữ ký HMAC bằng khóa có \texttt{keyVersion} tương ứng (BR-01).}
+\ucstep{3}{Kiosk kiểm tra thời hạn: mã động theo BR-02, mã tạm theo BR-04.}
+\ucstep{4}{Kiosk kiểm tra mã chưa được chấp nhận trước đó (BR-03) và \texttt{employeeId} không có trong danh sách thu hồi (BR-16).}
+\ucstep{5}{Kiosk lấy hướng từ làn của mình (BR-05) và gọi UC-21 để kiểm tra anti-passback.}
+\ucstep{6}{Kiosk tạo sự kiện gồm \texttt{eventId}, \texttt{employeeId}, \texttt{kioskId}, hướng, thời điểm, loại mã, và ghi vào outbox trên đĩa (BR-08, BR-09).}
+\ucstep{7}{Kiosk gửi lệnh mở cổng tới Turnstile Control System.}
+\ucstep{8}{Kiosk hiển thị ``Mời qua'' kèm hướng và giờ. Tổng thời gian từ bước 1 đến bước 8 không quá 2 giây.}
+\ucstep{9}{Kiosk gửi sự kiện lên server ở nền; server xác nhận thì sự kiện được xóa khỏi outbox (UC-23).}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 2}{Mã QR bị hỏng hoặc không đọc được: hiển thị thông báo "Không đọc được mã QR", yêu cầu quét lại. Không ghi sự kiện.}
-\ucbranch{A2 tại bước 3}{Kiosk đang offline: kiosk vẫn kiểm tra HMAC bằng secretKey cục bộ, tiếp tục bước 4 nếu hợp lệ. Sự kiện được lưu vào outbox (xem UC-22).}
-\ucbranch{A3 tại bước 7}{Kết nối đến server chậm nhưng còn hoạt động: tiếp tục ghi sự kiện, vẫn mở cổng, cảnh báo nếu không ghi được.}
+\ucbranch{A1 tại bước 9}{Không gửi được lên server: sự kiện ở lại outbox, kiosk chuyển sang chế độ UC-22. Bước 1--8 không bị ảnh hưởng.}
+\ucbranch{A2 tại bước 1}{Không đọc được mã (mờ, nứt màn hình): hiển thị ``Không đọc được mã, vui lòng thử lại''. Không ghi gì.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 3}{HMAC không hợp lệ (mã giả mạo hoặc lỗi tính toán): hệ thống ghi cảnh báo bảo mật, hiển thị "Mã QR không hợp lệ", không mở cổng. Ghi vào security log để theo dõi.}
-\ucbranch{E2 tại bước 4}{Mã QR hết hạn (timestamp ngoài phạm vi cho phép): hệ thống hiển thị "Mã QR đã hết hạn", yêu cầu làm mới mã trên app. Không mở cổng, không ghi sự kiện.}
-\ucbranch{E3 tại bước 6}{Vi phạm anti-passback: hệ thống từ chối mở cổng, hiển thị "Vi phạm quy tắc ra/vào" kèm thông tin sự kiện cuối cùng. Ghi cảnh báo. Yêu cầu nhân viên liên hệ bảo vệ hoặc quản lý nếu cần xử lý ngoại lệ.}
-\ucbranch{E4 tại bước 8}{Không nhận được phản hồi từ Turnstile: hệ thống vẫn ghi sự kiện thành công, hiển thị thông báo cho nhân viên biết cổng có thể chưa mở, đề nghị thử lại hoặc liên hệ bảo vệ.}
-\ucfield{Hậu điều kiện thành công}{Sự kiện chấm công được ghi nhận, cổng được mở, nhân viên có thể ra/vào nhà máy. Sự kiện được đồng bộ lên server trung tâm (ngay lập tức nếu online, hoặc qua outbox nếu offline).}
-\ucfield{Hậu điều kiện thất bại}{Sự kiện không được ghi hoặc ghi nhưng cổng không mở. Nhân viên không thể ra/vào qua cổng thường, có thể cần xử lý ngoại lệ.}
-\ucfield{FR liên quan}{FR-3.1: Quét QR vào/ra; FR-3.2: Ghi sự kiện; FR-3.3: Chống anti-passback}
-\ucfield{NFR liên quan}{NFR-01: Phản hồi < 2 giây tại kiosk; NFR-02: Khả dụng cao (offline mode); NFR-04: Bảo mật QR}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item OQ-01: QR = HMAC-SHA256(employeeId | timestamp | nonce, secretKey)
-  \item OQ-02: Mỗi mã chỉ sử dụng được một lần
-  \item OQ-03: Chấp nhận mã lệch ±1 chu kỳ (60 giây)
-  \item OQ-04: Sự kiện chỉ được ghi khi cổng thực sự mở hoặc kiosk xác nhận đã xử lý
-  \item OQ-05: Hướng (vào/ra) được xác định dựa trên trạng thái hiện tại, không dựa trên cổng
-\end{itemize}}
+\ucbranch{E1 tại bước 2}{Chữ ký sai hoặc \texttt{keyVersion} không có trên kiosk: từ chối, hiển thị ``Mã không hợp lệ'', ghi sự kiện bảo mật vào outbox để gửi lên server.}
+\ucbranch{E2 tại bước 3}{Mã hết hạn: từ chối, hiển thị ``Mã đã hết hạn, vui lòng mở lại ứng dụng''.}
+\ucbranch{E3 tại bước 4}{Mã đã dùng hoặc chứng danh bị thu hồi: từ chối, ghi sự kiện bảo mật, hiển thị hướng dẫn liên hệ bảo vệ.}
+\ucbranch{E4 tại bước 5}{UC-21 báo vi phạm anti-passback: từ chối, hiển thị ``Vui lòng liên hệ bảo vệ''; bảo vệ xử lý qua UC-12.}
+\ucbranch{E5 tại bước 6}{Không ghi được outbox (lỗi đĩa): không mở cổng, hiển thị ``Kiosk lỗi, vui lòng dùng cổng khác'' và báo lỗi qua UC-11. Không mở cổng khi chưa ghi được sự kiện để không mất bản ghi (RB-02).}
+\ucbranch{E6 tại bước 7}{Cổng xoay không phản hồi trong 1 giây: sự kiện đã ghi được gắn kết quả ``cổng lỗi'', kiosk hiển thị ``Cổng không mở, vui lòng gặp bảo vệ'' và báo lỗi qua UC-11.}
+\ucfield{Hậu điều kiện thành công}{Sự kiện nằm trong outbox của kiosk (hoặc đã lưu ở server); cổng đã mở; mã đã được đánh dấu dùng.}
+\ucfield{Hậu điều kiện thất bại}{Cổng không mở. Không có sự kiện chấm công; lần từ chối có lý do được ghi để giám sát.}
+\ucfield{FR liên quan}{FR-3.1, FR-3.2}
+\ucfield{Quy tắc liên quan}{BR-01, BR-02, BR-03, BR-04, BR-05, BR-08, BR-09, BR-16; GT-01, GT-03, GT-04}
+\ucfield{NFR liên quan}{NFR-PER-01, NFR-DUR-01, NFR-SEC-01}
 \ucfield{Ghi chú}{
 \begin{itemize}
-  \item Kiosk giữ secretKey cục bộ để xác minh offline, không gửi mã lên server để kiểm tra
-  \item EventId (UUID) đảm bảo mỗi sự kiện chỉ được ghi một lần dù có thể gửi lại nhiều lần
-  \item Cần xử lý race condition khi nhiều nhân viên quét gần nhau
+  \item Sự kiện được ghi trước khi mở cổng. Nếu ngược lại, kiosk mất điện giữa hai bước sẽ làm nhân viên đã qua cổng mà không có bản ghi.
+  \item Hướng lấy theo làn chứ không theo trạng thái trong/ngoài của nhân viên, vì trạng thái đó nằm ở server mà kiosk không được hỏi khi quét (GT-03).
+  \item Thời điểm của sự kiện là giờ kiosk tại bước 6, không phải giờ server nhận. Vì vậy cần đồng bộ thời gian cho kiosk.
 \end{itemize}}
+\ucfield{Điểm cần review}{Thời gian chờ cổng xoay 1 giây có vừa ngân sách 2 giây của NFR-PER-01 không. Phối hợp: TV3.}
 \end{usecasespec}

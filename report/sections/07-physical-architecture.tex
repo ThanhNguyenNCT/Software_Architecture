@@ -2,18 +2,223 @@
 % MỤC 7 — PHYSICAL ARCHITECTURE                      Phụ trách: TV6
 % Task: T24, T25  ·  Hạn: 21/10 (G3)  ·  ~3 trang
 % =============================================================================
-\section{Kiến trúc vật lý}
+\section{Kiến trúc vật lý}\label{sec:physical}
 
-\subsection{Quy trình xây dựng kiến trúc vật lý}
-\todo{Từ các container ở mục 6 ánh xạ sang node triển khai; lý do chọn on-premise.}
+Mục này ánh xạ các container ở Mục~6 sang máy và mạng thật tại TMC
+(Mục~\ref{subsec:physical-process} và~\ref{subsec:physical-deployment}),
+mô tả phân vùng mạng, hành vi khi từng thành phần gặp sự cố và lịch sao lưu
+(Mục~\ref{subsec:physical-resilience}), rồi tách riêng môi trường demo cho
+Milestone~2 (Mục~\ref{subsec:physical-demo}). Các quyết định nền là ADR-03
+đến ADR-07 ở Mục~\ref{sec:adr}.
 
-\subsection{Sơ đồ triển khai thực tế}
-\todo{Kiosk, máy quét và cổng xoay tại mỗi cổng; edge server mỗi nhà máy; server trung tâm; VPN giữa 2 nhà máy; HR/Payroll; sao lưu.}
-\placeholderfig{Sơ đồ triển khai (deployment) thực tế}{fig:deployment}
+\subsection{Quy trình xây dựng kiến trúc vật lý}\label{subsec:physical-process}
 
-\subsection{Mạng, dự phòng và sao lưu}
-\todo{Phân vùng mạng, cơ chế dự phòng, lịch sao lưu.}
+Nhóm đi qua bốn bước:
+\begin{enumerate}
+  \item Lấy danh sách container ở Mục~6.
+  \item Đặt mỗi container lên một node theo ba quy tắc. Thành phần nằm trên
+    đường quét phải ở trong LAN nhà máy (RB-01, ADR-03, ADR-04). Thành phần
+    dùng chung cho cả công ty đặt ở server trung tâm. Chỉ thành phần nhân
+    viên dùng từ bên ngoài mới đặt ở vùng DMZ.
+  \item Xác định kết nối và giao thức giữa các node.
+  \item Kiểm tra lại hành vi của hệ thống khi từng node hoặc từng kết nối
+    gặp sự cố (Bảng~\ref{tab:failure-modes}).
+\end{enumerate}
+Hệ thống triển khai on-premise vì cổng phải chạy được khi mất WAN và dữ
+liệu cá nhân phải nằm trong hạ tầng công ty; lý do và các phương án đã loại
+ghi ở ADR-06. Bảng~\ref{tab:container-node} là kết quả của bước 2.
 
-\subsection{Môi trường demo (Milestone 2)}
-\todo{1 laptop chạy Docker Compose; điện thoại cùng wifi hiển thị QR; webcam làm máy quét; mock Turnstile API và HR API.}
-\placeholderfig{Sơ đồ triển khai môi trường demo}{fig:deployment-demo}
+% TODO(T20): đổi tên container theo bảng tên chung của TV5 khi có sơ đồ container.
+\begin{xltabular}{\textwidth}{|p{3.0cm}|X|p{3.4cm}|}
+  \caption{Ánh xạ container sang node triển khai}\label{tab:container-node}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Container} & \textbf{Vai trò} & \textbf{Node} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Container} & \textbf{Vai trò} & \textbf{Node} \\ \hline
+  \endhead
+  Kiosk app & Đọc mã, kiểm tra mã, gọi cổng xoay, giữ outbox (UC-20, UC-22) & Kiosk tại mỗi làn \\ \hline
+  \texttt{edge-service} & Nhận sự kiện từ kiosk, phát hiện cùng mã ở hai kiosk, đẩy khóa, danh sách thu hồi và cấu hình xuống kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
+  PostgreSQL edge & Sự kiện của nhà máy và bảng outbox phía edge (ADR-07) & Edge server \\ \hline
+  RabbitMQ edge & Hàng đợi sự kiện chờ chuyển lên trung tâm & Edge server \\ \hline
+  \texttt{core-service} & Người dùng và RBAC, ký mã QR, báo cáo, đối soát, điều chỉnh, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
+  \texttt{web-portal} & Giao diện cho sáu actor; nhân viên xem mã QR & Server trung tâm \\ \hline
+  PostgreSQL trung tâm & Dữ liệu toàn công ty, audit log & Server trung tâm \\ \hline
+  RabbitMQ trung tâm & Nhận sự kiện từ hai edge & Server trung tâm \\ \hline
+  Reverse proxy & Kết thúc TLS, giới hạn số yêu cầu, chuyển yêu cầu từ internet vào \texttt{web-portal} & Máy trong DMZ tại Bình Dương \\ \hline
+\end{xltabular}
+
+\subsection{Sơ đồ triển khai thực tế}\label{subsec:physical-deployment}
+
+Hình~\ref{fig:deployment} thể hiện ba nhóm máy theo ADR-06:
+\begin{itemize}
+  \item Mỗi nhà máy có kiosk, bộ điều khiển cổng xoay và một edge server
+    trong LAN.
+  \item Server trung tâm là máy riêng đặt tại nhà máy Bình Dương, cùng vùng
+    máy chủ với edge server Bình Dương nhưng không dùng chung máy.
+  \item Hai nhà máy nối với nhau bằng VPN site-to-site. Máy chủ sao lưu đặt
+    ở Long An để bản sao lưu của server trung tâm nằm khác địa điểm.
+\end{itemize}
+
+\diagram{07-deployment.png}{Sơ đồ triển khai (deployment) thực tế}{fig:deployment}{0.9}
+
+Các kết nối chính:
+\begin{itemize}
+  \item \textit{Kiosk -- cổng xoay}: HTTP trong LAN, thời gian chờ 1 giây
+    (ADR-04).
+  \item \textit{Kiosk -- edge server}: HTTPS trong LAN, xác thực bằng chứng
+    chỉ thiết bị. Chiều lên gồm sự kiện và heartbeat (UC-23, UC-11); chiều
+    xuống gồm khóa xác minh, danh sách thu hồi và cấu hình (UC-04, UC-10).
+    Edge server cũng là nguồn NTP cho kiosk.
+  \item \textit{Edge server -- server trung tâm}: Shovel của RabbitMQ, AMQP
+    trên TLS. Đường từ Long An đi qua VPN (ADR-07). Khóa và danh sách thu hồi
+    từ trung tâm cũng đi theo đường này xuống edge.
+  \item \textit{Điện thoại -- server trung tâm}: HTTPS qua internet, chỉ đi
+    qua reverse proxy trong DMZ (ADR-06).
+  \item \textit{Server trung tâm -- HR/Payroll}: HTTPS, tự đẩy lúc 00:30
+    ngày 1 và API cho HR/Payroll lấy lại (ADR-08).
+\end{itemize}
+
+Bảng~\ref{tab:edge-central} chia việc giữa edge server và server trung tâm.
+
+\begin{xltabular}{\textwidth}{|X|p{4.3cm}|p{4.3cm}|}
+  \caption{Trách nhiệm của edge server và server trung tâm}\label{tab:edge-central}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Việc} & \textbf{Edge server (mỗi nhà máy)} & \textbf{Server trung tâm} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Việc} & \textbf{Edge server (mỗi nhà máy)} & \textbf{Server trung tâm} \\ \hline
+  \endhead
+  Ký mã QR động, cấp mã tạm & -- & Có (UC-01, UC-02) \\ \hline
+  Khóa xác minh, danh sách thu hồi, cấu hình kiosk & Nhận từ trung tâm, phát cho kiosk của nhà máy & Phát hành (UC-04, UC-42) \\ \hline
+  Nhận sự kiện, bỏ qua \texttt{eventId} trùng & Nhận từ kiosk (UC-23) & Nhận từ edge, kiểm tra trùng lần nữa \\ \hline
+  Cùng mã ở hai kiosk, anti-passback giữa các kiosk & Phát hiện trong phạm vi nhà máy (BR-03, BR-06) & Đối soát toàn công ty (UC-31) \\ \hline
+  Theo dõi kiosk và cổng & Thu heartbeat & Hiển thị, cảnh báo (UC-11) \\ \hline
+  Báo cáo, đối soát, điều chỉnh, audit & -- & Có (UC-30 đến UC-35) \\ \hline
+  Gửi dữ liệu HR/Payroll & -- & Có (UC-33) \\ \hline
+  Quản trị vai trò, ca làm việc, cấu hình & -- & Có (UC-40 đến UC-42) \\ \hline
+\end{xltabular}
+
+\subsection{Mạng, dự phòng và sao lưu}\label{subsec:physical-resilience}
+
+\subsubsection{Phân vùng mạng}
+Mỗi nhà máy chia LAN thành ba vùng:
+\begin{itemize}
+  \item \textit{VLAN thiết bị cổng}: kiosk và bộ điều khiển cổng xoay. Thiết
+    bị trong vùng này chỉ được kết nối tới edge server và tới cổng của làn
+    mình, không ra internet.
+  \item \textit{VLAN máy chủ}: edge server; ở Bình Dương có thêm server
+    trung tâm.
+  \item \textit{VLAN văn phòng}: máy của HR, bảo vệ, quản trị viên khi dùng
+    web portal trong công ty.
+\end{itemize}
+Riêng Bình Dương có thêm \textit{DMZ} chứa reverse proxy; reverse proxy chỉ
+được chuyển yêu cầu tới \texttt{web-portal} và API lấy mã QR. VPN
+site-to-site giữa hai nhà máy mang sự kiện từ edge Long An lên trung tâm,
+khóa và cấu hình xuống edge Long An, bản sao lưu sang Long An và truy cập
+web portal từ văn phòng Long An.
+
+\subsubsection{Hành vi khi có sự cố}
+Bảng~\ref{tab:failure-modes} tách riêng
+từng loại sự cố thay vì gộp chung là ``mất mạng'' (GT-04, ADR-05).
+
+\begin{xltabular}{\textwidth}{|p{2.6cm}|X|p{3.8cm}|}
+  \caption{Hành vi của hệ thống theo từng loại sự cố}\label{tab:failure-modes}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Sự cố} & \textbf{Hành vi của hệ thống} & \textbf{Phát hiện và xử lý} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Sự cố} & \textbf{Hành vi của hệ thống} & \textbf{Phát hiện và xử lý} \\ \hline
+  \endhead
+  Mất VPN giữa Long An và Bình Dương &
+    Kiosk Long An vẫn quét và gửi sự kiện tới edge Long An như bình thường.
+    RabbitMQ edge giữ sự kiện, Shovel tự gửi lại khi VPN phục hồi (ADR-07).
+    Báo cáo toàn công ty tạm thiếu dữ liệu Long An; danh sách thu hồi mới
+    chưa xuống được Long An (UC-04, A1). &
+    Cảnh báo khi số message chờ vượt ngưỡng; quản trị viên theo dõi qua
+    UC-11. \\ \hline
+  Mất LAN giữa kiosk và edge, hoặc edge server ngừng &
+    Kiosk vẫn kiểm tra mã, mở cổng và ghi sự kiện vào outbox (UC-22), gửi
+    lại khi kết nối phục hồi (UC-23). Cờ ``cùng mã ở hai kiosk'' và
+    anti-passback giữa các kiosk đến chậm; khóa và danh sách thu hồi không
+    cập nhật. &
+    Kiosk hiện biểu tượng cho bảo vệ; mất heartbeat thì cảnh báo; outbox
+    vượt 80\% thì cảnh báo (UC-11). \\ \hline
+  Cổng xoay lỗi &
+    Kiosk không mở được cổng, sự kiện đã ghi được gắn ``cổng lỗi''
+    (UC-20, E6). Làn đó tạm ngừng. &
+    Bảo vệ mở cổng thủ công (UC-12); cảnh báo qua UC-11. \\ \hline
+  Kiosk mất điện hoặc hỏng &
+    Làn đó không quét được. Sự kiện chưa gửi vẫn nằm trên đĩa kiosk. &
+    Mất heartbeat thì cảnh báo; nhân viên dùng làn khác hoặc bảo vệ hỗ trợ
+    (UC-12); thay kiosk theo UC-10 (A1). \\ \hline
+  Server trung tâm ngừng &
+    Cổng ở cả hai nhà máy vẫn chạy nhờ kiosk và edge; sự kiện chờ trong
+    RabbitMQ edge. Điện thoại không lấy được mã mới; web portal, báo cáo và
+    gửi HR/Payroll ngừng. &
+    Khôi phục từ bản sao lưu ở Long An. Nếu sự cố kéo qua 00:30 ngày 1 thì
+    lô HR gửi trễ, còn hạn tới 12:00 (UC-33, E2). \\ \hline
+  Mất internet tại Bình Dương &
+    VPN cũng mất, nên Long An như dòng đầu. Điện thoại ở ngoài mạng công ty
+    không lấy được mã mới; mã kế tiếp đã nhận dùng thêm được khoảng một phút
+    (UC-01, A1). &
+    HR cấp mã tạm (UC-02) hoặc bảo vệ hỗ trợ (UC-12). Nhóm đề xuất hai
+    đường internet từ hai nhà cung cấp, VPN tự chuyển đường. \\ \hline
+\end{xltabular}
+
+\subsubsection{Sao lưu}
+Lịch dưới đây là đề xuất của nhóm, cần quản trị hệ
+thống của TMC xác nhận:
+\begin{itemize}
+  \item \textit{PostgreSQL trung tâm}: bản đầy đủ mỗi đêm lúc 02:00, cộng lưu
+    trữ WAL liên tục sang máy chủ sao lưu ở Long An qua VPN. Mục tiêu: mất
+    tối đa 15 phút dữ liệu (RPO) và khôi phục trong 4 giờ (RTO).
+  \item \textit{PostgreSQL edge}: bản đầy đủ mỗi đêm sang máy chủ sao lưu.
+    Dữ liệu edge cũng đã được chuyển lên trung tâm, nên bản sao lưu này chủ
+    yếu giữ các sự kiện chưa kịp chuyển.
+  \item \textit{Khóa HMAC và cấu hình}: sao lưu mã hóa, tách khỏi bản sao lưu
+    dữ liệu và giới hạn người được khôi phục.
+  \item \textit{Khôi phục thử}: mỗi tháng một lần, trước kỳ gửi HR/Payroll
+    ngày 1.
+\end{itemize}
+
+\subsection{Môi trường demo (Milestone 2)}\label{subsec:physical-demo}
+
+Bản demo chạy toàn bộ trên một laptop bằng Docker Compose (GT-08, RB-09),
+theo \texttt{code/infra/docker-compose.yml}. Hình~\ref{fig:deployment-demo}
+là sơ đồ triển khai demo; Bảng~\ref{tab:demo-vs-real} so sánh với triển
+khai thật để tránh hiểu nhầm hai view này là một.
+
+\diagram{07-deployment-demo.png}{Sơ đồ triển khai môi trường demo}{fig:deployment-demo}{0.75}
+
+\begin{xltabular}{\textwidth}{|p{4.0cm}|X|}
+  \caption{Thành phần thật và thành phần trong demo}\label{tab:demo-vs-real}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
+  \endhead
+  Kiosk và máy quét & Kiosk app chạy trên trình duyệt của laptop, webcam làm máy quét. Outbox lưu trong IndexedDB của trình duyệt thay cho đĩa kiosk (BR-09). \\ \hline
+  Bộ điều khiển cổng xoay & \texttt{turnstile-mock} (cổng 8081). \\ \hline
+  Hai edge server và server trung tâm & Một container \texttt{backend} (cổng 8080) đóng cả hai vai, dùng chung một PostgreSQL và một RabbitMQ. \\ \hline
+  HR/Payroll & \texttt{hr-mock} (cổng 8082). \\ \hline
+  Reverse proxy, DMZ, VPN & Không có. Điện thoại vào \texttt{web-portal} (cổng 5173) bằng IP LAN của laptop qua cùng mạng Wi-Fi. \\ \hline
+  Máy chủ sao lưu & Không có; dữ liệu nằm trong volume Docker \texttt{pgdata}. \\ \hline
+\end{xltabular}
+
+Mock phải giả lập được cả lỗi để kiểm thử các luồng ngoại lệ:
+\begin{itemize}
+  \item \texttt{turnstile-mock} cấu hình được độ trễ, tỷ lệ lỗi và chế độ
+    không phản hồi quá 1 giây (UC-20, E6).
+  \item \texttt{hr-mock} cấu hình được việc trả lỗi, không trả xác nhận,
+    trả số bản ghi hoặc checksum lệch và nhận trùng \texttt{batchId} (UC-33,
+    A1 và E1).
+  \item Mất kết nối được giả lập bằng cách dừng container \texttt{backend}
+    hoặc ngắt kiosk khỏi mạng trong lúc quét (UC-22, UC-23).
+\end{itemize}
+
+Demo không thay thế kiểm thử trên hạ tầng thật. Kết quả đo hiệu năng trên
+laptop không đại diện cho tải của hai nhà máy. Do không có VPN, luồng
+edge--trung tâm qua RabbitMQ (ADR-07) chỉ được thử khi chạy thêm một
+container \texttt{backend} với vai edge, nếu Milestone~2 yêu cầu.

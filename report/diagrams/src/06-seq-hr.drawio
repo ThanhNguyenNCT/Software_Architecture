@@ -1,0 +1,439 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="eVQSJgM9TbeTSGTj5Szc">
+    <mxGraphModel dx="2898" dy="1560" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <UserObject label="" mermaidData="{&#xa;  &quot;data&quot;: &quot;sequenceDiagram\n  autonumber\n  participant Scheduler as Bộ lập lịch\n  participant HRBatch as HR Batch Service\n  participant DB as PostgreSQL\n  participant HR as HR / Payroll\n  participant Staff as HR Staff\n  participant Admin as System Administrator\n\n  Scheduler-&gt;&gt;HRBatch: 00:30 ngày 1, tạo batch tháng trước\n  HRBatch-&gt;&gt;DB: Lấy dữ liệu theo tháng, nhà máy, điều chỉnh đã duyệt\n  DB--&gt;&gt;HRBatch: Dữ liệu tổng hợp\n  HRBatch-&gt;&gt;HRBatch: Tạo batchId = kỳ + nhà máy + version; tính count + checksum\n  HRBatch-&gt;&gt;HR: POST batch qua HTTPS\n  alt HR nhận đủ\n    HR--&gt;&gt;HRBatch: ACK batchId + count + checksum\n    HRBatch-&gt;&gt;HRBatch: So khớp count/checksum\n    HRBatch-&gt;&gt;DB: Đánh dấu xác nhận, khóa kỳ, ghi audit\n    HRBatch--&gt;&gt;Staff: Thông báo batch đã xác nhận\n  else Timeout / lỗi gửi / ACK không khớp\n    HRBatch-&gt;&gt;DB: Lưu trạng thái chưa xác nhận hoặc lệch\n    HRBatch--&gt;&gt;Staff: Cảnh báo theo dõi đối soát\n    HRBatch--&gt;&gt;Admin: Cảnh báo lỗi tích hợp\n    loop Retry cùng batchId: 5, 15, 30 phút, rồi mỗi 30 phút\n      HRBatch-&gt;&gt;HR: Gửi lại cùng batchId (idempotent)\n      HR--&gt;&gt;HRBatch: ACK batchId + count + checksum\n    end\n  end\n\n  opt HR chủ động pull dữ liệu\n    HR-&gt;&gt;HRBatch: GET batch theo period + factory\n    HRBatch-&gt;&gt;DB: Đọc batch mới nhất\n    DB--&gt;&gt;HRBatch: Batch + count + checksum\n    HRBatch--&gt;&gt;HR: Trả batch\n    HR--&gt;&gt;HRBatch: Xác nhận batchId + count + checksum\n    HRBatch-&gt;&gt;DB: Lưu xác nhận / khóa kỳ / ghi audit\n  end\n\n  opt Lô bổ sung sau khóa kỳ\n    Staff-&gt;&gt;HRBatch: Yêu cầu gửi bổ sung sau điều chỉnh / sự kiện đến muộn\n    HRBatch-&gt;&gt;DB: Lấy phần dữ liệu thay đổi\n    HRBatch-&gt;&gt;HRBatch: Tạo version tiếp theo, batchId mới\n    HRBatch-&gt;&gt;HR: POST batch bổ sung\n  end\n\n  Note over Scheduler,HR: Hạn dữ liệu kỳ trước sẵn sàng: trước 12:00 ngày 1; cảnh báo khẩn nếu chưa xác nhận lúc 10:00.\n&quot;,&#xa;  &quot;config&quot;: null,&#xa;  &quot;version&quot;: &quot;12&quot;&#xa;}" id="YFVbR2-DXtWaSW313lyM-1">
+          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
+            <mxGeometry as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="Bộ lập lịch" mermaidId="n:Scheduler" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FDF4FF;strokeColor=#E879F9;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="Bộ lập lịch" id="YFVbR2-DXtWaSW313lyM-2">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="150" x="30" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="HR Batch Service" mermaidId="n:HRBatch" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDFA;strokeColor=#2DD4BF;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="HR Batch Service" id="YFVbR2-DXtWaSW313lyM-3">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="150" x="361" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="PostgreSQL" mermaidId="n:DB" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#FFF7ED;strokeColor=#FB923C;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="PostgreSQL" id="YFVbR2-DXtWaSW313lyM-4">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="150" x="816" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="HR / Payroll" mermaidId="n:HR" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#ECFEFF;strokeColor=#22D3EE;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="HR / Payroll" id="YFVbR2-DXtWaSW313lyM-5">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="150" x="1016" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="HR Staff" mermaidId="n:Staff" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="HR Staff" id="YFVbR2-DXtWaSW313lyM-6">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="150" x="1216" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="System Administrator" mermaidId="n:Admin" mermaidBaseStyle="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;fillColor=#F5F3FF;strokeColor=#A78BFA;fontColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;" mermaidBaseValue="System Administrator" id="YFVbR2-DXtWaSW313lyM-7">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;sequenceEdgeStyle&quot;,&quot;libavoidRouting&quot;:0,&quot;curved&quot;:0,&quot;rounded&quot;:0};lifelineDashed=0;strokeWidth=2;rounded=1;absoluteArcSize=1;arcSize=12;lifelineColor=#28253D;size=73;lifelineMirror=1;fontFamily=Recursive;fontSize=16;shadow=1;shadowColor=#000000;shadowOffsetX=4;shadowOffsetY=4;shadowBlur=0;shadowOpacity=6;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="1672" width="179" x="1416" y="30" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <UserObject label="alt" mermaidId="n:f0" mermaidBaseStyle="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=50;" mermaidBaseValue="alt" id="YFVbR2-DXtWaSW313lyM-8">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;height=35;width=50;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="589" width="1175" x="341" y="373" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-9" parent="YFVbR2-DXtWaSW313lyM-8" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[HR nhận đủ]" vertex="1">
+          <mxGeometry height="16" width="1121" x="54" y="2" as="geometry" />
+        </mxCell>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-10" parent="YFVbR2-DXtWaSW313lyM-8" style="shape=line;dashed=1;fixDash=1;dashPattern=2 2;" vertex="1">
+          <mxGeometry height="1" width="1175" y="264" as="geometry" />
+        </mxCell>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-11" parent="YFVbR2-DXtWaSW313lyM-8" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Timeout / lỗi gửi / ACK không khớp]" vertex="1">
+          <mxGeometry height="16" width="1175" y="266" as="geometry" />
+        </mxCell>
+        <UserObject label="loop" mermaidId="n:f1" mermaidBaseStyle="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=50;" mermaidBaseValue="loop" id="YFVbR2-DXtWaSW313lyM-12">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;height=35;width=50;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="137" width="675" x="426" y="815" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-13" parent="YFVbR2-DXtWaSW313lyM-12" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Retry cùng batchId: 5, 15, 30 phút, rồi mỗi 30 phút]" vertex="1">
+          <mxGeometry height="16" width="621" x="54" y="2" as="geometry" />
+        </mxCell>
+        <UserObject label="opt" mermaidId="n:f2" mermaidBaseStyle="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=50;" mermaidBaseValue="opt" id="YFVbR2-DXtWaSW313lyM-14">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;height=35;width=50;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="321" width="675" x="426" y="972" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-15" parent="YFVbR2-DXtWaSW313lyM-14" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[HR chủ động pull dữ liệu]" vertex="1">
+          <mxGeometry height="16" width="621" x="54" y="2" as="geometry" />
+        </mxCell>
+        <UserObject label="opt" mermaidId="n:f3" mermaidBaseStyle="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fillColor=#ffffff;strokeColor=#28253D;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;fontColor=#28253D;height=35;width=50;" mermaidBaseValue="opt" id="YFVbR2-DXtWaSW313lyM-16">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;shape=umlFrame;dashed=1;fixDash=1;dashPattern=2 2;strokeWidth=2;pointerEvents=0;dropTarget=0;fontSize=16;align=center;verticalAlign=middle;fontFamily=Recursive;height=35;width=50;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="259" width="996" x="306" y="1303" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-17" parent="YFVbR2-DXtWaSW313lyM-16" style="text;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="[Lô bổ sung sau khóa kỳ]" vertex="1">
+          <mxGeometry height="16" width="942" x="54" y="2" as="geometry" />
+        </mxCell>
+        <UserObject label="00:30 ngày 1, tạo batch tháng trước" mermaidId="e:Scheduler-&gt;HRBatch#0" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="00:30 ngày 1, tạo batch tháng trước" id="YFVbR2-DXtWaSW313lyM-18">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-2" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="271" y="149" />
+              </Array>
+              <mxPoint x="105" y="149" as="sourcePoint" />
+              <mxPoint x="436" y="149" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-19" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="1" vertex="1">
+          <mxGeometry height="20" width="20" x="95" y="139" as="geometry" />
+        </mxCell>
+        <UserObject label="Lấy dữ liệu theo tháng, nhà máy, điều chỉnh đã duyệt" mermaidId="e:HRBatch-&gt;DB#0" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Lấy dữ liệu theo tháng, nhà máy, điều chỉnh đã duyệt" id="YFVbR2-DXtWaSW313lyM-20">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="195" />
+              </Array>
+              <mxPoint x="436" y="195" as="sourcePoint" />
+              <mxPoint x="891" y="195" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-21" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="2" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="185" as="geometry" />
+        </mxCell>
+        <UserObject label="Dữ liệu tổng hợp" mermaidId="e:DB-&gt;HRBatch#0" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Dữ liệu tổng hợp" id="YFVbR2-DXtWaSW313lyM-22">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-4" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="241" />
+              </Array>
+              <mxPoint x="891" y="241" as="sourcePoint" />
+              <mxPoint x="436" y="241" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-23" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="3" vertex="1">
+          <mxGeometry height="20" width="20" x="881" y="231" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidId="e:HRBatch-&gt;HRBatch#0" mermaidBaseStyle="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="" id="YFVbR2-DXtWaSW313lyM-24">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;rounded=0;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="471" y="287" />
+                <mxPoint x="475" y="299" />
+                <mxPoint x="471" y="311" />
+              </Array>
+              <mxPoint x="436" y="287" as="sourcePoint" />
+              <mxPoint x="436" y="311" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-25" parent="YFVbR2-DXtWaSW313lyM-1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Tạo batchId = kỳ + nhà máy + version; tính count + checksum" vertex="1">
+          <mxGeometry height="18" width="200" x="336" y="261" as="geometry" />
+        </mxCell>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-26" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="4" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="277" as="geometry" />
+        </mxCell>
+        <UserObject label="POST batch qua HTTPS" mermaidId="e:HRBatch-&gt;HR#0" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="POST batch qua HTTPS" id="YFVbR2-DXtWaSW313lyM-27">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-5">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="363" />
+              </Array>
+              <mxPoint x="436" y="363" as="sourcePoint" />
+              <mxPoint x="1091" y="363" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-28" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="5" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="353" as="geometry" />
+        </mxCell>
+        <UserObject label="ACK batchId + count + checksum" mermaidId="e:HR-&gt;HRBatch#0" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="ACK batchId + count + checksum" id="YFVbR2-DXtWaSW313lyM-29">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-5" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="454" />
+              </Array>
+              <mxPoint x="1091" y="454" as="sourcePoint" />
+              <mxPoint x="436" y="454" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-30" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="6" vertex="1">
+          <mxGeometry height="20" width="20" x="1081" y="444" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidId="e:HRBatch-&gt;HRBatch#1" mermaidBaseStyle="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="" id="YFVbR2-DXtWaSW313lyM-31">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;rounded=0;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="471" y="500" />
+                <mxPoint x="475" y="512" />
+                <mxPoint x="471" y="524" />
+              </Array>
+              <mxPoint x="436" y="500" as="sourcePoint" />
+              <mxPoint x="436" y="524" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-32" parent="YFVbR2-DXtWaSW313lyM-1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="So khớp count/checksum" vertex="1">
+          <mxGeometry height="18" width="200" x="336" y="474" as="geometry" />
+        </mxCell>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-33" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="7" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="490" as="geometry" />
+        </mxCell>
+        <UserObject label="Đánh dấu xác nhận, khóa kỳ, ghi audit" mermaidId="e:HRBatch-&gt;DB#1" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Đánh dấu xác nhận, khóa kỳ, ghi audit" id="YFVbR2-DXtWaSW313lyM-34">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="576" />
+              </Array>
+              <mxPoint x="436" y="576" as="sourcePoint" />
+              <mxPoint x="891" y="576" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-35" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="8" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="566" as="geometry" />
+        </mxCell>
+        <UserObject label="Thông báo batch đã xác nhận" mermaidId="e:HRBatch-&gt;Staff#0" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Thông báo batch đã xác nhận" id="YFVbR2-DXtWaSW313lyM-36">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-6">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="864" y="622" />
+              </Array>
+              <mxPoint x="436" y="622" as="sourcePoint" />
+              <mxPoint x="1291" y="622" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-37" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="9" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="612" as="geometry" />
+        </mxCell>
+        <UserObject label="Lưu trạng thái chưa xác nhận hoặc lệch" mermaidId="e:HRBatch-&gt;DB#2" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Lưu trạng thái chưa xác nhận hoặc lệch" id="YFVbR2-DXtWaSW313lyM-38">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="713" />
+              </Array>
+              <mxPoint x="436" y="713" as="sourcePoint" />
+              <mxPoint x="891" y="713" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-39" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="10" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="703" as="geometry" />
+        </mxCell>
+        <UserObject label="Cảnh báo theo dõi đối soát" mermaidId="e:HRBatch-&gt;Staff#1" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Cảnh báo theo dõi đối soát" id="YFVbR2-DXtWaSW313lyM-40">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-6">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="864" y="759" />
+              </Array>
+              <mxPoint x="436" y="759" as="sourcePoint" />
+              <mxPoint x="1291" y="759" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-41" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="11" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="749" as="geometry" />
+        </mxCell>
+        <UserObject label="Cảnh báo lỗi tích hợp" mermaidId="e:HRBatch-&gt;Admin#0" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Cảnh báo lỗi tích hợp" id="YFVbR2-DXtWaSW313lyM-42">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-7">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="971" y="805" />
+              </Array>
+              <mxPoint x="436" y="805" as="sourcePoint" />
+              <mxPoint x="1506" y="805" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-43" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="12" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="795" as="geometry" />
+        </mxCell>
+        <UserObject label="Gửi lại cùng batchId (idempotent)" mermaidId="e:HRBatch-&gt;HR#1" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Gửi lại cùng batchId (idempotent)" id="YFVbR2-DXtWaSW313lyM-44">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-5">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="896" />
+              </Array>
+              <mxPoint x="436" y="896" as="sourcePoint" />
+              <mxPoint x="1091" y="896" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-45" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="13" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="886" as="geometry" />
+        </mxCell>
+        <UserObject label="ACK batchId + count + checksum" mermaidId="e:HR-&gt;HRBatch#1" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="ACK batchId + count + checksum" id="YFVbR2-DXtWaSW313lyM-46">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-5" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="942" />
+              </Array>
+              <mxPoint x="1091" y="942" as="sourcePoint" />
+              <mxPoint x="436" y="942" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-47" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="14" vertex="1">
+          <mxGeometry height="20" width="20" x="1081" y="932" as="geometry" />
+        </mxCell>
+        <UserObject label="GET batch theo period + factory" mermaidId="e:HR-&gt;HRBatch#2" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="GET batch theo period + factory" id="YFVbR2-DXtWaSW313lyM-48">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-5" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="1053" />
+              </Array>
+              <mxPoint x="1091" y="1053" as="sourcePoint" />
+              <mxPoint x="436" y="1053" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-49" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="15" vertex="1">
+          <mxGeometry height="20" width="20" x="1081" y="1043" as="geometry" />
+        </mxCell>
+        <UserObject label="Đọc batch mới nhất" mermaidId="e:HRBatch-&gt;DB#3" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Đọc batch mới nhất" id="YFVbR2-DXtWaSW313lyM-50">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="1099" />
+              </Array>
+              <mxPoint x="436" y="1099" as="sourcePoint" />
+              <mxPoint x="891" y="1099" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-51" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="16" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1089" as="geometry" />
+        </mxCell>
+        <UserObject label="Batch + count + checksum" mermaidId="e:DB-&gt;HRBatch#1" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Batch + count + checksum" id="YFVbR2-DXtWaSW313lyM-52">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-4" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="1145" />
+              </Array>
+              <mxPoint x="891" y="1145" as="sourcePoint" />
+              <mxPoint x="436" y="1145" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-53" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="17" vertex="1">
+          <mxGeometry height="20" width="20" x="881" y="1135" as="geometry" />
+        </mxCell>
+        <UserObject label="Trả batch" mermaidId="e:HRBatch-&gt;HR#2" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Trả batch" id="YFVbR2-DXtWaSW313lyM-54">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-5">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="1191" />
+              </Array>
+              <mxPoint x="436" y="1191" as="sourcePoint" />
+              <mxPoint x="1091" y="1191" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-55" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="18" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1181" as="geometry" />
+        </mxCell>
+        <UserObject label="Xác nhận batchId + count + checksum" mermaidId="e:HR-&gt;HRBatch#3" mermaidBaseStyle="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Xác nhận batchId + count + checksum" id="YFVbR2-DXtWaSW313lyM-56">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-5" style="dashed=1;fixDash=1;dashPattern=3 3;endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="1237" />
+              </Array>
+              <mxPoint x="1091" y="1237" as="sourcePoint" />
+              <mxPoint x="436" y="1237" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-57" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="19" vertex="1">
+          <mxGeometry height="20" width="20" x="1081" y="1227" as="geometry" />
+        </mxCell>
+        <UserObject label="Lưu xác nhận / khóa kỳ / ghi audit" mermaidId="e:HRBatch-&gt;DB#4" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Lưu xác nhận / khóa kỳ / ghi audit" id="YFVbR2-DXtWaSW313lyM-58">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="1283" />
+              </Array>
+              <mxPoint x="436" y="1283" as="sourcePoint" />
+              <mxPoint x="891" y="1283" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-59" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="20" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1273" as="geometry" />
+        </mxCell>
+        <UserObject label="Yêu cầu gửi bổ sung sau điều chỉnh / sự kiện đến muộn" mermaidId="e:Staff-&gt;HRBatch#0" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Yêu cầu gửi bổ sung sau điều chỉnh / sự kiện đến muộn" id="YFVbR2-DXtWaSW313lyM-60">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-6" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="864" y="1384" />
+              </Array>
+              <mxPoint x="1291" y="1384" as="sourcePoint" />
+              <mxPoint x="436" y="1384" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-61" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="21" vertex="1">
+          <mxGeometry height="20" width="20" x="1281" y="1374" as="geometry" />
+        </mxCell>
+        <UserObject label="Lấy phần dữ liệu thay đổi" mermaidId="e:HRBatch-&gt;DB#5" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="Lấy phần dữ liệu thay đổi" id="YFVbR2-DXtWaSW313lyM-62">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-4">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="664" y="1430" />
+              </Array>
+              <mxPoint x="436" y="1430" as="sourcePoint" />
+              <mxPoint x="891" y="1430" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-63" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="22" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1420" as="geometry" />
+        </mxCell>
+        <UserObject label="" mermaidId="e:HRBatch-&gt;HRBatch#2" mermaidBaseStyle="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="" id="YFVbR2-DXtWaSW313lyM-64">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=1;endArrow=block;endSize=9;verticalAlign=bottom;align=center;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;rounded=0;" target="YFVbR2-DXtWaSW313lyM-3">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="471" y="1476" />
+                <mxPoint x="475" y="1488" />
+                <mxPoint x="471" y="1500" />
+              </Array>
+              <mxPoint x="436" y="1476" as="sourcePoint" />
+              <mxPoint x="436" y="1500" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-65" parent="YFVbR2-DXtWaSW313lyM-1" style="text;html=1;align=center;verticalAlign=middle;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="Tạo version tiếp theo, batchId mới" vertex="1">
+          <mxGeometry height="18" width="200" x="336" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-66" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="23" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1466" as="geometry" />
+        </mxCell>
+        <UserObject label="POST batch bổ sung" mermaidId="e:HRBatch-&gt;HR#3" mermaidBaseStyle="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;strokeColor=#28253D;fontColor=#28253D;fontFamily=Recursive;" mermaidBaseValue="POST batch bổ sung" id="YFVbR2-DXtWaSW313lyM-67">
+          <mxCell edge="1" parent="YFVbR2-DXtWaSW313lyM-1" source="YFVbR2-DXtWaSW313lyM-3" style="endArrow=block;endSize=9;verticalAlign=bottom;spacingBottom=2;edgeStyle=sequenceEdgeStyle;libavoidRouting=0;curved=0;rounded=0;fontSize=16;labelBackgroundColor=none;strokeWidth=1.5;fontColor=#28253D;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" target="YFVbR2-DXtWaSW313lyM-5">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="764" y="1552" />
+              </Array>
+              <mxPoint x="436" y="1552" as="sourcePoint" />
+              <mxPoint x="1091" y="1552" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </UserObject>
+        <mxCell id="YFVbR2-DXtWaSW313lyM-68" parent="YFVbR2-DXtWaSW313lyM-1" style="ellipse;aspect=fixed;align=center;verticalAlign=middle;fontSize=12;fontFamily=Recursive;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" value="24" vertex="1">
+          <mxGeometry height="20" width="20" x="426" y="1542" as="geometry" />
+        </mxCell>
+        <UserObject label="Hạn dữ liệu kỳ trước sẵn sàng: trước 12:00 ngày 1; cảnh báo khẩn nếu chưa xác nhận lúc 10:00." mermaidId="n:note0" mermaidBaseStyle="html=1;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;" mermaidBaseValue="Hạn dữ liệu kỳ trước sẵn sàng: trước 12:00 ngày 1; cảnh báo khẩn nếu chưa xác nhận lúc 10:00." id="YFVbR2-DXtWaSW313lyM-69">
+          <mxCell parent="YFVbR2-DXtWaSW313lyM-1" style="html=1;fillColor=#fff5ad;strokeColor=#FACC15;fontColor=#28253D;fontFamily=Recursive;fontSize=16;fontSource=https%3A%2F%2Ffonts.googleapis.com%2Fcss%3Ffamily%3DRecursive;" vertex="1">
+            <mxGeometry height="37" width="1036" x="80" y="1572" as="geometry" />
+          </mxCell>
+        </UserObject>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

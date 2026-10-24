@@ -1,28 +1,28 @@
 % UC-11: Theo dõi trạng thái trạm cổng
-% Phụ trách: TV2  ·  Trạng thái: Nháp
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-11}{Theo dõi trạng thái trạm cổng}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Quản lý sản xuất và bảo vệ theo dõi trạng thái hoạt động của các trạm cổng/kiosk trong phạm vi được phân quyền. Xem thông tin online/offline, số lần quét, và các cảnh báo.}
-\ucfield{Actor chính}{ACT-02: Production Supervisor (Quản lý sản xuất), ACT-04: Security Guard (Bảo vệ)}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Bảo vệ và quản trị viên theo dõi kiosk và cổng xoay: kết nối, số sự kiện chờ gửi trong outbox, lỗi cổng. Hệ thống cảnh báo khi kiosk mất kết nối hoặc outbox gần đầy để xử lý trước khi ảnh hưởng tới việc qua cổng.}
+\ucfield{Actor chính}{Security Guard (trạm cổng của mình), System Administrator (toàn bộ)}
 \ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Actor chọn xem danh sách trạm cổng hoặc nhận được thông báo cảnh báo}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Actor đã đăng nhập
-  \item Actor có quyền xem trạm cổng trong phạm vi được gán
-\end{itemize}}
+\ucfield{Trigger}{Actor mở màn hình theo dõi, hoặc hệ thống phát cảnh báo.}
+\ucfield{Tiền điều kiện}{Actor đã đăng nhập. Kiosk đã được kích hoạt và gửi heartbeat định kỳ (mặc định 15 giây).}
+\ucfield{Dependencies}{UC-10 (kiosk đã kích hoạt).}
 \ucflow{Luồng chính}
-\ucstep{1}{Actor chọn chức năng "Theo dõi trạm cổng".}
-\ucstep{2}{Hệ thống hiển thị danh sách các trạm cổng/kiosk với trạng thái: tên, nhà máy, trạng thái (online/offline), thời gian online cuối cùng.}
-\ucstep{3}{Actor chọn một trạm cụ thể để xem chi tiết.}
-\ucstep{4}{Hệ thống hiển thị thông tin chi tiết: số lần quét trong ca hiện tại, số sự kiện chờ đồng bộ, các cảnh báo gần đây, trạng thái kết nối.}
+\ucstep{1}{Actor mở ``Theo dõi trạm cổng''.}
+\ucstep{2}{Hệ thống hiển thị các kiosk trong phạm vi của actor: trạng thái kết nối, trạng thái cổng xoay, heartbeat cuối, số sự kiện trong outbox, phiên bản danh sách thu hồi.}
+\ucstep{3}{Actor chọn một kiosk để xem chi tiết: số lượt quét trong ca, số lượt bị từ chối theo lý do, cảnh báo gần đây.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1}{Actor chọn lọc theo trạng thái (chỉ offline, chỉ cảnh báo) để tập trung vào các vấn đề.}
+\ucbranch{A1 (tự động)}{Không nhận heartbeat quá 3 chu kỳ: hệ thống chuyển kiosk sang ``Mất kết nối'' và gửi cảnh báo tới bảo vệ trạm đó và quản trị viên trong vòng 1 phút.}
+\ucbranch{A2 (tự động)}{Kiosk báo cổng xoay không phản hồi hoặc outbox vượt 80\% dung lượng: hệ thống gửi cảnh báo như A1.}
+\ucbranch{A3 tại bước 3}{Bảo vệ báo lỗi kiosk: nhập mô tả, hệ thống tạo phiếu sự cố gửi quản trị viên.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1}{Không có quyền xem trạm: thông báo "Không được phép truy cập".}
-\ucbranch{E2}{Lỗi lấy dữ liệu: hiển thị thông báo lỗi, ghi log.}
-\ucfield{Hậu điều kiện thành công}{Actor xem được trạng thái và thông tin chi tiết của trạm cổng.}
-\ucfield{Hậu điều kiện thất bại}{Không hiển thị được thông tin, actor phải thử lại.}
-\ucfield{FR liên quan}{FR-2.3: Theo dõi trạng thái trạm cổng}
-\ucfield{NFR liên quan}{NFR-01: Thời gian tải < 5s; NFR-02: Cập nhật trạng thái real-time}
+\ucbranch{E1 tại bước 2}{Kiosk ngoài phạm vi: không hiển thị.}
+\ucfield{Hậu điều kiện thành công}{Actor biết trạng thái kiosk; sự cố có cảnh báo và phiếu theo dõi.}
+\ucfield{Hậu điều kiện thất bại}{Không có thay đổi dữ liệu.}
+\ucfield{FR liên quan}{FR-2.3}
+\ucfield{Quy tắc liên quan}{BR-09, BR-14}
+\ucfield{NFR liên quan}{NFR-DUR-01, NFR-AUTH-01}
+\ucfield{Ghi chú}{Khi WAN giữa nhà máy và server trung tâm bị mất, màn hình tại server trung tâm thấy mọi kiosk của nhà máy mất kết nối dù kiosk vẫn chạy. Màn hình của bảo vệ chạy qua edge server của nhà máy nên vẫn thấy trạng thái thật. Đây là lý do phân biệt mất WAN với mất LAN hay mất kiosk (Mục~\ref{subsec:assumptions}).}
+\ucfield{Điểm cần review}{Chu kỳ heartbeat 15 giây và ngưỡng 3 chu kỳ là đề xuất, cần TV6 xác nhận theo triển khai.}
 \end{usecasespec}

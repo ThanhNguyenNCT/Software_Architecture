@@ -1,45 +1,29 @@
-% UC-42: Cấu hình hệ thống
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-42}{Cấu hình hệ thống}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Quản trị viên cấu hình các tham số hệ thống như chu kỳ làm mới QR, thời gian chờ anti-passback, ngưỡng cảnh báo. Các tham số có thể khác nhau giữa các nhà máy.}
-\ucfield{Actor chính}{ACT-05: System Administrator (Quản trị viên)}
-\ucfield{Actor phụ}{Không có}
-\ucfield{Trigger}{Quản trị viên chọn cấu hình hệ thống hoặc cần thay đổi tham số}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Quản trị viên đã đăng nhập
-  \item Có quyền cấu hình hệ thống
-\end{itemize}}
+% UC-42: Cấu hình hệ thống và tích hợp
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-42}{Cấu hình hệ thống và tích hợp}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Quản trị viên chỉnh tham số vận hành, thay khóa xác minh QR, khai báo tích hợp với HR/Payroll và theo dõi trạng thái các tích hợp.}
+\ucfield{Actor chính}{System Administrator}
+\ucfield{Actor phụ}{HR/Payroll System (kiểm tra kết nối)}
+\ucfield{Trigger}{Quản trị viên mở ``Cấu hình hệ thống''; hoặc kiosk bị mất cắp, cần thay khóa.}
+\ucfield{Tiền điều kiện}{Quản trị viên đã đăng nhập và có quyền cấu hình hệ thống.}
+\ucfield{Dependencies}{UC-01, UC-10 (khóa xác minh QR); UC-33 (tích hợp).}
 \ucflow{Luồng chính}
-\ucstep{1}{Quản trị viên chọn chức năng "Cấu hình hệ thống".}
-\ucstep{2}{Hệ thống hiển thị danh sách các nhóm cấu hình: QR, Anti-passback, Cổng, Cảnh báo, Khác.}
-\ucstep{3}{Quản trị viên chọn nhóm cấu hình cần thay đổi.}
-\ucstep{4}{Hệ thống hiển thị các tham số hiện tại với mô tả.}
-\ucstep{5}{Quản trị viên thay đổi giá trị tham số.}
-\ucstep{6}{Hệ thống kiểm tra giá trị hợp lệ (range, format).}
-\ucstep{7}{Hệ thống lưu cấu hình và ghi audit log.}
-\ucstep{8}{Hệ thống thông báo áp dụng cấu hình mới (ngay hoặc sau restart service tùy tham số).}
+\ucstep{1}{Quản trị viên chọn nhóm tham số: quét (khoảng thời gian anti-passback, thời gian chờ cổng), cảnh báo (chu kỳ heartbeat, ngưỡng outbox), báo cáo (thời hạn khiếu nại), tích hợp (địa chỉ API HR/Payroll, thông tin xác thực, giờ gửi).}
+\ucstep{2}{Quản trị viên sửa giá trị; hệ thống kiểm tra trong khoảng cho phép. Các giá trị cố định theo giả định (chu kỳ QR 30 giây, $\pm$1 chu kỳ) không cho sửa ở đây.}
+\ucstep{3}{Hệ thống lưu phiên bản cấu hình mới, ghi audit trước và sau.}
+\ucstep{4}{Hệ thống đẩy tham số liên quan tới kiosk và hiển thị số kiosk đã áp dụng.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 5}{Quản trị viên muốn khôi phục mặc định: chọn "Khôi phục mặc định" cho tham số đã chọn.}
-\ucbranch{A2 tại bước 5}{Quản trị viên muốn sao chép cấu hình từ nhà máy khác: chọn "Sao chép từ" và chọn nhà máy nguồn.}
+\ucbranch{A1 tại bước 1}{Thay khóa xác minh QR: hệ thống tạo khóa với \texttt{keyVersion} mới, đẩy xuống mọi kiosk, đợi kiosk xác nhận rồi mới để UC-01 ký bằng khóa mới. Khóa cũ bị loại sau 90 giây. Kiosk chưa nhận khóa mới hiển thị trên UC-11.}
+\ucbranch{A2 tại bước 1}{Kiểm tra tích hợp: hệ thống gọi API kiểm tra của HR/Payroll và hiển thị kết quả, lần gửi lô gần nhất và trạng thái lô (UC-33).}
+\ucbranch{A3 tại bước 3}{Quay lại phiên bản cấu hình trước: chọn phiên bản và xác nhận; ghi audit như bước 3.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 6}{Giá trị không hợp lệ: hiển thị thông báo lỗi, yêu cầu nhập lại.}
-\ucbranch{E2 tại bước 7}{Không thể lưu: thông báo lỗi, ghi log, giữ giá trị cũ.}
-\ucfield{Hậu điều kiện thành công}{Cấu hình được lưu và áp dụng, audit log được ghi.}
-\ucfield{Hậu điều kiện thất bại}{Cấu hình không thay đổi, giữ giá trị cũ.}
-\ucfield{FR liên quan}{FR-5.3: Cấu hình hệ thống}
-\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-01: Thay đổi có hiệu lực ngay hoặc sau restart}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item OQ-26: Mỗi tham số có giá trị mặc định và range cho phép
-  \item OQ-27: Thay đổi cấu hình QR ảnh hưởng đến kiosk phục vụ nhà máy đó
-  \item OQ-28: Mọi thay đổi cấu hình đều được ghi audit log
-\end{itemize}}
-\ucfield{Ghi chú}{
-\begin{itemize}
-  \item Một số tham số cần restart service để áp dụng, số khác áp dụng ngay
-  \item Cấu hình được sync xuống kiosk khi online
-  \item Nên có cơ chế rollback nếu cấu hình mới gây lỗi
-\end{itemize}}
+\ucbranch{E1 tại bước 2}{Giá trị ngoài khoảng cho phép: báo lỗi, không lưu.}
+\ucfield{Hậu điều kiện thành công}{Cấu hình mới có hiệu lực ở server và các kiosk đã kết nối; có audit.}
+\ucfield{Hậu điều kiện thất bại}{Cấu hình giữ nguyên.}
+\ucfield{FR liên quan}{FR-5.3}
+\ucfield{Quy tắc liên quan}{BR-01, BR-15, BR-16; GT-03, GT-06, GT-07}
+\ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01, NFR-HR-01}
+\ucfield{Ghi chú}{Thông tin xác thực của tích hợp không được hiển thị lại sau khi lưu, chỉ được thay mới.}
+\ucfield{Điểm cần review}{Quy trình thay khóa cần khớp Mục bảo mật QR. Phối hợp: TV3.}
 \end{usecasespec}

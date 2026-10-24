@@ -1,0 +1,35 @@
+% UC-03: Quản lý hồ sơ nhân viên
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-03}{Quản lý hồ sơ nhân viên}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{HR tạo và cập nhật hồ sơ nhân viên cùng tài khoản đăng nhập; khóa, mở khóa hoặc đánh dấu nghỉ việc. Hồ sơ chỉ giữ dữ liệu cần cho chấm công và kiểm soát ra vào.}
+\ucfield{Actor chính}{HR Staff}
+\ucfield{Actor phụ}{Không có}
+\ucfield{Trigger}{Có nhân viên mới, nhân viên đổi bộ phận hoặc ca, nhân viên nghỉ việc.}
+\ucfield{Tiền điều kiện}{HR đã đăng nhập và có quyền quản lý hồ sơ tại nhà máy liên quan.}
+\ucfield{Dependencies}{UC-04 (cấp, thu hồi chứng danh); UC-40 (phạm vi dữ liệu của HR).}
+\ucflow{Luồng chính}
+\ucstep{1}{HR chọn ``Thêm nhân viên'' hoặc tìm và mở hồ sơ có sẵn.}
+\ucstep{2}{HR nhập hoặc sửa: mã nhân viên, họ tên, nhà máy, bộ phận, ca mặc định, email công việc, trạng thái.}
+\ucstep{3}{Hệ thống kiểm tra mã nhân viên duy nhất, email đúng định dạng, nhà máy và bộ phận thuộc phạm vi của HR.}
+\ucstep{4}{Hệ thống lưu hồ sơ. Với nhân viên mới, hệ thống tạo tài khoản vai trò Employee và gửi email kích hoạt.}
+\ucstep{5}{Với nhân viên mới, hệ thống gọi UC-04 để cấp chứng danh QR.}
+\ucstep{6}{Hệ thống ghi audit với giá trị trước và sau của các trường đã đổi.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 2}{HR đánh dấu nghỉ việc hoặc khóa tài khoản: hệ thống vô hiệu hóa phiên đang mở và gọi UC-04 để thu hồi chứng danh. Hồ sơ và dữ liệu chấm công cũ được giữ lại theo thời hạn lưu trữ.}
+\ucbranch{A2 tại bước 2}{HR chuyển nhân viên sang nhà máy khác: hệ thống cập nhật nhà máy từ ngày hiệu lực; dữ liệu chấm công trước ngày đó vẫn thuộc nhà máy cũ.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{Mã nhân viên trùng hoặc dữ liệu sai: báo trường lỗi, không lưu.}
+\ucbranch{E2 tại bước 3}{Nhà máy hoặc bộ phận ngoài phạm vi của HR: từ chối, ghi log truy cập trái quyền.}
+\ucfield{Hậu điều kiện thành công}{Hồ sơ và tài khoản ở trạng thái mới; chứng danh QR đã được cấp hoặc thu hồi tương ứng; có bản ghi audit.}
+\ucfield{Hậu điều kiện thất bại}{Hồ sơ giữ nguyên.}
+\ucfield{FR liên quan}{FR-1.3}
+\ucfield{Quy tắc liên quan}{BR-14, BR-15, BR-16}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{
+\begin{itemize}
+  \item Không thu thập dữ liệu không cần cho mục đích chấm công (số CCCD, địa chỉ nhà, ảnh khuôn mặt), theo nguyên tắc tối thiểu ở Mục~\ref{subsec:personal-data-compliance}.
+  \item Nhân viên xem được hồ sơ của mình nhưng không tự sửa; sai sót được báo qua UC-35.
+\end{itemize}}
+\ucfield{Điểm cần review}{Không có.}
+\end{usecasespec}

@@ -1,0 +1,28 @@
+% UC-35: Nhân viên yêu cầu kiểm tra chấm công
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-35}{Nhân viên yêu cầu kiểm tra chấm công}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Nhân viên báo sai sót trong dữ liệu chấm công của mình để HR kiểm tra và sửa. Đây cũng là kênh thực hiện quyền yêu cầu chỉnh sửa dữ liệu cá nhân.}
+\ucfield{Actor chính}{Employee}
+\ucfield{Actor phụ}{HR Staff (xử lý)}
+\ucfield{Trigger}{Nhân viên thấy sai khi xem lịch sử (UC-30).}
+\ucfield{Tiền điều kiện}{Nhân viên đã đăng nhập.}
+\ucfield{Dependencies}{UC-30; UC-32; UC-03.}
+\ucflow{Luồng chính}
+\ucstep{1}{Nhân viên chọn ngày bị sai, chọn loại (thiếu lượt, sai giờ, khác) và mô tả, ví dụ ``vào lúc 7:50 qua cổng thủ công''.}
+\ucstep{2}{Hệ thống lưu yêu cầu ``Mới'', gắn với dữ liệu ngày đó và thông báo HR của nhà máy.}
+\ucstep{3}{HR xem yêu cầu cùng sự kiện, bản ghi mở cổng thủ công liên quan.}
+\ucstep{4}{HR tạo yêu cầu điều chỉnh (UC-32), hoặc đóng yêu cầu với giải thích.}
+\ucstep{5}{Hệ thống thông báo kết quả cho nhân viên.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 1}{Nhân viên báo sai hồ sơ (bộ phận, ca, email): yêu cầu được chuyển tới HR để sửa qua UC-03.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 1}{Ngày thuộc kỳ quá thời hạn cho phép khiếu nại (cấu hình tại UC-42): hệ thống vẫn nhận nhưng đánh dấu để HR quyết định.}
+\ucfield{Hậu điều kiện thành công}{Yêu cầu có kết quả xử lý; nếu cần sửa thì có yêu cầu điều chỉnh tương ứng.}
+\ucfield{Hậu điều kiện thất bại}{Dữ liệu chấm công không đổi.}
+\ucfield{FR liên quan}{FR-4.6}
+\ucfield{Quy tắc liên quan}{BR-10, BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-PRIV-01, NFR-AUTH-01}
+\ucfield{Ghi chú}{Nhân viên không tự sửa dữ liệu. Đề bài không yêu cầu chức năng này; nhóm bổ sung vì actor table ghi Employee ``báo lỗi cho HR'' và vì quyền của chủ thể dữ liệu ở Mục~\ref{subsec:personal-data-compliance}.}
+\ucfield{Điểm cần review}{Thời hạn khiếu nại chưa có số; để cấu hình tại UC-42.}
+\end{usecasespec}

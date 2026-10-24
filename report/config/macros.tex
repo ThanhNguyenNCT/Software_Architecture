@@ -25,13 +25,16 @@
   \end{figure}}
 
 % --- Mẫu ADR: \begin{adr}{ADR-01}{Tiêu đề}{Chấp nhận} ... \end{adr}
-%     Bên trong dùng \adrfield{Bối cảnh}{...}
+%     Bên trong dùng \adrfield{Bối cảnh}{...}. Đủ 6 trường theo thứ tự:
+%     Bối cảnh, Quyết định, Phương án đã cân nhắc, Hệ quả, Kiểm chứng, Liên quan.
+%     Mẫu gốc: templates/adr-template.tex. Dẫn chiếu: \ref{adr:ADR-01}.
+%     Mỗi trường: nhãn đậm một dòng, nội dung ở dòng dưới (dùng được itemize).
 \newenvironment{adr}[3]{%
-  \subsection{#1: #2}
-  \noindent\textbf{Trạng thái:} #3\par\smallskip
-  \begin{description}[leftmargin=0pt,style=nextline]}
-  {\end{description}}
-\newcommand{\adrfield}[2]{\item[#1] #2}
+  \subsection{#1: #2}\label{adr:#1}
+  \setlength{\parindent}{0pt}%
+  \textbf{Trạng thái:} #3\par}
+  {\par}
+\newcommand{\adrfield}[2]{\par\medskip\textbf{#1}\par\nopagebreak[4]#2\par}
 
 % --- Mẫu đặc tả use case:
 %     \usecase{UC-01}{Tên}{Actor}{Tiền điều kiện}{Luồng chính}{Luồng thay thế/ngoại lệ}{Hậu điều kiện}{NFR / quy tắc liên quan}

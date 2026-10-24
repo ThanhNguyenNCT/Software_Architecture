@@ -1,40 +1,32 @@
-% UC-32: HR điều chỉnh chấm công
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-32}{HR điều chỉnh chấm công}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{HR có thể yêu cầu điều chỉnh sự kiện chấm công (thêm, sửa, xóa). Yêu cầu phải được quản lý sản xuất duyệt trước khi áp dụng. Đảm bảo tính minh bạch và có thể kiểm toán.}
-\ucfield{Actor chính}{ACT-03: HR Staff (Nhân sự)}
-\ucfield{Actor phụ}{ACT-02: Production Supervisor (Quản lý sản xuất) -- duyệt yêu cầu}
-\ucfield{Trigger}{HR chọn yêu cầu điều chỉnh hoặc nhận được thông tin cần điều chỉnh từ nhân viên/quản lý}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item HR đã đăng nhập
-  \item Có dữ liệu chấm công cần điều chỉnh
-\end{itemize}}
+% UC-32: Điều chỉnh chấm công có duyệt
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-32}{Điều chỉnh chấm công có duyệt}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Sửa sai sót chấm công (thiếu lượt, sai giờ, lượt bị gắn cờ nhầm) mà không sửa dữ liệu gốc. Một HR lập yêu cầu, một HR khác duyệt.}
+\ucfield{Actor chính}{HR Staff (người lập)}
+\ucfield{Actor phụ}{HR Staff khác (người duyệt); Employee (nhận thông báo kết quả)}
+\ucfield{Trigger}{Từ UC-31 (bất thường) hoặc UC-35 (yêu cầu của nhân viên).}
+\ucfield{Tiền điều kiện}{Người lập và người duyệt đã đăng nhập, có quyền tại nhà máy của nhân viên. Nhà máy có ít nhất hai tài khoản HR có quyền duyệt.}
+\ucfield{Dependencies}{UC-31, UC-35 (nguồn yêu cầu); UC-33 (lô bổ sung).}
 \ucflow{Luồng chính}
-\ucstep{1}{HR chọn chức năng "Yêu cầu điều chỉnh chấm công".}
-\ucstep{2}{HR chọn nhân viên và khoảng thời gian cần điều chỉnh.}
-\ucstep{3}{HR nhập thông tin điều chỉnh: loại (thêm/sửa/xóa), sự kiện cũ (nếu sửa/xóa), sự kiện mới (nếu thêm/sửa), lý do điều chỉnh.}
-\ucstep{4}{Hệ thống kiểm tra dữ liệu hợp lệ: không trùng với sự kiện đã điều chỉnh, thời gian hợp lý.}
-\ucstep{5}{Hệ thống tạo yêu cầu điều chỉnh với trạng thái "Chờ duyệt" và gửi thông báo cho quản lý.}
-\ucstep{6}{Quản lý xem xét yêu cầu, có thể phê duyệt hoặc từ chối kèm ghi chú.}
-\ucstep{7}{Nếu duyệt, hệ thống áp dụng điều chỉnh và ghi nhận vào audit log.}
-\ucstep{8}{HR và quản lý nhận thông báo về kết quả.}
+\ucstep{1}{Người lập chọn nhân viên, ngày và loại điều chỉnh: thêm lượt, sửa giờ của lượt, hủy hiệu lực một lượt, bỏ cờ anti-passback.}
+\ucstep{2}{Người lập nhập giá trị mới, lý do và đính kèm căn cứ (bản ghi mở cổng thủ công, xác nhận của supervisor, yêu cầu của nhân viên).}
+\ucstep{3}{Hệ thống kiểm tra: giờ mới nằm trong ngày đã chọn, không trùng lượt có sẵn, ngày không thuộc kỳ đang gửi.}
+\ucstep{4}{Hệ thống lưu yêu cầu ``Chờ duyệt'' và thông báo các HR khác có quyền duyệt.}
+\ucstep{5}{Người duyệt xem giá trị trước, giá trị sau, căn cứ và chọn duyệt hoặc từ chối kèm lý do.}
+\ucstep{6}{Khi duyệt, hệ thống tạo bản ghi điều chỉnh gắn với sự kiện gốc. Báo cáo (UC-30) dùng giá trị sau điều chỉnh; sự kiện gốc giữ nguyên.}
+\ucstep{7}{Hệ thống ghi audit (người lập, người duyệt, trước, sau, lý do) và thông báo kết quả cho người lập và nhân viên.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 6}{Quản lý từ chối: hệ thống cập nhật trạng thái, gửi thông báo cho HR với lý do từ chối. HR có thể tạo yêu cầu mới.}
-\ucbranch{A2 tại bước 6}{Quản lý yêu cầu bổ sung thông tin: gửi yêu cầu về cho HR để bổ sung.}
+\ucbranch{A1 tại bước 5}{Từ chối: yêu cầu chuyển ``Bị từ chối''; người lập có thể lập yêu cầu mới.}
+\ucbranch{A2 tại bước 6}{Ngày thuộc kỳ đã khóa (BR-13): điều chỉnh vẫn được áp dụng và được đưa vào lô bổ sung của kỳ đó (UC-33).}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 4}{Dữ liệu điều chỉnh không hợp lệ: hiển thị thông báo lỗi, yêu cầu nhập lại.}
-\ucbranch{E2 tại bước 7}{Không thể áp dụng điều chỉnh (dữ liệu đã bị khóa hoặc xung đột): thông báo lỗi, HR phải tạo yêu cầu mới.}
-\ucfield{Hậu điều kiện thành công}{Điều chỉnh được áp dụng, dữ liệu chấm công được cập nhật, mọi thay đổi được ghi vào audit log.}
-\ucfield{Hậu điều kiện thất bại}{Yêu cầu bị từ chối hoặc không thể áp dụng, dữ liệu giữ nguyên.}
-\ucfield{FR liên quan}{FR-4.3: HR điều chỉnh chấm công có duyệt}
-\ucfield{NFR liên quan}{NFR-05: Audit logging bắt buộc; NFR-01: Thông báo kịp thời}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item OQ-15: HR không có quyền sửa trực tiếp, phải qua quy trình yêu cầu/duyệt
-  \item OQ-16: Mỗi yêu cầu phải có lý do rõ ràng
-  \item OQ-17: Mọi điều chỉnh được ghi vào audit log với người yêu cầu, người duyệt, thời gian
-  \item OQ-18: Dữ liệu đã bị khóa (sau khi gửi HR) không thể điều chỉnh
-\end{itemize}}
+\ucbranch{E1 tại bước 5}{Người duyệt chính là người lập: hệ thống không hiện nút duyệt và từ chối nếu gọi API trực tiếp.}
+\ucbranch{E2 tại bước 3}{Dữ liệu không hợp lệ: báo lỗi, không lưu.}
+\ucfield{Hậu điều kiện thành công}{Có bản ghi điều chỉnh đã duyệt; sự kiện gốc không đổi; có audit.}
+\ucfield{Hậu điều kiện thất bại}{Dữ liệu chấm công không đổi.}
+\ucfield{FR liên quan}{FR-4.3}
+\ucfield{Quy tắc liên quan}{BR-10, BR-13, BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-DUR-01}
+\ucfield{Ghi chú}{Production Supervisor không duyệt điều chỉnh vì chỉ có quyền xem (Bảng~\ref{tab:actors}); supervisor chỉ cung cấp xác nhận làm căn cứ. System Administrator mặc định không có quyền điều chỉnh.}
+\ucfield{Điểm cần review}{Nhà máy chỉ có một HR thì ai duyệt. Phối hợp: TV1.}
 \end{usecasespec}

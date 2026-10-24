@@ -1,0 +1,120 @@
+@startuml
+' Sơ đồ use case tổng quát — Mục 2.1 — TV2 (T08, T17)
+' Export: diagrams/export/02-usecase-overview.png
+!theme plain
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam usecaseFontSize 12
+skinparam actorFontSize 12
+
+left to right direction
+
+' ============================================
+' ACTORS
+' ============================================
+actor "Nhân viên\n(Employee)" as EMP
+actor "Quản lý sản xuất\n(Production Supervisor)" as SUP
+actor "Nhân sự\n(HR Staff)" as HR
+actor "Bảo vệ\n(Security Guard)" as GUARD
+actor "Quản trị viên\n(System Administrator)" as ADMIN
+actor "Ban lãnh đạo\n(Executive Management)" as EXEC
+
+actor "HR/Payroll System" as HRSYS <<system>>
+actor "Turnstile Control System" as TURN <<system>>
+actor "Bộ lập lịch / Kiosk\n(tự động)" as AUTO <<system>>
+
+rectangle "Hệ thống chấm công QR — TMC" {
+
+package "3. Ghi nhận sự kiện" {
+  usecase "UC-20 Quét QR vào/ra" as UC20
+  usecase "UC-21 Chống quẹt hộ\n(anti-passback)" as UC21
+  usecase "UC-22 Ghi sự kiện khi không\ngửi được lên server" as UC22
+  usecase "UC-23 Đồng bộ outbox" as UC23
+}
+
+package "1. Người dùng và mã QR" {
+  usecase "UC-01 Hiển thị mã QR động" as UC01
+  usecase "UC-02 Cấp mã QR tạm qua email" as UC02
+  usecase "UC-03 Quản lý hồ sơ nhân viên" as UC03
+  usecase "UC-04 Cấp, khóa, thu hồi\nchứng danh QR" as UC04
+  usecase "UC-05 Đăng nhập / đăng xuất" as UC05
+}
+
+package "2. Trạm cổng" {
+  usecase "UC-10 Đăng ký kiosk và cổng" as UC10
+  usecase "UC-13 Gán kiosk cho nhà máy" as UC13
+  usecase "UC-11 Theo dõi trạng thái\ntrạm cổng" as UC11
+  usecase "UC-12 Mở cổng thủ công" as UC12
+}
+
+
+package "4. Báo cáo và audit" {
+  usecase "UC-30 Xem báo cáo chấm công" as UC30
+  usecase "UC-31 Đối soát chấm công" as UC31
+  usecase "UC-32 Điều chỉnh chấm công\ncó duyệt" as UC32
+  usecase "UC-33 Gửi dữ liệu sang\nHR/Payroll" as UC33
+  usecase "UC-34 Tra cứu audit log" as UC34
+  usecase "UC-35 Yêu cầu kiểm tra\nchấm công" as UC35
+}
+
+package "5. Quản trị hệ thống" {
+  usecase "UC-40 Quản lý vai trò và quyền" as UC40
+  usecase "UC-41 Cấu hình ca làm việc" as UC41
+  usecase "UC-42 Cấu hình hệ thống\nvà tích hợp" as UC42
+}
+
+}
+
+' ============================================
+' ACTOR - USE CASE
+' ============================================
+EMP --> UC01
+EMP --> UC20
+EMP --> UC30
+EMP --> UC35
+
+SUP --> UC30
+
+HR --> UC02
+HR --> UC03
+HR --> UC04
+HR --> UC30
+HR --> UC31
+HR --> UC32
+HR --> UC34
+
+GUARD --> UC11
+GUARD --> UC12
+
+ADMIN --> UC10
+ADMIN --> UC13
+ADMIN --> UC11
+ADMIN --> UC34
+ADMIN --> UC40
+ADMIN --> UC41
+ADMIN --> UC42
+
+EXEC --> UC30
+
+AUTO --> UC23
+AUTO --> UC33
+
+note bottom of UC05
+  Mọi actor người dùng đều dùng UC-05;
+  không vẽ liên kết để sơ đồ dễ đọc.
+end note
+
+' Hệ thống ngoài (actor phụ)
+UC20 --> TURN
+UC12 --> TURN
+UC33 --> HRSYS
+
+' ============================================
+' INCLUDE / EXTEND
+' ============================================
+UC20 ..> UC21 : <<include>>
+UC22 ..> UC20 : <<extend>>
+UC03 ..> UC04 : <<include>>
+UC10 ..> UC13 : <<include>>
+
+@enduml

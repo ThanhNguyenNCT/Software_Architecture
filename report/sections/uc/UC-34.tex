@@ -1,36 +1,32 @@
-% UC-34: Xem audit log
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-34}{Xem audit log}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{HR và bảo vệ xem audit log ghi nhận mọi thay đổi về dữ liệu chấm công, cấu hình hệ thống và các sự kiện bất thường. Audit log không thể sửa hoặc xóa.}
-\ucfield{Actor chính}{ACT-03: HR Staff (Nhân sự), ACT-04: Security Guard (Bảo vệ)}
-\ucfield{Actor phụ}{ACT-05: System Administrator -- xem tất cả log}
-\ucfield{Trigger}{Actor chọn xem audit log hoặc nhận được cảnh báo về sự kiện bất thường}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Actor đã đăng nhập
-  \item Actor có quyền xem audit log trong phạm vi được phân quyền
-\end{itemize}}
+% UC-34: Tra cứu audit log
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-34}{Tra cứu audit log}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Tra cứu ai đã làm gì, lúc nào, trên đối tượng nào, giá trị trước và sau ra sao, để điều tra sự cố và chứng minh tuân thủ.}
+\ucfield{Actor chính}{System Administrator (toàn bộ audit log và system log)}
+\ucfield{Actor phụ}{HR Staff (audit log về hồ sơ, chứng danh, điều chỉnh của nhà máy được giao)}
+\ucfield{Trigger}{Actor mở ``Audit log''.}
+\ucfield{Tiền điều kiện}{Actor đã đăng nhập và có quyền xem audit log.}
+\ucfield{Dependencies}{Mọi UC có thao tác ghi audit.}
 \ucflow{Luồng chính}
-\ucstep{1}{Actor chọn chức năng "Audit Log".}
-\ucstep{2}{Hệ thống hiển thị form lọc: khoảng thời gian, loại sự kiện, actor thực hiện, đối tượng bị ảnh hưởng.}
-\ucstep{3}{Actor nhấn "Tìm kiếm".}
-\ucstep{4}{Hệ thống truy vấn và hiển thị danh sách các sự kiện log theo thứ tự thời gian giảm dần.}
-\ucstep{5}{Actor chọn một sự kiện để xem chi tiết.}
-\ucstep{6}{Hệ thống hiển thị thông tin chi tiết: thời gian, actor, hành động, đối tượng, dữ liệu trước/sau thay đổi, địa chỉ IP.}
+\ucstep{1}{Actor lọc theo khoảng thời gian, loại thao tác, người thực hiện, đối tượng (nhân viên, kiosk, cấu hình).}
+\ucstep{2}{Hệ thống giới hạn kết quả theo phạm vi của actor (BR-14).}
+\ucstep{3}{Hệ thống hiển thị danh sách theo thời gian giảm dần; actor mở một mục để xem chi tiết: thời điểm, người thực hiện, thiết bị hoặc địa chỉ IP, thao tác, đối tượng, giá trị trước và sau, kết quả.}
+\ucstep{4}{Hệ thống ghi audit cho chính lần tra cứu.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 4}{Actor chọn "Xuất log": hệ thống xuất dữ liệu log đã lọc sang CSV/JSON.}
+\ucbranch{A1 tại bước 3}{Actor xuất kết quả ra CSV: hệ thống ghi audit lần xuất kèm bộ lọc đã dùng.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 2}{Không có quyền xem: thông báo "Không được phép".}
-\ucbranch{E2 tại bước 4}{Không có dữ liệu log phù hợp: hiển thị thông báo "Không tìm thấy log".}
-\ucfield{Hậu điều kiện thành công}{Actor xem được audit log với đầy đủ thông tin chi tiết.}
-\ucfield{Hậu điều kiện thất bại}{Không hiển thị được log, actor phải thử lại.}
-\ucfield{FR liên quan}{FR-4.5: Xem audit log}
-\ucfield{NFR liên quan}{NFR-05: Audit logging bắt buộc; NFR-01: Thời gian truy vấn < 5s}
-\ucfield{Quy tắc nghiệp vụ}{
+\ucbranch{E1 tại bước 1}{Actor không có quyền: từ chối, ghi log.}
+\ucfield{Hậu điều kiện thành công}{Actor xem hoặc xuất được audit log trong phạm vi.}
+\ucfield{Hậu điều kiện thất bại}{Không có dữ liệu nào bị thay đổi.}
+\ucfield{FR liên quan}{FR-4.5}
+\ucfield{Quy tắc liên quan}{BR-14, BR-15}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{
 \begin{itemize}
-  \item OQ-23: Audit log không thể sửa hoặc xóa
-  \item OQ-24: Log được lưu trữ tối thiểu 5 năm theo quy định pháp lý
-  \item OQ-25: Mỗi hành động tạo một log entry với đầy đủ thông tin
+  \item Không có chức năng sửa hay xóa audit log, kể cả với quản trị viên.
+  \item Thời hạn lưu chưa chốt; theo chính sách lưu trữ ở Mục~\ref{subsec:personal-data-compliance}. Nhóm không giả định một con số pháp lý cụ thể khi chưa có căn cứ.
+  \item Security Guard không xem audit log; bảo vệ chỉ thấy kết quả quét và lần mở thủ công của chính trạm mình (UC-11).
 \end{itemize}}
+\ucfield{Điểm cần review}{Thời hạn lưu audit log. Phối hợp: TV3.}
 \end{usecasespec}

@@ -1,40 +1,33 @@
-% UC-21: Chống anti-passback
-% Phụ trách: TV2  ·  Trạng thái: Nháp
-\begin{usecasespec}{UC-21}{Chống anti-passback}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Ngăn nhân viên quét hai lần liên tiếp cùng một hướng (vào hoặc ra) mà không có sự kiện ngược lại ở giữa. Hệ thống ghi nhận vi phạm và từ chối mở cổng, nhưng vẫn cho phép quản lý xử lý ngoại lệ nếu cần.}
-\ucfield{Actor chính}{ACT-01: Employee (Nhân viên) -- đối tượng bị áp dụng quy tắc}
-\ucfield{Actor phụ}{ACT-02: Production Supervisor (Quản lý sản xuất) -- xử lý ngoại lệ}
-\ucfield{Trigger}{Gọi từ UC-20 khi nhân viên quét QR tại trạm cổng}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Được gọi từ UC-20 sau khi xác minh QR hợp lệ
-  \item Hệ thống đã xác định được hướng của sự kiện mới (vào/ra)
-  \item Có trạng thái hiện tại của nhân viên tại nhà máy này
-\end{itemize}}
+% UC-21: Chống quẹt hộ (anti-passback)
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-21}{Chống quẹt hộ (anti-passback)}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{Phát hiện một nhân viên có hai lượt cùng hướng liên tiếp tại một nhà máy, dấu hiệu cho thấy mã bị chuyển cho người khác. Việc kiểm tra chia hai lớp: kiosk chặn ngay trên dữ liệu nó có, server phát hiện vi phạm giữa các kiosk sau khi nhận sự kiện.}
+\ucfield{Actor chính}{Employee (người quét, được UC-20 gọi)}
+\ucfield{Actor phụ}{Security Guard (nhận cảnh báo, xử lý qua UC-12)}
+\ucfield{Trigger}{UC-20 bước 5 (lớp kiosk); server nhận sự kiện mới (lớp server).}
+\ucfield{Tiền điều kiện}{Mã đã qua bước 2--4 của UC-20.}
+\ucfield{Dependencies}{UC-20, UC-23 (nguồn sự kiện); UC-12 (bảo vệ xử lý ngoại lệ).}
 \ucflow{Luồng chính}
-\ucstep{1}{Hệ thống truy vấn trạng thái hiện tại của nhân viên tại nhà máy: đang ở trong nhà máy hay ở ngoài.}
-\ucstep{2}{Hệ thống so sánh hướng của sự kiện mới với trạng thái hiện tại.}
-\ucstep{3}{Nếu hướng phù hợp (đang ngoài + vào, hoặc đang trong + ra): cho phép tiếp tục, trả về kết quả "hợp lệ" cho UC-20.}
-\ucstep{4}{Hệ thống cập nhật trạng thái của nhân viên tại nhà máy sau khi sự kiện được ghi.}
+\ucstep{1}{Kiosk tra bộ nhớ cục bộ lượt chấp nhận gần nhất của \texttt{employeeId} tại kiosk.}
+\ucstep{2}{Nếu lượt đó cùng hướng và trong khoảng thời gian cấu hình (mặc định 10 phút), kiosk trả ``vi phạm'' cho UC-20; ngược lại trả ``hợp lệ''.}
+\ucstep{3}{Server nhận sự kiện (UC-20 bước 9 hoặc UC-23), sắp các sự kiện của nhân viên tại nhà máy theo thời điểm và kiểm tra hai lượt liền nhau cùng hướng.}
+\ucstep{4}{Nếu có, server gắn cờ ``nghi quẹt hộ'' cho cặp sự kiện, gửi cảnh báo tới bảo vệ của nhà máy và hiện cờ trên màn hình đối soát của HR (UC-31).}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 3}{Hướng không phù hợp (đang ngoài + vào lại, hoặc đang trong + ra lại): ghi nhận vi phạm anti-passback, từ chối mở cổng, chuyển đến bước 5.}
-\ucbranch{A2 tại bước 1}{Không có trạng thái trước đó (nhân viên chưa từng quét): coi như đang ở ngoài, cho phép quét vào.}
+\ucbranch{A1 tại bước 3}{Sự kiện đến muộn qua outbox: server kiểm tra theo thời điểm của sự kiện, không theo thời điểm nhận, nên vẫn phát hiện được dù sự kiện đến sau.}
+\ucbranch{A2 tại bước 3}{Cùng một mã được chấp nhận ở hai kiosk (BR-03): server gắn cờ ``mã dùng lại'' như bước 4.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 3}{Vi phạm anti-passback: hệ thống từ chối mở cổng, hiển thị thông báo "Vi phạm quy tắc ra/vào", ghi cảnh báo vào log. Nhân viên phải liên hệ bảo vệ hoặc quản lý để xử lý ngoại lệ (xem luồng phụ).}
-\ucfield{Hậu điều kiện thành công}{Trạng thái anti-passback hợp lệ, UC-20 tiếp tục xử lý và ghi nhận sự kiện.}
-\ucfield{Hậu điều kiện thất bại}{Vi phạm được ghi nhận, cổng không mở, nhân viên phải được xử lý ngoại lệ bởi quản lý.}
-\ucfield{Quy tắc nghiệp vụ}{
-\begin{itemize}
-  \item OQ-06: Mỗi nhân viên chỉ có một trạng thái tại một nhà máy tại một thời điểm
-  \item OQ-07: Anti-passback không áp dụng cho sự kiện mở cổng thủ công (UC-12)
-  \item OQ-08: Vi phạm anti-passback không khóa tài khoản nhân viên
-  \item OQ-09: Quản lý có thể xóa vi phạm anti-passback trong một số trường hợp đặc biệt
-\end{itemize}}
+\ucbranch{E1 tại bước 1}{Kiosk vừa khởi động lại, bộ nhớ cục bộ trống: kiosk trả ``hợp lệ''; lớp server vẫn kiểm tra ở bước 3.}
+\ucfield{Hậu điều kiện thành công}{Lượt hợp lệ được UC-20 tiếp tục; lượt vi phạm bị chặn tại kiosk hoặc được gắn cờ tại server.}
+\ucfield{Hậu điều kiện thất bại}{Không áp dụng.}
+\ucfield{FR liên quan}{FR-3.3}
+\ucfield{Quy tắc liên quan}{BR-03, BR-05, BR-06; GT-03, GT-04}
+\ucfield{NFR liên quan}{NFR-SEC-01, NFR-PER-01}
 \ucfield{Ghi chú}{
 \begin{itemize}
-  \item Anti-passback được kiểm tra tại kiosk (edge) để đảm bảo tốc độ
-  \item Trạng thái anti-passback được lưu trong edge database để hoạt động offline
-  \item Cần xử lý race condition khi nhiều nhân viên quét gần nhau cùng hướng
+  \item Kiosk làn vào chỉ thấy lượt vào của chính nó. Vì vậy lớp kiosk chỉ chặn được trường hợp quét lại cùng kiosk; trường hợp dùng kiosk khác do lớp server phát hiện sau. Nhóm chấp nhận hạn chế này để giữ GT-03.
+  \item Sự kiện bị gắn cờ không bị xóa hay sửa; HR quyết định khi đối soát và điều chỉnh qua UC-32 nếu cần.
+  \item Mở cổng thủ công (UC-12) không tạo sự kiện nên không tham gia kiểm tra anti-passback.
 \end{itemize}}
+\ucfield{Điểm cần review}{Khoảng 10 phút mặc định và hạn chế lớp kiosk chỉ thấy lượt của chính nó. Phối hợp: TV5.}
 \end{usecasespec}

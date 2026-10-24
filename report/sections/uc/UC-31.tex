@@ -1,32 +1,28 @@
 % UC-31: Đối soát chấm công
-% Phụ trách: TV2  ·  Trạng thái: Nháp
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
 \begin{usecasespec}{UC-31}{Đối soát chấm công}
-\ucfield{Trạng thái}{Nháp}
-\ucfield{Mục tiêu / mô tả}{Quản lý sản xuất đối soát dữ liệu chấm công với HR trước khi tính lương. Hệ thống hỗ trợ xuất dữ liệu theo định dạng chuẩn và so sánh với dữ liệu HR.}
-\ucfield{Actor chính}{ACT-02: Production Supervisor (Quản lý sản xuất)}
-\ucfield{Actor phụ}{ACT-03: HR Staff -- nhận dữ liệu đối soát}
-\ucfield{Trigger}{Quản lý sản xuất chọn chức năng đối soát, hoặc nhắc nhở tự động trước ngày gửi HR}
-\ucfield{Tiền điều kiện}{
-\begin{itemize}
-  \item Actor đã đăng nhập
-  \item Có dữ liệu chấm công trong khoảng thời gian đối soát
-  \item Dữ liệu đã được đồng bộ đầy đủ
-\end{itemize}}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{HR rà soát dữ liệu chấm công của kỳ để tìm bất thường và xử lý trước hoặc sau khi gửi HR/Payroll: thiếu lượt vào hoặc ra, cờ anti-passback, mở cổng thủ công có mã nhân viên, sự kiện đến sau khóa kỳ.}
+\ucfield{Actor chính}{HR Staff}
+\ucfield{Actor phụ}{Production Supervisor (xác nhận thực tế có mặt khi HR hỏi, không sửa dữ liệu)}
+\ucfield{Trigger}{HR mở ``Đối soát'' cho một kỳ, hoặc nhận cảnh báo bất thường.}
+\ucfield{Tiền điều kiện}{HR đã đăng nhập, có quyền đối soát tại nhà máy.}
+\ucfield{Dependencies}{UC-12, UC-21, UC-23, UC-35 (nguồn bất thường); UC-32.}
 \ucflow{Luồng chính}
-\ucstep{1}{Quản lý chọn chức năng "Đối soát chấm công".}
-\ucstep{2}{Hệ thống hiển thị form chọn: khoảng thời gian (tháng), nhà máy.}
-\ucstep{3}{Quản lý nhấn "Bắt đầu đối soát".}
-\ucstep{4}{Hệ thống tổng hợp dữ liệu chấm công, tính giờ làm, các ngoại lệ, các điều chỉnh đã duyệt.}
-\ucstep{5}{Hệ thống hiển thị bảng đối soát: nhân viên, ngày, giờ vào, giờ ra, tổng giờ, ngoại lệ.}
-\ucstep{6}{Quản lý xem xét và xác nhận dữ liệu, có thể đánh dấu cần xác minh thêm.}
-\ucstep{7}{Quản lý xuất báo cáo đối soát (PDF/Excel) để gửi HR hoặc đối soát trực tiếp.}
+\ucstep{1}{HR chọn kỳ và nhà máy.}
+\ucstep{2}{Hệ thống liệt kê bất thường theo loại: thiếu lượt, cờ anti-passback hoặc mã dùng lại (UC-21), mở cổng thủ công có mã nhân viên (UC-12), yêu cầu kiểm tra của nhân viên (UC-35), sự kiện đến sau khóa kỳ (UC-23).}
+\ucstep{3}{HR mở từng bất thường, xem sự kiện gốc và bản ghi audit liên quan.}
+\ucstep{4}{HR chọn ``Không cần sửa'' kèm ghi chú, hoặc tạo yêu cầu điều chỉnh (UC-32).}
+\ucstep{5}{Hệ thống lưu kết quả xử lý và hiển thị số bất thường còn mở của kỳ.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 5}{Hệ thống hiển thị các điểm bất thường cần chú ý: ngày thiếu sự kiện, giờ làm bất thường, nhiều điều chỉnh.}
-\ucbranch{A2 tại bước 6}{Quản lý phát hiện lỗi: tạo yêu cầu điều chỉnh (UC-32) trước khi xác nhận.}
+\ucbranch{A1 tại bước 3}{HR cần xác nhận thực tế: gửi câu hỏi tới Production Supervisor của bộ phận; supervisor trả lời có mặt hay không, câu trả lời đính kèm bất thường.}
 \ucflow{Ngoại lệ}
-\ucbranch{E1 tại bước 4}{Thiếu dữ liệu từ kiosk offline: hiển thị cảnh báo, gợi ý kiểm tra kiosk chưa đồng bộ.}
-\ucfield{Hậu điều kiện thành công}{Báo cáo đối soát được tạo và xuất, quản lý xác nhận dữ liệu.}
-\ucfield{Hậu điều kiện thất bại}{Không tạo được báo cáo, quản lý phải thử lại sau khi kiểm tra dữ liệu.}
-\ucfield{FR liên quan}{FR-4.2: Đối soát chấm công}
-\ucfield{NFR liên quan}{NFR-05: Audit logging; NFR-01: Thời gian xử lý < 10s}
+\ucbranch{E1 tại bước 2}{Có kiosk chưa gửi hết outbox: hệ thống cảnh báo kết quả đối soát có thể thay đổi khi sự kiện đến.}
+\ucfield{Hậu điều kiện thành công}{Mỗi bất thường của kỳ có kết quả xử lý hoặc yêu cầu điều chỉnh.}
+\ucfield{Hậu điều kiện thất bại}{Không có thay đổi dữ liệu.}
+\ucfield{FR liên quan}{FR-4.2}
+\ucfield{Quy tắc liên quan}{BR-06, BR-10, BR-11, BR-13, BR-14}
+\ucfield{NFR liên quan}{NFR-AUTH-01, NFR-HR-01}
+\ucfield{Ghi chú}{Đối soát không chặn việc gửi tự động lúc 00:30 ngày 1 (UC-33), vì hạn 12:00 ngày 1 quá ngắn để HR xử lý hết. Bất thường xử lý sau khi gửi được đưa vào lô bổ sung (BR-13).}
+\ucfield{Điểm cần review}{Không có.}
 \end{usecasespec}

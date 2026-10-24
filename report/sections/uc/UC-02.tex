@@ -1,0 +1,34 @@
+% UC-02: Cấp mã QR tạm qua email
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)  ·  Cập nhật: 18/10/2026
+\begin{usecasespec}{UC-02}{Cấp mã QR tạm qua email}
+\ucfield{Trạng thái}{Chờ review. Người viết: TV2; người review: TV5; ngày duyệt: chưa có.}
+\ucfield{Mục tiêu / mô tả}{HR cấp mã QR tạm cho nhân viên không dùng được điện thoại (quên, hỏng, hết pin) để nhân viên vẫn qua cổng và được chấm công trong ngày.}
+\ucfield{Actor chính}{HR Staff}
+\ucfield{Actor phụ}{Employee (nhận email)}
+\ucfield{Trigger}{Nhân viên báo HR không hiển thị được mã QR động.}
+\ucfield{Tiền điều kiện}{
+\begin{itemize}
+  \item HR đã đăng nhập và có quyền cấp mã tạm tại nhà máy của nhân viên.
+  \item Nhân viên có địa chỉ email đã đăng ký trong hồ sơ (UC-03).
+\end{itemize}}
+\ucfield{Dependencies}{UC-03 (email trong hồ sơ); UC-04 (danh sách thu hồi).}
+\ucflow{Luồng chính}
+\ucstep{1}{HR tìm nhân viên theo mã nhân viên và chọn ``Cấp mã QR tạm''.}
+\ucstep{2}{HR chọn lý do (quên điện thoại, hỏng điện thoại, khác) và nhập ghi chú nếu chọn ``khác''.}
+\ucstep{3}{Hệ thống kiểm tra nhân viên và chứng danh đang hoạt động.}
+\ucstep{4}{Hệ thống thu hồi mã tạm cũ còn hiệu lực của nhân viên (nếu có), tạo mã tạm mới hết hạn sau 24 giờ và ký HMAC theo BR-04.}
+\ucstep{5}{Hệ thống gửi email chứa mã tạm và thời điểm hết hạn tới địa chỉ trong hồ sơ.}
+\ucstep{6}{Hệ thống ghi audit: HR cấp, nhân viên, lý do, thời hạn. Hiển thị ``Đã gửi''.}
+\ucflow{Luồng thay thế}
+\ucbranch{A1 tại bước 5}{HR chọn ``In mã'' thay vì gửi email (nhân viên đang đứng tại phòng HR): hệ thống hiển thị mã để in; vẫn ghi audit như bước 6.}
+\ucflow{Ngoại lệ}
+\ucbranch{E1 tại bước 3}{Nhân viên đã nghỉ việc hoặc chứng danh bị thu hồi: từ chối cấp, thông báo lý do.}
+\ucbranch{E2 tại bước 5}{Gửi email lỗi: mã đã tạo vẫn có hiệu lực; hệ thống thử gửi lại 3 lần và báo HR để dùng A1.}
+\ucfield{Hậu điều kiện thành công}{Nhân viên có mã tạm hợp lệ 24 giờ; mã tạm cũ (nếu có) đã bị đưa vào danh sách thu hồi; có bản ghi audit.}
+\ucfield{Hậu điều kiện thất bại}{Không có mã tạm mới. Mã tạm cũ giữ nguyên trạng thái.}
+\ucfield{FR liên quan}{FR-1.2}
+\ucfield{Quy tắc liên quan}{BR-04, BR-14, BR-15, BR-16; GT-02}
+\ucfield{NFR liên quan}{NFR-SEC-01, NFR-AUTH-01, NFR-PRIV-01}
+\ucfield{Ghi chú}{Mã tạm không đổi theo 30 giây nên dễ bị chia sẻ hơn mã động. Anti-passback (UC-21) và giới hạn 24 giờ là hai lớp hạn chế. Báo cáo số lần cấp mã tạm theo nhân viên giúp phát hiện lạm dụng.}
+\ucfield{Điểm cần review}{Có cần luồng in mã (A1) hay chỉ gửi email theo GT-02. Phối hợp: TV1.}
+\end{usecasespec}

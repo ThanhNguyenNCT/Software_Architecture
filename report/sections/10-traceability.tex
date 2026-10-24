@@ -4,8 +4,231 @@
 % =============================================================================
 \section{Truy vết yêu cầu}
 
-\subsection{Use case -- component}
-\todo{TV2 cùng TV5: mỗi use case do component nào đảm nhận.}
+% =============================================================================
+% T28: BẢNG TRUY VẾT USE CASE ↔ COMPONENT
+% Phụ trách: TV2  ·  Trạng thái: Chờ review (TV5)
+% =============================================================================
+\subsection{Use case -- component}\label{subsec:trace-uc-component}
+Bảng~\ref{tab:uc-component-traceability} cho biết mỗi use case chạy ở đâu và
+do component nào đảm nhận. Cột \emph{Nơi xử lý} lấy từ đặc tả use case ở
+Mục~\ref{sec:functional-requirements}: Kiosk là máy tại trạm cổng, Edge là
+edge server của nhà máy, Trung tâm là server trung tâm của công ty. Cột
+\emph{Hệ thống ngoài} là hệ thống bên ngoài mà use case gọi tới.
+
+Hiện tên component trong bảng lấy theo tên container đã chốt ở
+Mục~\ref{sec:physical} (Bảng~\ref{tab:container-node}), vì sơ đồ component
+C4 mức 3 của TV5 (T21) chưa hoàn tất. Khi sơ đồ đó có, nhóm sẽ thay cột
+\emph{Component chính} và \emph{Component phối hợp} bằng tên component ở
+mức 3; cấu trúc bảng và cách gán không đổi.
+
+{\small
+\begin{xltabular}{\textwidth}{|p{1.2cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{1.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.8cm}|}
+  \caption{Bảng truy vết use case -- component}
+  \label{tab:uc-component-traceability}\\
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Component chính} & \textbf{Component phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \endhead
+  \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
+  UC-01 & Hiển thị mã QR động & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-02 & Cấp mã QR tạm qua email & Trung tâm & \texttt{core-service} & \texttt{web-portal} & Máy chủ email \\ \hline
+  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-05 & Đăng nhập / đăng xuất & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
+  UC-10 & Đăng ký kiosk và cổng & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-13 & Gán kiosk cho nhà máy & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & -- \\ \hline
+  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & \texttt{edge-service} & \texttt{core-service}, \texttt{web-portal} & -- \\ \hline
+  UC-12 & Mở cổng thủ công & Kiosk & Kiosk app & \texttt{edge-service}, \texttt{core-service} & Turnstile \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
+  UC-20 & Quét QR vào/ra & Kiosk & Kiosk app & \texttt{edge-service} & Turnstile \\ \hline
+  UC-21 & Chống quẹt hộ (anti-passback) & Kiosk, Trung tâm & Kiosk app & \texttt{edge-service}, \texttt{core-service} & -- \\ \hline
+  UC-22 & Ghi sự kiện khi không gửi được lên server & Kiosk & Kiosk app & \texttt{edge-service} & -- \\ \hline
+  UC-23 & Đồng bộ outbox & Kiosk, Edge, Trung tâm & Kiosk app & \texttt{edge-service}, \texttt{core-service} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
+  UC-30 & Xem báo cáo chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-31 & Đối soát chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-32 & Điều chỉnh chấm công có duyệt & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-33 & Gửi dữ liệu sang HR/Payroll & Trung tâm & \texttt{core-service} & Bộ lập lịch, RabbitMQ trung tâm & HR/Payroll \\ \hline
+  UC-34 & Tra cứu audit log & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
+  UC-40 & Quản lý vai trò và quyền & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-41 & Cấu hình ca làm việc & Trung tâm & \texttt{core-service} & \texttt{web-portal} & -- \\ \hline
+  UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Kiosk & \texttt{core-service} & \texttt{edge-service}, Kiosk app & HR/Payroll \\ \hline
+\end{xltabular}}
+
+Một số điểm cần giữ khi gán component:
+\begin{itemize}
+  \item UC-20 và UC-22 phải chạy được hoàn toàn trên kiosk, kể cả khi mất
+        kết nối tới edge và trung tâm (GT-03, GT-04). Component xác minh QR
+        và outbox vì vậy nằm trên kiosk, không phải trên server.
+  \item UC-21 có hai lớp: kiosk chặn lượt lặp của chính nó, trung tâm kiểm tra
+        chéo giữa các kiosk khi sự kiện lên tới (BR-06). Vì vậy UC-21 là
+        use case duy nhất có cả Kiosk lẫn Trung tâm trong cột \emph{Nơi xử lý}.
+  \item UC-04 và UC-42 thay đổi dữ liệu ở trung tâm rồi đẩy xuống kiosk
+        (danh sách thu hồi, khóa xác minh có \texttt{keyVersion}); cần một
+        component phân phối cấu hình xuống kiosk.
+  \item Mọi use case có thao tác ghi đều ghi audit log (BR-15); component
+        audit là component phối hợp chung, không lặp lại ở từng dòng.
+  \item UC-33 do bộ lập lịch của hệ thống kích hoạt, không có người thao tác
+        trực tiếp, nên component chính vẫn là \texttt{core-service} nhưng
+        không phụ thuộc \texttt{web-portal}.
+\end{itemize}
+
+\subsubsection{Các component được dùng nhiều nhất}
+\texttt{core-service} đảm nhận 16 trong 22 use case. Sáu use case còn lại
+(UC-11, UC-12, UC-20, UC-21, UC-22, UC-23) không đi qua nó ở bước đầu
+tiên, nhưng bốn trong sáu use case đó (UC-11, UC-12, UC-21, UC-23) vẫn
+gọi \texttt{core-service} ở bước kiểm tra chéo hoặc bước ghi sự kiện, nên
+thực tế \texttt{core-service} tham gia 20 trong 22 use case. Kiosk app
+đảm nhận 5 use case (UC-12, UC-20 đến UC-23) và là nơi duy nhất xử lý
+đường quét. \texttt{web-portal} tham gia 12 use case, tất cả đều là use
+case mà con người thao tác qua giao diện web.
+
+\subsubsection{Các use case có nhiều phụ thuộc nhất}
+UC-04, UC-10, UC-11, UC-12, UC-13, UC-21, UC-23, UC-33 và UC-42 đều
+cần hai thành phần phối hợp. Trong số đó, UC-04, UC-13 và UC-42 đi trọn
+đường từ trung tâm xuống tận kiosk: dữ liệu đổi ở trung tâm rồi được đẩy
+qua \texttt{edge-service} xuống kiosk. Ba use case này là nơi ràng buộc
+cấu hình (khóa xác minh, danh sách thu hồi, khai báo kiosk) chạy dài nhất,
+nên đây là các đường cần kiểm thử kỹ nhất khi mất mạng.
+
+\subsubsection{Đảm bảo không có use case nào bị bỏ sót}
+Bảng gồm đủ 22 use case đã chốt ở Mục~\ref{sec:functional-requirements},
+khớp với danh sách trong Bảng~\ref{tab:fr-bo-sung} và với các đặc tả use
+case trong thư mục \texttt{sections/uc/}. Không có use case nào thiếu
+component chính.
 
 \subsection{NFR -- cơ chế kiến trúc}
-\todo{TV3: mỗi NFR được đáp ứng bằng cơ chế nào, theo ADR nào.}
+\label{subsec:nfr-architecture-mechanisms}
+
+Các yêu cầu phi chức năng được liên kết với những cơ chế kiến trúc
+nhằm xác định cách hệ thống đáp ứng các yêu cầu về hiệu năng, độ tin cậy,
+bảo mật và tích hợp. Các cơ chế dưới đây được xác định ở mức thiết kế,
+dựa trên các quyết định kiến trúc tại Mục~\ref{sec:architecture-decisions}.
+Việc triển khai và mức độ đáp ứng của từng cơ chế sẽ được kiểm chứng
+thông qua các kịch bản chất lượng đã trình bày ở Mục~3 và Mục~4.
+
+\subsubsection{Hiệu năng xử lý chấm công (NFR-PER-01)}
+
+Để đáp ứng yêu cầu kiosk phản hồi không quá 2 giây khi tải đạt khoảng
+800 giao dịch trong 30 phút tại mỗi nhà máy, hệ thống được thiết kế
+với cơ chế xác thực mã QR ngay tại kiosk bằng khóa bí mật được lưu
+cục bộ, thay vì phải gửi từng lượt quét đến máy chủ trung tâm để xác
+thực. Sau khi xác thực, kiosk gọi trực tiếp API của hệ thống điều khiển
+cổng xoay trong mạng LAN để giảm độ trễ giao tiếp. Việc bố trí edge
+server tại mỗi nhà máy giúp xử lý các tác vụ cục bộ và giảm phụ thuộc
+vào đường truyền đến trung tâm.
+
+Các cơ chế này được mô tả trong ADR-03, ADR-04 và ADR-06; ADR-01
+xác định định hướng kiến trúc tổng thể. Hiệu năng sẽ được kiểm chứng
+bằng cách đo thời gian từ khi kiosk tiếp nhận dữ liệu quét QR đến khi
+phát lệnh mở cổng, trong kịch bản tải riêng từng nhà máy và khi hai
+nhà máy hoạt động đồng thời. Kết quả cần đối chiếu với giới hạn 2 giây
+đã xác định trong NFR-PER-01.
+
+\subsubsection{Độ bền và toàn vẹn dữ liệu (NFR-DUR-01)}
+
+Để hạn chế thất thoát và trùng lặp dữ liệu chấm công khi xảy ra gián
+đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào outbox cục bộ kèm
+định danh duy nhất \texttt{eventId}. Khi không thể gửi dữ liệu lên
+hệ thống phía trên, kiosk tiếp tục lưu sự kiện theo phạm vi chức năng
+được thiết kế. Sau khi kết nối được khôi phục, các sự kiện chưa đồng bộ
+được gửi lại. Edge server tiếp nhận và chuyển sự kiện lên server trung
+tâm thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId} để nhận
+diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng khi thông
+điệp được gửi lại.
+
+Các cơ chế này được xác định trong ADR-05 và ADR-07, kết hợp với
+cách bố trí hệ thống tại ADR-06. Việc kiểm chứng sẽ mô phỏng mất kết
+nối WAN, khôi phục kết nối và gửi lại thông điệp; sau đó đối chiếu
+các \texttt{eventId} giữa outbox và dữ liệu tại server trung tâm.
+Tiêu chí đánh giá là sự kiện đã được ghi nhận bền vững không bị mất
+và việc gửi lại không tạo bản ghi nghiệp vụ trùng.
+
+\subsubsection{Bảo mật mã QR (NFR-SEC-01)}
+
+Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng mã QR động
+được ký bằng HMAC và làm mới sau mỗi 30 giây. Kiosk kiểm tra chữ ký,
+thời gian hiệu lực và phiên bản khóa theo chính sách xác thực đã xác
+định. Ngoài ra, kiosk lưu dấu các mã đã được chấp nhận trong khoảng
+thời gian áp dụng để từ chối việc quét lại cùng mã. Khóa bí mật dùng
+để xác thực được lưu tại thành phần kiosk theo thiết kế; API cung cấp
+mã QR không trả khóa HMAC cho ứng dụng của nhân viên. Đồng hồ của
+các thành phần liên quan cần được đồng bộ để hạn chế sai lệch thời gian
+khi xác thực.
+
+Các cơ chế này được mô tả trong ADR-02 và ADR-03; ADR-06 xác định
+môi trường triển khai liên quan. Việc kiểm chứng sẽ sử dụng các trường
+hợp mã sai chữ ký, mã ngoài cửa sổ thời gian cho phép, mã đã hết hạn
+và mã bị quét lại. Các trường hợp không hợp lệ phải bị từ chối theo
+chính sách xác thực. Việc lưu trữ khóa tại thiết bị biên cũng cần được
+đánh giá về quyền truy cập và nguy cơ lộ khóa.
+
+\subsubsection{Kiểm soát truy cập và kiểm toán (NFR-AUTH-01)}
+
+Để bảo đảm người dùng chỉ thực hiện các thao tác được cấp phép, hệ
+thống áp dụng kiểm soát truy cập dựa trên vai trò (RBAC) và giới hạn
+phạm vi dữ liệu theo quyền của từng nhóm người dùng. Những thao tác
+ghi dữ liệu chấm công, thay đổi cấu hình hoặc điều chỉnh thông tin
+thuộc phạm vi kiểm toán phải tạo bản ghi audit. Nhật ký được thiết kế
+theo hướng chỉ bổ sung bản ghi, hỗ trợ truy vấn theo thời gian, người
+thực hiện, đối tượng và loại thao tác nhằm phục vụ đối soát và điều
+tra sự cố.
+
+Các cơ chế này được xác định trong ADR-09. Việc kiểm chứng sẽ thử
+các thao tác với tài khoản có quyền phù hợp và không phù hợp, đồng
+thời kiểm tra các thao tác thuộc phạm vi kiểm toán có tạo bản ghi
+audit đầy đủ và có thể tra cứu hay không. Tiêu chí đánh giá là yêu
+cầu trái quyền phải bị từ chối, còn các sự kiện cần kiểm toán phải
+được ghi nhận theo chính sách đã thống nhất.
+
+\subsubsection{Sẵn sàng dữ liệu HR/Payroll (NFR-HR-01)}
+
+Để đáp ứng thời hạn cung cấp dữ liệu chấm công phục vụ đối soát trước
+12:00 ngày đầu tháng, hệ thống được thiết kế để tự động tạo và gửi
+dữ liệu HR/Payroll theo lịch đã xác định. Theo ADR-08, tác vụ gửi dữ
+liệu dự kiến được kích hoạt lúc 00:30 ngày 1 hằng tháng; đồng thời,
+hệ thống cung cấp API để HR/Payroll có thể chủ động lấy lại dữ liệu
+khi cần. Kết quả gửi, trạng thái xác nhận và các trường hợp sai lệch
+được ghi nhận để hỗ trợ việc gửi lại và đối soát.
+
+Việc kiểm chứng sẽ sử dụng API giả lập HR/Payroll để kiểm tra lịch
+chạy, cấu trúc dữ liệu, phản hồi xác nhận và tình huống hệ thống bên
+ngoài tạm thời không sẵn sàng. Tiêu chí đánh giá là dữ liệu của kỳ
+đối soát phải sẵn sàng trước 12:00 ngày đầu tháng; nếu lần gửi tự động
+không thành công, hệ thống phải có trạng thái và cơ chế cho phép thực
+hiện lại hoặc để hệ thống bên ngoài lấy dữ liệu theo thiết kế.
+
+\subsubsection{Bảo vệ dữ liệu cá nhân (NFR-PRIV-01)}
+
+Để hạn chế nguy cơ truy cập và tiết lộ dữ liệu cá nhân trái phép, hệ
+thống được thiết kế triển khai trên hạ tầng nội bộ, với các thành phần
+tại nhà máy và server trung tâm kết nối qua VPN theo ADR-06. Dữ liệu
+được cung cấp cho từng chức năng phải giới hạn theo mục đích sử dụng
+và quyền truy cập. Đối với dữ liệu gửi sang HR/Payroll, hệ thống chỉ
+truyền các trường cần thiết cho việc đối soát chấm công theo đặc tả
+giao tiếp. Quyền xem, điều chỉnh và xuất dữ liệu cần được kiểm soát;
+các thao tác thuộc phạm vi kiểm toán phải được ghi nhận theo ADR-09.
+ADR-10 quy định định hướng lưu dữ liệu cá nhân trong hạ tầng nội bộ,
+giới hạn trường dữ liệu và thời hạn lưu giữ.
+
+Việc kiểm chứng sẽ rà soát các trường dữ liệu được thu thập, lưu trữ
+và truyền sang hệ thống ngoài; kiểm thử quyền truy cập theo vai trò;
+đồng thời đối chiếu thời hạn lưu giữ và mục đích xử lý với các quy
+định pháp luật áp dụng. Tiêu chí đánh giá là dữ liệu chỉ được truy cập
+và xử lý trong phạm vi được phép, dữ liệu truyền sang HR/Payroll
+không chứa các trường ngoài nhu cầu đã xác định và các yêu cầu tuân
+thủ phải được kiểm tra riêng trước khi kết luận hệ thống đáp ứng
+quy định pháp luật.
+
+Nhìn chung, các cơ chế trên tạo mối liên hệ giữa yêu cầu phi chức năng
+và các quyết định kiến trúc tương ứng. Bảng ADR tại Mục~8 ghi lại
+quyết định và phạm vi ảnh hưởng của từng cơ chế; các kịch bản chất
+lượng tại Mục~3 và Mục~4 cung cấp phương pháp kiểm chứng. Nếu kết
+quả kiểm thử không đạt tiêu chí đã thống nhất, nhóm cần xem xét lại
+cơ chế liên quan và cập nhật ADR tương ứng thay vì mặc định rằng
+quyết định kiến trúc đã đáp ứng yêu cầu.
