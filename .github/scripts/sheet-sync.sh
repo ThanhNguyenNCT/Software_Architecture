@@ -22,6 +22,8 @@ add() { # add <taskId> <status|""> <owner|""> <note|""> [onlyIfStatus]
                    + (if $only!="" then {onlyIfStatus:$only} else {} end)]' <<<"$updates")
 }
 task_id() { grep -oE '^T[0-9]{2,3}\b' <<<"$1" || true; }
+# Chỉ tin issue task có label giai đoạn gd5–gd8 (chỉ người có quyền ghi repo gắn được label).
+is_plan_issue() { jq -e '[.[].name] | map(test("^gd[5-8]-")) | any' <<<"$1" >/dev/null; }
 owner_from_labels() { # in: JSON mảng label → TVx | Cả nhóm | Chờ chốt | ""
   jq -r '[.[].name] as $n
     | if   ($n|map(test("^tv[1-6]$"))|any) then ($n|map(select(test("^tv[1-6]$")))|first|ascii_upcase)
@@ -34,6 +36,7 @@ case "$event" in
     action=$(jq -r .action "$ev")
     tid=$(task_id "$(jq -r .issue.title "$ev")")
     [ -z "$tid" ] && { echo "Issue không bắt đầu bằng Txx, bỏ qua"; echo "UPDATES_JSON=[]"; exit 0; }
+    is_plan_issue "$(jq -c .issue.labels "$ev")" || { echo "Issue thiếu label gd5–gd8, bỏ qua"; echo "UPDATES_JSON=[]"; exit 0; }
     num=$(jq -r .issue.number "$ev")
     case "$action" in
       closed)
@@ -54,8 +57,15 @@ case "$event" in
     text="$(jq -r '.pull_request.title + "\n" + (.pull_request.body // "")' "$ev")"
     # Issue được PR đóng: Closes/Fixes/Resolves #n
     nums=$(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)[[:space:]]+#[0-9]+' <<<"$text" | grep -oE '[0-9]+' | sort -u || true)
-    tids=$(for n in $nums; do task_id "$(gh issue view "$n" -R "$GITHUB_REPOSITORY" --json title -q .title 2>/dev/null || true)"; done)
-    tids=$(printf '%s\n%s\n' "$tids" "$(grep -oE '\bT[0-9]{2,3}\b' <<<"$(jq -r .pull_request.title "$ev")" || true)" | grep -E '^T' | sort -u || true)
+    # Chỉ lấy issue task hợp lệ (có label gd5–gd8); mã Txx trong tiêu đề PR phải khớp một issue như vậy.
+    plan=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 --json number,title,labels \
+             | jq -c '[.[] | select([.labels[].name] | map(test("^gd[5-8]-")) | any)]')
+    tids=$(for n in $nums; do jq -r --argjson n "$n" '.[] | select(.number==$n) | .title' <<<"$plan"; done | grep -oE '^T[0-9]{2,3}' || true)
+    known=$(jq -r '.[].title' <<<"$plan" | grep -oE '^T[0-9]{2,3}' || true)
+    for t in $(grep -oE '\bT[0-9]{2,3}\b' <<<"$(jq -r .pull_request.title "$ev")" || true); do
+      grep -qx "$t" <<<"$known" && tids=$(printf '%s\n%s' "$tids" "$t")
+    done
+    tids=$(grep -E '^T' <<<"$tids" | sort -u || true)
     [ -z "$tids" ] && { echo "PR không gắn task nào, bỏ qua"; echo "UPDATES_JSON=[]"; exit 0; }
     for tid in $tids; do
       case "$action" in
@@ -71,6 +81,7 @@ case "$event" in
     # Đồng bộ lại toàn bộ: issue đã đóng → Xong; label → người làm.
     while IFS= read -r row; do
       tid=$(task_id "$(jq -r .title <<<"$row")"); [ -z "$tid" ] && continue
+      is_plan_issue "$(jq -c .labels <<<"$row")" || continue
       ow=$(owner_from_labels "$(jq -c .labels <<<"$row")")
       if [ "$(jq -r .state <<<"$row")" = "CLOSED" ] && [ "$(jq -r .stateReason <<<"$row")" = "COMPLETED" ]; then
         add "$tid" "Xong" "$ow" ""

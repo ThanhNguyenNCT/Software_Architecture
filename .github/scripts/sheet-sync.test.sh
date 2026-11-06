@@ -14,18 +14,22 @@ check() { # check <tên> <event_name> <json sự kiện> <updates mong đợi (J
 }
 
 check "đóng issue → Xong" issues \
-  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"completed","labels":[]}}' \
+  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"completed","labels":[{"name":"gd6-code"}]}}' \
   '[{"id":"T42","status":"Xong","note":"#44 đã đóng"}]'
 check "đóng issue not planned → bỏ qua" issues \
-  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"not_planned","labels":[]}}' '[]'
+  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"not_planned","labels":[{"name":"gd6-code"}]}}' '[]'
 check "gắn label tv3 → người làm" issues \
   '{"action":"labeled","issue":{"number":44,"title":"T42 Backend qr","labels":[{"name":"gd6-code"},{"name":"tv3"}]}}' \
   '[{"id":"T42","owner":"TV3"}]'
 check "assign → Đang làm nếu chưa bắt đầu" issues \
-  '{"action":"assigned","issue":{"number":44,"title":"T42 Backend qr","labels":[]}}' \
+  '{"action":"assigned","issue":{"number":44,"title":"T42 Backend qr","labels":[{"name":"gd6-code"}]}}' \
   '[{"id":"T42","status":"Đang làm","onlyIfStatus":"Chưa bắt đầu"}]'
+check "issue Txx thiếu label gd → bỏ qua" issues \
+  '{"action":"closed","issue":{"number":99,"title":"T42 giả mạo","state_reason":"completed","labels":[]}}' '[]'
+check "PR ghi T99 không có issue → bỏ qua" pull_request \
+  '{"action":"opened","pull_request":{"number":92,"draft":false,"merged":false,"title":"feat: T99 lạ","body":""}}' '[]'
 check "issue không phải task → bỏ qua" issues \
-  '{"action":"closed","issue":{"number":5,"title":"Lỗi build","state_reason":"completed","labels":[]}}' '[]'
+  '{"action":"closed","issue":{"number":5,"title":"Lỗi build","state_reason":"completed","labels":[{"name":"gd6-code"}]}}' '[]'
 check "mở PR có Closes #39 → Chờ review" pull_request \
   '{"action":"opened","pull_request":{"number":37,"draft":false,"merged":false,"title":"docs: đưa đề M2","body":"Closes #39"}}' \
   '[{"id":"T37","status":"Chờ review","note":"PR #37"}]'
