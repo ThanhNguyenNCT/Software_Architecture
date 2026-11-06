@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Kiểm thử sheet-sync.sh với sự kiện mẫu (DRY_RUN, không gửi sang sheet).
+# Chạy trong CI; cần jq, gh (GH_TOKEN đọc issue) và issue #39 = "T37 ...".
+set -uo pipefail
+cd "$(dirname "$0")"
+export DRY_RUN=1 SHEET_SYNC_URL="" GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-ThanhNguyenNCT/Software_Architecture}"
+tmp=$(mktemp -d); fail=0
+
+check() { # check <tên> <event_name> <json sự kiện> <updates mong đợi (JSON)>
+  printf '%s' "$3" > "$tmp/ev.json"
+  got=$(GITHUB_EVENT_NAME="$2" GITHUB_EVENT_PATH="$tmp/ev.json" bash ./sheet-sync.sh | sed -n 's/^UPDATES_JSON=//p')
+  if [ "$(jq -cS . <<<"$got")" = "$(jq -cS . <<<"$4")" ]; then echo "PASS $1"
+  else echo "FAIL $1"; echo "  mong đợi: $4"; echo "  thực tế:  $got"; fail=1; fi
+}
+
+check "đóng issue → Xong" issues \
+  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"completed","labels":[]}}' \
+  '[{"id":"T42","status":"Xong","note":"#44 đã đóng"}]'
+check "đóng issue not planned → bỏ qua" issues \
+  '{"action":"closed","issue":{"number":44,"title":"T42 Backend qr","state_reason":"not_planned","labels":[]}}' '[]'
+check "gắn label tv3 → người làm" issues \
+  '{"action":"labeled","issue":{"number":44,"title":"T42 Backend qr","labels":[{"name":"gd6-code"},{"name":"tv3"}]}}' \
+  '[{"id":"T42","owner":"TV3"}]'
+check "assign → Đang làm nếu chưa bắt đầu" issues \
+  '{"action":"assigned","issue":{"number":44,"title":"T42 Backend qr","labels":[]}}' \
+  '[{"id":"T42","status":"Đang làm","onlyIfStatus":"Chưa bắt đầu"}]'
+check "issue không phải task → bỏ qua" issues \
+  '{"action":"closed","issue":{"number":5,"title":"Lỗi build","state_reason":"completed","labels":[]}}' '[]'
+check "mở PR có Closes #39 → Chờ review" pull_request \
+  '{"action":"opened","pull_request":{"number":37,"draft":false,"merged":false,"title":"docs: đưa đề M2","body":"Closes #39"}}' \
+  '[{"id":"T37","status":"Chờ review","note":"PR #37"}]'
+check "PR draft, mã task trong tiêu đề → Đang làm" pull_request \
+  '{"action":"opened","pull_request":{"number":90,"draft":true,"merged":false,"title":"feat(backend): T42 ký QR","body":""}}' \
+  '[{"id":"T42","status":"Đang làm","note":"PR #90"}]'
+check "merge PR → Xong" pull_request \
+  '{"action":"closed","pull_request":{"number":90,"draft":false,"merged":true,"title":"feat(backend): T42 ký QR","body":"fixes #39"}}' \
+  '[{"id":"T37","status":"Xong","note":"PR #90 đã merge"},{"id":"T42","status":"Xong","note":"PR #90 đã merge"}]'
+check "PR không gắn task → bỏ qua" pull_request \
+  '{"action":"closed","pull_request":{"number":91,"draft":false,"merged":true,"title":"chore: dọn","body":"không có"}}' '[]'
+
+printf '{}' > "$tmp/ev.json"
+all=$(GITHUB_EVENT_NAME=workflow_dispatch GITHUB_EVENT_PATH="$tmp/ev.json" bash ./sheet-sync.sh | sed -n 's/^UPDATES_JSON=//p')
+cnt=$(jq '[.[] | select(.id|test("^T(3[6-9]|[4-6][0-9])$"))] | length' <<<"$all")
+if [ "$cnt" -ge 34 ]; then echo "PASS đồng bộ toàn bộ ($cnt task)"; else echo "FAIL đồng bộ toàn bộ: $cnt task"; fail=1; fi
+
+exit $fail

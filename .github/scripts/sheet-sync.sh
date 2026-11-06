@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Đồng bộ trạng thái task (issue "Txx ...") sang tab "M2 Tasks" của Google Sheet.
+# Gọi Apps Script web app trong tools/sheet-sync/Code.gs.
+#
+# Biến môi trường:
+#   GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, GITHUB_REPOSITORY  (Actions tự đặt)
+#   GH_TOKEN            token đọc issue (Actions: github.token)
+#   SHEET_SYNC_URL      URL web app Apps Script (secret)
+#   SHEET_SYNC_TOKEN    token chia sẻ với Apps Script (secret)
+#   DRY_RUN=1           chỉ in payload, không gửi
+set -euo pipefail
+
+event="$GITHUB_EVENT_NAME"
+ev="$GITHUB_EVENT_PATH"
+updates='[]'
+
+add() { # add <taskId> <status|""> <owner|""> <note|""> [onlyIfStatus]
+  updates=$(jq -c --arg id "$1" --arg st "$2" --arg ow "$3" --arg no "$4" --arg only "${5:-}" \
+    '. + [{id:$id} + (if $st!="" then {status:$st} else {} end)
+                   + (if $ow!="" then {owner:$ow} else {} end)
+                   + (if $no!="" then {note:$no} else {} end)
+                   + (if $only!="" then {onlyIfStatus:$only} else {} end)]' <<<"$updates")
+}
+task_id() { grep -oE '^T[0-9]{2,3}\b' <<<"$1" || true; }
+owner_from_labels() { # in: JSON mảng label → TVx | Cả nhóm | Chờ chốt | ""
+  jq -r '[.[].name] as $n
+    | if   ($n|map(test("^tv[1-6]$"))|any) then ($n|map(select(test("^tv[1-6]$")))|first|ascii_upcase)
+      elif ($n|index("ca-nhom")) then "Cả nhóm"
+      elif ($n|index("cho-chot")) then "Chờ chốt" else "" end' <<<"$1"
+}
+
+case "$event" in
+  issues)
+    action=$(jq -r .action "$ev")
+    tid=$(task_id "$(jq -r .issue.title "$ev")")
+    [ -z "$tid" ] && { echo "Issue không bắt đầu bằng Txx, bỏ qua"; echo "UPDATES_JSON=[]"; exit 0; }
+    num=$(jq -r .issue.number "$ev")
+    case "$action" in
+      closed)
+        reason=$(jq -r '.issue.state_reason // "completed"' "$ev")
+        [ "$reason" = "completed" ] && add "$tid" "Xong" "" "#$num đã đóng" ;;
+      reopened)  add "$tid" "Đang làm" "" "" ;;
+      assigned)  add "$tid" "Đang làm" "" "" "Chưa bắt đầu" ;;
+      labeled|unlabeled|opened|edited)
+        ow=$(owner_from_labels "$(jq -c .issue.labels "$ev")")
+        [ -n "$ow" ] && add "$tid" "" "$ow" "" ;;
+    esac ;;
+
+  pull_request)
+    action=$(jq -r .action "$ev")
+    pr=$(jq -r .pull_request.number "$ev")
+    draft=$(jq -r .pull_request.draft "$ev")
+    merged=$(jq -r .pull_request.merged "$ev")
+    text="$(jq -r '.pull_request.title + "\n" + (.pull_request.body // "")' "$ev")"
+    # Issue được PR đóng: Closes/Fixes/Resolves #n
+    nums=$(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)[[:space:]]+#[0-9]+' <<<"$text" | grep -oE '[0-9]+' | sort -u || true)
+    tids=$(for n in $nums; do task_id "$(gh issue view "$n" -R "$GITHUB_REPOSITORY" --json title -q .title 2>/dev/null || true)"; done)
+    tids=$(printf '%s\n%s\n' "$tids" "$(grep -oE '\bT[0-9]{2,3}\b' <<<"$(jq -r .pull_request.title "$ev")" || true)" | grep -E '^T' | sort -u || true)
+    [ -z "$tids" ] && { echo "PR không gắn task nào, bỏ qua"; echo "UPDATES_JSON=[]"; exit 0; }
+    for tid in $tids; do
+      case "$action" in
+        opened|reopened|ready_for_review)
+          if [ "$draft" = "true" ]; then add "$tid" "Đang làm" "" "PR #$pr"; else add "$tid" "Chờ review" "" "PR #$pr"; fi ;;
+        converted_to_draft) add "$tid" "Đang làm" "" "PR #$pr" ;;
+        closed)
+          if [ "$merged" = "true" ]; then add "$tid" "Xong" "" "PR #$pr đã merge"; else add "$tid" "Đang làm" "" ""; fi ;;
+      esac
+    done ;;
+
+  workflow_dispatch|schedule)
+    # Đồng bộ lại toàn bộ: issue đã đóng → Xong; label → người làm.
+    while IFS= read -r row; do
+      tid=$(task_id "$(jq -r .title <<<"$row")"); [ -z "$tid" ] && continue
+      ow=$(owner_from_labels "$(jq -c .labels <<<"$row")")
+      if [ "$(jq -r .state <<<"$row")" = "CLOSED" ] && [ "$(jq -r .stateReason <<<"$row")" = "COMPLETED" ]; then
+        add "$tid" "Xong" "$ow" ""
+      else
+        add "$tid" "" "$ow" ""
+      fi
+    done < <(gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 \
+               --json number,title,state,stateReason,labels | jq -c '.[]')
+    ;;
+  *) echo "Sự kiện $event không xử lý"; exit 0 ;;
+esac
+
+n=$(jq length <<<"$updates")
+echo "UPDATES_JSON=$(jq -c . <<<"$updates")"
+[ "$n" -eq 0 ] && { echo "Không có gì cần cập nhật"; exit 0; }
+echo "Cập nhật $n task:"; jq . <<<"$updates"
+
+if [ "${DRY_RUN:-}" = "1" ] || [ -z "${SHEET_SYNC_URL:-}" ]; then
+  echo "DRY_RUN hoặc chưa có secret SHEET_SYNC_URL — không gửi."; exit 0
+fi
+
+payload=$(jq -cn --arg t "$SHEET_SYNC_TOKEN" --argjson u "$updates" '{token:$t, updates:$u}')
+# Apps Script xử lý xong rồi trả 302 tới trang kết quả; -L để đọc kết quả.
+resp=$(curl -sS -L --max-time 60 -H 'Content-Type: application/json' -d "$payload" "$SHEET_SYNC_URL")
+echo "Kết quả: $resp"
+jq -e '.ok == true' <<<"$resp" >/dev/null || { echo "::error::Cập nhật sheet thất bại"; exit 1; }
