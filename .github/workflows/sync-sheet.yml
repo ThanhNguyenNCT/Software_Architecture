@@ -1,0 +1,62 @@
+name: Đồng bộ task sang Google Sheet
+
+# Issue "Txx ..." đóng/mở lại/gắn label, PR mở/merge → cập nhật tab "M2 Tasks".
+# Cài đặt: tools/sheet-sync/README.md
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, labeled, unlabeled]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+  workflow_dispatch:   # đồng bộ lại toàn bộ bằng tay
+  schedule:
+    - cron: "0 17 * * *"   # 00:00 giờ Việt Nam, bắt các sự kiện bị lỡ
+
+permissions:
+  issues: read
+  pull-requests: read
+  contents: read
+
+# Không dùng concurrency: GitHub hủy run đang chờ khi có run mới, sẽ làm mất sự kiện.
+# Apps Script tự khóa (LockService) khi ghi.
+
+jobs:
+  test:
+    # Chỉ chạy khi PR sửa chính script đồng bộ
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Có sửa script đồng bộ không
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(gh pr diff ${{ github.event.pull_request.number }} -R ${{ github.repository }} --name-only)
+          echo "$files"
+          grep -qE '^(\.github/(scripts/sheet-sync|workflows/sync-sheet)|tools/sheet-sync/)' <<<"$files" && echo "run=true" >> "$GITHUB_OUTPUT" || true
+      - name: Kiểm thử sheet-sync.sh
+        if: steps.changed.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/sheet-sync.test.sh
+
+  sync:
+    # Bỏ qua sự kiện do người ngoài nhóm tạo (phòng khi repo chuyển public)
+    if: >-
+      github.event.action != 'synchronize' &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' ||
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+                github.event.issue.author_association || github.event.pull_request.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Cập nhật sheet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHEET_SYNC_URL: ${{ secrets.SHEET_SYNC_URL }}
+          SHEET_SYNC_TOKEN: ${{ secrets.SHEET_SYNC_TOKEN }}
+        run: bash .github/scripts/sheet-sync.sh
