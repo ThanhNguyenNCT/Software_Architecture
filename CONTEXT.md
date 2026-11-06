@@ -2,21 +2,23 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nhánh `codex/tv1-final-report`).
+Cập nhật lần cuối: 06/11/2026 (TV1, bắt đầu M2 — task T37).
 
 ## Dự án trong 5 dòng
 
 - Môn **Kiến trúc phần mềm** HK261, ĐH Bách Khoa TP.HCM — GVHD Lê Đình Thuận. Nhóm 6 người.
-- Đề: hệ thống **chấm công & kiểm soát ra vào bằng QR** cho Công ty CP Sản xuất TMC (Bình Dương ~800 NV, Long An ~600 NV). Đề gốc: [`docs/requirements/SA_CC_hk261_Assignment_M1.pdf`](docs/requirements/SA_CC_hk261_Assignment_M1.pdf).
-- **M1** = chỉ báo cáo (yêu cầu + kiến trúc). Nộp PDF lên LMS, hạn 12:00 AM CN 25/10/2026 → **nhóm nộp trước 22:00 T7 24/10**.
-- **M2** = hiện thực + kiểm thử, đề chưa công bố. Khung code ở `code/`.
+- Đề: hệ thống **chấm công & kiểm soát ra vào bằng QR** cho Công ty CP Sản xuất TMC (Bình Dương ~800 NV, Long An ~600 NV). Đề gốc: [M1](docs/requirements/SA_CC_hk261_Assignment_M1.pdf), [M2](docs/requirements/SA_CC_hk261_Assignment_M2.pdf).
+- **M1** = chỉ báo cáo (yêu cầu + kiến trúc). Đã nộp 24/10/2026.
+- **M2** = hoàn thiện thiết kế + hiện thực ≥ 1 module + kiểm thử. Hạn **01/12/2026** (giờ chưa rõ) → **nhóm nộp trước 22:00 30/11**. Nộp báo cáo PDF **kèm link GitHub**. Code ở `code/`.
 - Báo cáo viết bằng **LaTeX trong repo này** (`report/`), build bằng `latexmk`. Không dùng Google Docs / Word cho báo cáo.
 
 ## Nguồn sự thật — cái gì nằm ở đâu
 
 | Cần biết | Xem ở |
 |---|---|
-| Task, người làm, hạn, trạng thái, timeline, checklist mốc | [Google Sheets — TMC M1 Kế hoạch nhóm](https://docs.google.com/spreadsheets/d/1ae-Mp0f8V1_gIDsziMolFrdX_mhFdn3cHwIvmvrW9Vc/edit) (tab Tasks, Timeline, Checklist) |
+| Task, người làm, hạn, trạng thái, timeline, checklist mốc | [Google Sheets — TMC Kế hoạch nhóm](https://docs.google.com/spreadsheets/d/1ae-Mp0f8V1_gIDsziMolFrdX_mhFdn3cHwIvmvrW9Vc/edit). M1: tab Tasks, Timeline, Checklist (giữ nguyên, không sửa). M2: tab `M2 Tổng quan`, `M2 Tasks`, `M2 Timeline`, `M2 Checklist` |
+| Yêu cầu đề M2 ↔ chỗ trong báo cáo ↔ task xử lý | Sheet, tab **M2 Đối chiếu đề** |
+| Giả định thay đổi ở M2 | Sheet, tab **M2 Giả định** |
 | Khung mục lục + số trang ước lượng mỗi mục | Sheet, tab **Mục lục BC** — đã ánh xạ 1-1 sang `report/sections/*.tex` (bảng dưới) |
 | Giả định thiết kế đã chốt + điểm reviewer yêu cầu sửa | Sheet, tab **Giả định** (cột "Điểm cần sửa hoặc bổ sung") · tóm tắt ở README |
 | Mẫu ADR, mẫu use case, quy ước viết | Sheet, tab **Mẫu & Quy ước** · macro trong `report/config/macros.tex` · mẫu UC ở `report/templates/usecase-template.tex` |
@@ -52,7 +54,19 @@ Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nh�
 | PL | Thuật ngữ, mẫu UC, mẫu ADR, phân công | `sections/appendix.tex` | TV1 (mẫu: TV2, TV6) | 2 | T06, T03, T04 |
 | | | | **Tổng** | **47** | |
 
-## Mốc
+## Mốc M2
+
+| Mốc | Ngày | Phải đạt |
+|---|---|---|
+| G5 | 08/11 | Họp kickoff (T36): chốt người làm các task "Chờ chốt", demo edge→trung tâm có chạy không, phần nào chỉ mô tả không code |
+| G6 | 11/11 | Hợp đồng API & định dạng QR; khung backend, kiosk, web-portal, turnstile-mock; CI |
+| G7 | 19/11 | Module ghi nhận sự kiện chấm công chạy end-to-end bằng Docker Compose từ clone mới |
+| G8 | 22/11 | Unit/integration test, kiểm thử mất kết nối, kiểm thử bảo mật QR, đo tải 800 lượt/30 phút |
+| G9 | 24/11 | Đủ nháp báo cáo M2: mục Issue 1, Issue 2, module/C&C/allocation view, SOLID theo code, Reflection, Hiện thực & kiểm thử, link GitHub |
+| G10 | 27/11 | Review chéo xong, hết comment mở |
+| Nộp | 30/11 | TV1 nộp PDF + link GitHub trước 22:00 |
+
+## Mốc M1 (đã xong)
 
 | Mốc | Ngày | Phải đạt |
 |---|---|---|
@@ -67,9 +81,9 @@ Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nh�
 
 **Đã chốt** theo cột "Quyết định" của tab Giả định (nhóm xác nhận lại 13/10/2026):
 
-- QR động `employeeId + timestamp + HMAC`, đổi mỗi 30 s, lệch ±1 chu kỳ, mỗi mã dùng 1 lần. Không tích hợp SSO. QR tạm chỉ in tại điểm quét sau xác minh trực tiếp bởi HR/người phụ trách có quyền; không gửi QR qua email.
-- Kiosk tự kiểm tra QR bằng secret lưu sẵn, không gọi server (để đạt ≤ 2 s).
-- Offline giới hạn: kiosk vẫn mở cổng, lưu outbox, có mạng thì gửi; `eventId` để chống trùng. Không đồng bộ hai chiều.
+- QR động gồm `employeeId`, chu kỳ thời gian, `keyVersion`, đổi mỗi 30 s, lệch ±1 chu kỳ, mỗi mã dùng 1 lần. **M2 (TV1 chốt 06/11/2026): server ký bằng Ed25519 thay cho HMAC; kiosk chỉ giữ public key.** Kèm theo: edge kiểm tra mã đã dùng giữa các kiosk khi LAN còn hoạt động. Không tích hợp SSO. QR tạm chỉ in tại điểm quét sau xác minh trực tiếp bởi HR/người phụ trách có quyền; không gửi QR qua email.
+- Kiosk tự kiểm tra QR bằng public key lưu sẵn, không gọi server (để đạt ≤ 2 s).
+- Mất kết nối: kiosk vẫn mở cổng, lưu outbox trước khi mở, có mạng thì gửi; `eventId` để chống trùng. Không đồng bộ hai chiều. **Đề M2 bắt buộc xử lý vấn đề này** — không còn ghi "đề không bắt buộc".
 - On-premise: mỗi nhà máy 1 edge server + 1 server trung tâm; 2 nhà máy nối VPN.
 - HR: tự đẩy 00:30 ngày 1 hằng tháng có retry + API để HR tự lấy lại (hạn chót 12:00 ngày 1).
 - Stack: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose.
@@ -80,21 +94,27 @@ Cập nhật lần cuối: 24/10/2026 (TV1, hoàn thiện bản PDF M1 tại nh�
 
 Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý reviewer, **chưa áp dụng vào quyết định**. Các điểm này vẫn cần được trả lời trong báo cáo (rủi ro, đánh đổi trong ADR), nhất là:
 
-- Kiosk giữ secret: rủi ro lộ khóa khi mất thiết bị.
-- "Mỗi mã dùng 1 lần" khi mỗi kiosk tự kiểm tra: cùng một mã có thể bị quét ở hai kiosk trong cửa sổ hiệu lực (30 s ± 1 chu kỳ).
+- Kiosk giữ secret: rủi ro lộ khóa khi mất thiết bị. → M2 xử lý bằng Ed25519 (kiosk không giữ khóa ký).
+- "Mỗi mã dùng 1 lần" khi mỗi kiosk tự kiểm tra: cùng một mã có thể bị quét ở hai kiosk trong cửa sổ hiệu lực (30 s ± 1 chu kỳ). → M2: edge kiểm tra mã đã dùng khi LAN còn; mất LAN thì phát hiện sau như cũ.
 - Offline: phân biệt mất WAN với mất LAN/edge/cổng.
 - Gửi HR: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
 
 ## Trạng thái hiện tại
 
-- Đã cập nhật nền `main` đến `5890452` (PR #35), giữ phần dọn nội dung quy trình nhóm khỏi bản nộp. Ghi chú cũ chờ TV3 không còn áp dụng.
-- TV1 đã xác nhận nhóm chọn Service-based Architecture và ghi 100% hoàn thành cho cả sáu thành viên. Mục 5, ADR-01 và bảng thành viên đã cập nhật theo xác nhận này.
-- T30: đã ghép đủ các phần, 21 đặc tả UC, 10 ADR và toàn bộ hình được chèn trong báo cáo.
-- T31/T32 (phần TV1): đã rà mục 7 và 8 của TV6; đối chiếu QR cục bộ, outbox, timeout cổng, RabbitMQ, HR batch, RBAC và deployment. Góp ý và cách xử lý ghi ở `docs/tv1-final-review.md`. Không đại diện xác nhận review của các cặp khác.
-- T33: đã biên tập bản cuối, đối chiếu tên component trong bảng truy vết với sơ đồ C4 L3, sửa label, cập nhật phân công và tắt cờ TODO. Nguồn còn ở nhánh làm việc; chưa merge lên `main`.
-- T34 (phần TV1): build PDF bằng `report/build.ps1`; các file trung gian nằm trong `report/build/` và không commit. Kết quả kiểm tra được ghi trong hồ sơ review.
-- T35: người dùng tự nộp LMS; đã yêu cầu trợ lý chỉ hoàn tất đến PDF. Không có bằng chứng nộp bài hoặc gửi ảnh xác nhận.
-- Trạng thái trong file Excel tải xuống là ảnh chụp cũ; chưa cập nhật file đó hoặc Google Sheets.
+**M2 — 06/11/2026**
+
+- Đề M2 đã đưa vào `docs/requirements/`. Kế hoạch M2 (T36–T69) ở các tab `M2 …` của sheet; file nguồn `TMC_M2_KeHoach_Nhom.xlsx` để import vào sheet (File → Import → Insert new sheet(s)).
+- Đã chốt (TV1, 06/11): module hiện thực là **ghi nhận sự kiện chấm công**; QR ký bằng **Ed25519**.
+- 16 task mới đang "Chờ chốt" người làm, chốt ở họp T36 (hạn 08/11).
+- Chỗ trong báo cáo đang mâu thuẫn đề M2 hoặc quyết định mới — chủ mục tự sửa, TV1 chỉ ghi nhận:
+  - `01-context.tex` GT-04 "Đề bài không bắt buộc chạy offline", GT-01/GT-03 (HMAC, secret); `appendix.tex` thuật ngữ HMAC, Secret — TV1, task T51.
+  - `09-design-principles.tex` nhắc HMAC ở bảng SOLID và Security by design — TV1, task T60.
+  - `02-functional-requirements.tex` BR-01 và bảng FR bổ sung (ký HMAC); `10-traceability.tex` mục 10.1 — TV2, task T52.
+  - `03-non-functional-requirements.tex` QA-03 và mục bảo mật QR (khóa bí mật, HMAC); `04-architecture-characteristics.tex` mục Security; `10-traceability.tex` NFR-SEC-01 — TV3, task T53.
+  - `06-logical-architecture.tex` Core Service còn "điều chỉnh" (đã bỏ 24/10); luồng quét và luồng sinh QR còn HMAC-SHA256 — TV5, task T55.
+  - `07-physical-architecture.tex` mục sao lưu "Khóa HMAC"; `08-architecture-decisions.tex` ADR-02/ADR-03 còn HMAC, ADR-05 có câu "Đề bài không bắt buộc chạy offline" — TV6, task T56.
+
+**M1 — đã nộp 24/10/2026.** Bản nộp: `report/main.pdf` 150 trang, Service-based Architecture (ADR-01), 21 đặc tả UC, 10 ADR. Hồ sơ review của TV1 ở `docs/tv1-final-review.md`.
 
 ## Cách làm việc (tóm tắt)
 

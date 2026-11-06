@@ -33,16 +33,35 @@ Nhân viên dùng điện thoại hiển thị **mã QR động** (đổi mỗi 
 | **NFR chính** | Kiosk phản hồi ≤ 2 giây (~800 giao dịch / 30 phút / nhà máy lúc đổi ca) · Không mất bản ghi chấm công · RBAC + audit log · Bảo vệ dữ liệu cá nhân |
 | **Ngoài phạm vi** | Quản lý khách (visitor), tính lương |
 
-Đề bài đầy đủ: [`docs/requirements/SA_CC_hk261_Assignment_M1.pdf`](docs/requirements/SA_CC_hk261_Assignment_M1.pdf)
+Đề bài đầy đủ: [M1](docs/requirements/SA_CC_hk261_Assignment_M1.pdf) · [M2](docs/requirements/SA_CC_hk261_Assignment_M2.pdf)
 
 ## Milestones
 
 | Milestone | Nội dung | Hạn | Sản phẩm |
 |---|---|---|---|
 | **M1** | Phân tích yêu cầu, thiết kế kiến trúc | **12:00 AM CN 25/10/2026** (nhóm nộp trước 22:00 T7 24/10) | Báo cáo PDF trên LMS — nguồn ở [`report/`](report/) |
-| **M2** | Hoàn thiện thiết kế, hiện thực và kiểm thử | Chưa công bố | Mã nguồn ở [`code/`](code/) + báo cáo cập nhật |
+| **M2** | Hoàn thiện thiết kế, hiện thực và kiểm thử | **01/12/2026** (nhóm nộp trước 22:00 30/11) | Báo cáo PDF kèm link GitHub; mã nguồn ở [`code/`](code/) |
 
-Các mốc nội bộ của M1:
+Đề M2 giữ nguyên bối cảnh, FR, NFR của M1 và thêm:
+
+- Đề xuất kiến trúc cho hai vấn đề: **mất kết nối khi đang xử lý giao dịch chấm công** và **mã QR tĩnh bị lộ**.
+- Trình bày kiến trúc theo **module view, component-and-connector view, allocation view**.
+- Giải thích cách áp dụng **SOLID** và viết **reflection** về SOLID.
+- **Hiện thực ít nhất một module chính** (nhóm chọn: ghi nhận sự kiện chấm công) và kiểm thử.
+
+Các mốc nội bộ của M2:
+
+| Mốc | Ngày | Điều kiện đạt |
+|---|---|---|
+| G5 | 08/11 | Chốt module, phương án QR, người làm từng task |
+| G6 | 11/11 | Hợp đồng API, khung code chạy được, CI |
+| G7 | 19/11 | Module chạy end-to-end bằng Docker Compose |
+| G8 | 22/11 | Kiểm thử, đo tải xong |
+| G9 | 24/11 | Đủ bản nháp báo cáo M2 |
+| G10 | 27/11 | Review chéo xong |
+| Nộp | 30/11 | Nộp PDF + link GitHub trước 22:00 |
+
+Các mốc nội bộ của M1 (đã xong):
 
 | Mốc | Ngày | Điều kiện đạt |
 |---|---|---|
@@ -105,7 +124,7 @@ Các mốc nội bộ của M1:
 
 Review chéo: TV1 ↔ TV6 · TV2 ↔ TV5 · TV3 ↔ TV4.
 
-**Kế hoạch chi tiết, task, timeline, checklist:** [Google Sheets — TMC M1 Kế hoạch nhóm](https://docs.google.com/spreadsheets/d/1ae-Mp0f8V1_gIDsziMolFrdX_mhFdn3cHwIvmvrW9Vc/edit). Cập nhật trạng thái task mỗi khi xong việc.
+**Kế hoạch chi tiết, task, timeline, checklist:** [Google Sheets — TMC Kế hoạch nhóm](https://docs.google.com/spreadsheets/d/1ae-Mp0f8V1_gIDsziMolFrdX_mhFdn3cHwIvmvrW9Vc/edit). M1 ở các tab gốc, M2 ở các tab bắt đầu bằng `M2`. Cập nhật trạng thái task mỗi khi xong việc.
 
 ## Build báo cáo
 
@@ -181,13 +200,13 @@ Khung thư mục đã có sẵn ở [`code/`](code/). Stack dự kiến:
 | Message broker | RabbitMQ |
 | Triển khai demo | Docker Compose trên 1 laptop |
 
-Cách chia service/module trong backend sẽ chốt theo ADR về architecture style (mốc G2, 17/10). Chi tiết: [`code/README.md`](code/README.md).
+Kiến trúc chọn ở M1 là Service-based Architecture (ADR-01). Module hiện thực ở M2: ghi nhận sự kiện chấm công. Chi tiết: [`code/README.md`](code/README.md).
 
 ## Giả định thiết kế đã chốt
 
-- **QR động**: `employeeId + timestamp + HMAC`, đổi mã mỗi 30 giây, chấp nhận lệch ±1 chu kỳ, mỗi mã chỉ dùng 1 lần.
-- **Kiosk tự kiểm tra QR** bằng secret đã lưu sẵn, không cần gọi server → đạt ≤ 2 giây.
-- **Offline giới hạn**: kiosk vẫn mở cổng và lưu sự kiện vào outbox; có mạng lại thì gửi lên, server bỏ qua bản trùng nhờ `eventId`.
+- **QR động**: mã gồm `employeeId`, chu kỳ thời gian, `keyVersion`, đổi mỗi 30 giây, chấp nhận lệch ±1 chu kỳ, mỗi mã chỉ dùng 1 lần. **Từ M2 (06/11): server ký mã bằng Ed25519 thay cho HMAC**; kiosk chỉ giữ public key nên mất kiosk không làm lộ khóa ký.
+- **Kiosk tự kiểm tra QR** bằng public key đã lưu sẵn, không cần gọi server → đạt ≤ 2 giây.
+- **Mất kết nối** (đề M2 yêu cầu xử lý): kiosk vẫn mở cổng và lưu sự kiện vào outbox trước khi mở; có mạng lại thì gửi lên, server bỏ qua bản trùng nhờ `eventId`.
 - **On-premise**: mỗi nhà máy 1 edge server + 1 server trung tâm, 2 nhà máy nối qua VPN.
 - **Tích hợp HR**: hệ thống tự đẩy dữ liệu lúc 00:30 ngày 1 hằng tháng (có retry) + API để HR tự lấy lại khi đối soát.
 - **Demo**: 1 laptop; điện thoại cùng wifi hiển thị QR; webcam làm máy quét; Turnstile API và HR API là mock.

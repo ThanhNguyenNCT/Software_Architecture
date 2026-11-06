@@ -1,6 +1,12 @@
 # Mã nguồn — Milestone 2
 
-Khung thư mục cho phần hiện thực. Đề M2 chưa công bố; cách chia service trong backend sẽ chốt theo ADR về architecture style (mốc G2, 17/10/2026).
+Khung thư mục cho phần hiện thực. Đề M2 yêu cầu hiện thực ít nhất một module chính; nhóm chọn **ghi nhận sự kiện chấm công**, chạy từ đầu đến cuối:
+
+- `web-portal` hiển thị QR động cho nhân viên (lấy mã đã ký từ backend).
+- `kiosk` quét QR, xác minh chữ ký Ed25519 bằng public key, ghi outbox trước khi gọi `turnstile-mock` mở cổng, đồng bộ sự kiện khi có mạng.
+- `backend` (package `qr`, `attendance`) ký mã, phát public key và danh sách thu hồi, nhận lô sự kiện idempotent theo `eventId`.
+
+Gửi dữ liệu HR, báo cáo và quản trị chỉ mô tả trong báo cáo, chưa hiện thực.
 
 ## Thành phần
 
@@ -8,7 +14,7 @@ Khung thư mục cho phần hiện thực. Đề M2 chưa công bố; cách chia
 |---|---|---|---|
 | [`backend/`](backend/) | API nghiệp vụ: người dùng & RBAC, QR, trạm cổng, chấm công, báo cáo, audit, tích hợp HR | Java 21, Spring Boot 3 | 8080 |
 | [`web-portal/`](web-portal/) | Portal cho Employee (hiện QR động), HR, Supervisor, Admin, Executive | React + TypeScript (Vite) | 5173 |
-| [`kiosk/`](kiosk/) | Ứng dụng tại cổng: quét QR bằng webcam, tự kiểm tra QR, outbox khi mất mạng | React + TypeScript (Vite) | 5174 |
+| [`kiosk/`](kiosk/) | Ứng dụng tại cổng: quét QR bằng webcam, tự kiểm tra chữ ký Ed25519, outbox khi mất mạng | React + TypeScript (Vite) | 5174 |
 | [`mocks/turnstile-api/`](mocks/turnstile-api/) | Giả lập API mở/đóng cổng xoay | Spring Boot (nhỏ) | 8081 |
 | [`mocks/hr-api/`](mocks/hr-api/) | Giả lập HR/Payroll nhận dữ liệu chấm công | Spring Boot (nhỏ) | 8082 |
 | [`infra/`](infra/) | `docker-compose.yml`, biến môi trường | Docker Compose | — |
