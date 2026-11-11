@@ -1,0 +1,408 @@
+openapi: 3.1.0
+info:
+  title: TMC Turnstile Mock API
+  version: 1.0.0
+  summary: API giả lập cổng xoay (turnstile-mock, port 8081).
+  description: |
+    App Spring Boot nhỏ, tách khỏi backend (T41 hiện thực). Thay cho API cổng thật
+    phía sau interface `TurnstileGateway`.
+
+    - Kiosk gọi `open` / `reject` sau khi đã ghi sự kiện vào outbox.
+    - Kiosk gửi `heartbeat` định kỳ để trang mô phỏng hiện trạng thái online và outbox.
+    - Trang mô phỏng cổng (file tĩnh của mock) nghe `GET /gates/stream` (SSE).
+    - `PUT /gates/config` chỉnh độ trễ và tỉ lệ lỗi để demo cổng chậm/hỏng.
+
+    Không có xác thực: mock chỉ chạy trong LAN demo. Lỗi trả `application/problem+json`
+    (RFC 9457), `type` = `https://tmc.example/problems/<slug>`.
+  contact:
+    name: Nhóm KTPM HK261 — TV1
+servers:
+  - url: http://localhost:8081
+    description: turnstile-mock chạy trực tiếp.
+  - url: https://{lanHost}
+    description: Qua reverse proxy cùng origin (`/gates`).
+    variables:
+      lanHost:
+        default: 192.168.1.10
+tags:
+  - name: gates
+    description: Điều khiển và trạng thái cổng.
+  - name: kiosks
+    description: Nhịp tim của kiosk.
+  - name: demo
+    description: Luồng SSE và bảng điều khiển demo.
+security: []
+
+paths:
+  /gates/{gateId}/open:
+    post:
+      tags: [gates]
+      operationId: openGate
+      summary: Mở cổng cho một lượt quét hợp lệ
+      description: |
+        Mock chờ `latencyMs` (theo config) rồi trả kết quả. Với xác suất `failureRate`
+        trả 503 `gate-unavailable`. Gọi lại cùng `eventId` không mở thêm lần nữa,
+        trả lại kết quả lần đầu. Phát SSE `gate-opened`.
+      x-tmc-problems: [validation-failed, gate-unavailable]
+      parameters:
+        - $ref: '#/components/parameters/GateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenRequest'
+            example:
+              eventId: 0b8f3c2e-6a1d-4e7b-9f10-2c5d8a7e4b31
+              employeeId: 100042
+              direction: IN
+      responses:
+        '200':
+          description: Cổng đã mở.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenResult'
+              example:
+                opened: true
+                latencyMs: 120
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '503':
+          description: Cổng không phản hồi (mô phỏng lỗi).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://tmc.example/problems/gate-unavailable
+                title: Cổng không phản hồi
+                status: 503
+                detail: Cổng BD-G01 không phản hồi sau 120 ms.
+
+  /gates/{gateId}/reject:
+    post:
+      tags: [gates]
+      operationId: rejectGate
+      summary: Báo từ chối (trang mô phỏng hiện đỏ)
+      description: Không mở cổng. Phát SSE `gate-rejected`.
+      x-tmc-problems: [validation-failed]
+      parameters:
+        - $ref: '#/components/parameters/GateId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+            example:
+              eventId: 5e2a9d14-0c7f-4b38-a6e2-91d0f3b7c845
+              reason: qr-expired
+      responses:
+        '204':
+          description: Đã ghi nhận.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /gates/{gateId}/status:
+    get:
+      tags: [gates]
+      operationId: getGateStatus
+      summary: Trạng thái hiện tại của cổng
+      x-tmc-problems: []
+      parameters:
+        - $ref: '#/components/parameters/GateId'
+      responses:
+        '200':
+          description: Trạng thái cổng. Cổng chưa từng có sự kiện trả `CLOSED`, `lastEventAt` = null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateStatus'
+              example:
+                gateId: BD-G01
+                state: CLOSED
+                lastEventAt: '2026-11-11T01:00:07.640Z'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /gates/kiosks/{kioskId}/heartbeat:
+    post:
+      tags: [kiosks]
+      operationId: kioskHeartbeat
+      summary: Nhịp tim của kiosk
+      description: Kiosk gửi mỗi 5 s. Phát SSE `kiosk-heartbeat`.
+      x-tmc-problems: [validation-failed]
+      parameters:
+        - name: kioskId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/KioskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Heartbeat'
+            example:
+              online: false
+              outboxSize: 12
+              lastSyncAt: '2026-11-11T00:58:40Z'
+      responses:
+        '204':
+          description: Đã ghi nhận.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /gates/stream:
+    get:
+      tags: [demo]
+      operationId: streamGateEvents
+      summary: Luồng sự kiện cho trang mô phỏng cổng (SSE)
+      description: |
+        `text/event-stream`, server → trình duyệt, trình duyệt tự kết nối lại.
+        Mỗi message có `event:` là tên sự kiện và `data:` là một dòng JSON:
+
+        | event | data |
+        |---|---|
+        | `gate-opened` | `GateOpenedEvent` |
+        | `gate-rejected` | `GateRejectedEvent` |
+        | `kiosk-heartbeat` | `KioskHeartbeatEvent` |
+
+        Server gửi comment `: ping` mỗi 15 s để giữ kết nối qua proxy.
+      x-tmc-problems: []
+      x-tmc-sse-events:
+        gate-opened:
+          $ref: '#/components/schemas/GateOpenedEvent'
+        gate-rejected:
+          $ref: '#/components/schemas/GateRejectedEvent'
+        kiosk-heartbeat:
+          $ref: '#/components/schemas/KioskHeartbeatEvent'
+      responses:
+        '200':
+          description: Luồng SSE.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event: gate-opened
+                data: {"gateId":"BD-G01","eventId":"0b8f3c2e-6a1d-4e7b-9f10-2c5d8a7e4b31","employeeId":100042,"direction":"IN","latencyMs":120,"at":"2026-11-11T01:00:07.640Z"}
+
+                event: gate-rejected
+                data: {"gateId":"BD-G01","eventId":"5e2a9d14-0c7f-4b38-a6e2-91d0f3b7c845","reason":"qr-expired","at":"2026-11-11T01:01:12.100Z"}
+
+                event: kiosk-heartbeat
+                data: {"kioskId":"BD-K01","online":false,"outboxSize":12,"lastSyncAt":"2026-11-11T00:58:40Z","at":"2026-11-11T01:01:15Z"}
+        '406':
+          description: Client không chấp nhận `text/event-stream`.
+
+  /gates/config:
+    put:
+      tags: [demo]
+      operationId: updateGateConfig
+      summary: Chỉnh độ trễ và tỉ lệ lỗi của mock
+      x-tmc-problems: [validation-failed]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateConfig'
+            example:
+              latencyMs: 1500
+              failureRate: 0.2
+      responses:
+        '204':
+          description: Đã áp dụng cho các request sau.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+
+components:
+  parameters:
+    GateId:
+      name: gateId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/GateId'
+
+  schemas:
+    GateId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9_-]+$'
+      examples: [BD-G01]
+    KioskId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9_-]+$'
+      examples: [BD-K01]
+    Direction:
+      type: string
+      enum: [IN, OUT]
+    OpenRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, employeeId, direction]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        employeeId:
+          type: integer
+          format: int64
+          minimum: 1
+        direction:
+          $ref: '#/components/schemas/Direction'
+    OpenResult:
+      type: object
+      required: [opened, latencyMs]
+      properties:
+        opened:
+          type: boolean
+          const: true
+        latencyMs:
+          type: integer
+          minimum: 0
+          description: Độ trễ thực tế mock đã chờ.
+    RejectRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Không bắt buộc (ví dụ QR không đọc được thì chưa có sự kiện).
+        reason:
+          type: string
+          description: Slug problem của backend, ví dụ `qr-expired`, `code-already-used`.
+          examples: [qr-expired]
+    GateStatus:
+      type: object
+      required: [gateId, state, lastEventAt]
+      properties:
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        state:
+          type: string
+          enum: [OPEN, CLOSED, OFFLINE]
+          description: '`OFFLINE` khi `failureRate` = 1.'
+        lastEventAt:
+          type: [string, 'null']
+          format: date-time
+    Heartbeat:
+      type: object
+      additionalProperties: false
+      required: [online, outboxSize, lastSyncAt]
+      properties:
+        online:
+          type: boolean
+          description: Kiosk có gọi được edge không.
+        outboxSize:
+          type: integer
+          minimum: 0
+          description: Số sự kiện chưa được edge xác nhận.
+        lastSyncAt:
+          type: [string, 'null']
+          format: date-time
+          description: Lần cuối gửi lô thành công; null nếu chưa từng.
+    GateConfig:
+      type: object
+      additionalProperties: false
+      required: [latencyMs, failureRate]
+      properties:
+        latencyMs:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        failureRate:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    GateOpenedEvent:
+      type: object
+      required: [gateId, eventId, employeeId, direction, latencyMs, at]
+      properties:
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        eventId:
+          type: string
+          format: uuid
+        employeeId:
+          type: integer
+          format: int64
+        direction:
+          $ref: '#/components/schemas/Direction'
+        latencyMs:
+          type: integer
+        at:
+          type: string
+          format: date-time
+    GateRejectedEvent:
+      type: object
+      required: [gateId, eventId, reason, at]
+      properties:
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        eventId:
+          type: [string, 'null']
+          format: uuid
+        reason:
+          type: string
+        at:
+          type: string
+          format: date-time
+    KioskHeartbeatEvent:
+      type: object
+      required: [kioskId, online, outboxSize, lastSyncAt, at]
+      properties:
+        kioskId:
+          $ref: '#/components/schemas/KioskId'
+        online:
+          type: boolean
+        outboxSize:
+          type: integer
+        lastSyncAt:
+          type: [string, 'null']
+          format: date-time
+        at:
+          type: string
+          format: date-time
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+      additionalProperties: true
+
+  responses:
+    ValidationFailed:
+      description: Dữ liệu vào sai (`validation-failed`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://tmc.example/problems/validation-failed
+            title: Dữ liệu không hợp lệ
+            status: 400
+            detail: direction phải là IN hoặc OUT.

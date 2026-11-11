@@ -1,0 +1,225 @@
+{
+  "WARNING": "TEST ONLY. Các khóa trong file này là công khai, chỉ dùng cho JUnit/Vitest. KHÔNG BAO GIỜ dùng khi triển khai hoặc demo thật.",
+  "format": "tmc-qr-v1",
+  "spec": "docs/api/qr-format.md",
+  "alg": "Ed25519",
+  "stepSeconds": 30,
+  "skewSteps": 1,
+  "now": { "instant": "2026-11-11T01:00:00Z", "timeStep": 59811960 },
+  "keys": [
+    {
+      "keyVersion": 1,
+      "alg": "Ed25519",
+      "status": "ACTIVE",
+      "notBefore": "2026-11-01T00:00:00Z",
+      "notAfter": "2027-11-01T00:00:00Z",
+      "publicKey": "ZA94wMdYBwrC0BhEcsbXEFZFmnc1qQTfPEUSa_rBBmM",
+      "privateKeySeed": "Yoin4qyBEoj-0TvzoaUJvjaJ7ITeNqRFmShnfVozDjo",
+      "privateKeyPkcs8Pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIGKIp+KsgRKI/tE786GlCb42ieyE3jakRZkoZ31aMw46\n-----END PRIVATE KEY-----\n"
+    },
+    {
+      "keyVersion": 2,
+      "alg": "Ed25519",
+      "status": "REVOKED",
+      "notBefore": "2026-11-01T00:00:00Z",
+      "notAfter": "2027-11-01T00:00:00Z",
+      "publicKey": "IrcErQjhvhKS6Bw9mvGfRXvcnnudmeMrdUNSDh91UMo",
+      "privateKeySeed": "k98--kC4XbHFn5qNTlauD1R-axcV5cVE8eeeV2OW2zc",
+      "privateKeyPkcs8Pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIJPfPvpAuF2xxZ+ajU5Wrg9UfmsXFeXFRPHnnldjlts3\n-----END PRIVATE KEY-----\n"
+    },
+    {
+      "keyVersion": 3,
+      "alg": "Ed25519",
+      "status": "RETIRED",
+      "notBefore": "2026-10-01T00:00:00Z",
+      "notAfter": "2026-11-20T00:00:00Z",
+      "publicKey": "kl5BfCBoHkcDmJJ3yqV5vAs-4aGK1_-aigAQNfy-65I",
+      "privateKeySeed": "wrAKdJ68exrI_N9e3htoHgDB9Dt0L508qrcVKUpWMjo",
+      "privateKeyPkcs8Pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIMKwCnSevHsayPzfXt4baB4AwfQ7dC+dPKq3FSlKVjI6\n-----END PRIVATE KEY-----\n"
+    }
+  ],
+  "attackerKey": {
+    "note": "Khóa KHÔNG thuộc keyset, dùng cho case wrong-key.",
+    "publicKey": "J4nciQGZZpWZB5PUZ_4mPDP3gYwrJ14FzwPznmPqi6c",
+    "privateKeySeed": "5xv8vzBtGduGGNlKSftLwWzKlQJvzuIInr3_hmTvbTc"
+  },
+  "revocations": { "version": 1, "revokedEmployeeIds": [100099], "revokedKeyVersions": [2] },
+  "cases": [
+    {
+      "id": "valid-current-step",
+      "description": "Mã hợp lệ, timeStep = now.",
+      "code": "v1.AAGGygOQqHgAAbZW-2NKRf3T.jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDA",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 1, "nonce": "tlb7Y0pF_dM" },
+      "expected": { "valid": true, "problem": null }
+    },
+    {
+      "id": "valid-previous-step",
+      "description": "Mã hợp lệ, timeStep = now - 1 (trong biên lệch ±1).",
+      "code": "v1.AAGGygOQqHcAATMZYy8LTCgt.YW_lkNOEc_l1k4Wmop2QDRcKGA19rJzK72NX00mFs1HwEf-sBLOtEQLOMW25fw6hXPYvlcbnGYAZmx1ZyuISDA",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811959, "keyVersion": 1, "nonce": "MxljLwtMKC0" },
+      "expected": { "valid": true, "problem": null }
+    },
+    {
+      "id": "valid-next-step",
+      "description": "Mã hợp lệ, timeStep = now + 1 (đồng hồ kiosk chậm hơn server).",
+      "code": "v1.AAGGygOQqHkAAXGoo2_1xMAR.oT-qNW6L4j_6S8H9PEfjSnW7TZ79Dy0CBn-fY3W2vexs6mNDr-SKmCu1e14YszR1tDcFAbkT-fU6TW5_6-3pDw",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811961, "keyVersion": 1, "nonce": "caijb_XEwBE" },
+      "expected": { "valid": true, "problem": null }
+    },
+    {
+      "id": "expired-past",
+      "description": "Chữ ký đúng nhưng timeStep = now - 2.",
+      "code": "v1.AAGGygOQqHYAAWIqitO_NAkV.BTryaknsdbo6EkvCBim9OGg_m7XXVC1kM1oQubsaAWZKscWzmhTVc0w8vi3Nab8go2cyGlHbsbc22oQkNKG_Bw",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811958, "keyVersion": 1, "nonce": "YiqK0780CRU" },
+      "expected": { "valid": false, "problem": "qr-expired" }
+    },
+    {
+      "id": "expired-future",
+      "description": "Chữ ký đúng nhưng timeStep = now + 2.",
+      "code": "v1.AAGGygOQqHoAAQI2urS_x9cj.MY-LDjwsF-8Quew0c-XW1SqK1_hAQqNkghE0HkX5Ffv6IC_YmVEjiOfV6DV8gsIjF3g7M_YJduQGfRPKoN_VDw",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811962, "keyVersion": 1, "nonce": "Aja6tL_H1yM" },
+      "expected": { "valid": false, "problem": "qr-expired" }
+    },
+    {
+      "id": "tampered-payload",
+      "description": "Đổi employeeId 100042 → 100043 sau khi ký, giữ chữ ký cũ.",
+      "code": "v1.AAGGywOQqHgAAaKggOHW5abe.L8rkV1eP2GuudYSIE3THqZgKrOFgJqxRzTRkTBC9k-tvumAnIC__Rok7EhX6SJ-XUNTrMcFHifJ_QkTgrk7nDw",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100043, "timeStep": 59811960, "keyVersion": 1, "nonce": "oqCA4dblpt4" },
+      "expected": { "valid": false, "problem": "signature-invalid" }
+    },
+    {
+      "id": "wrong-key",
+      "description": "Ký bằng khóa không thuộc keyset (attackerKey) nhưng ghi keyVersion = 1.",
+      "code": "v1.AAGGygOQqHgAAaU2sFAnzT8E.RPwtpVd9ueOkTQ_gKLUR-VOK6_B41vuS0xRQMWAAdU-bz-lJAj1r2Aat1cNNISw_RIgiW5tVW6n_x12o8emTCg",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 1, "nonce": "pTawUCfNPwQ" },
+      "expected": { "valid": false, "problem": "signature-invalid" }
+    },
+    {
+      "id": "unknown-key-version",
+      "description": "keyVersion = 9 không có trong keyset.",
+      "code": "v1.AAGGygOQqHgACdWiI9HWs4_2.grHG046P365lz2aBzCSf0gVNHiec-sQ1QKNtVHCoqZi7twDXTIllq7zMlczrnRLY7Ua_G3a3jsbyd5ggjhVQCg",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 9, "nonce": "1aIj0dazj_Y" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "revoked-key-version",
+      "description": "keyVersion = 2 có status REVOKED (chữ ký đúng với khóa 2).",
+      "code": "v1.AAGGygOQqHgAAvqoyTxYZ-T-.2cdzInZC4o1HlWt3BWOi4wmjEs9i-lkdiV6Eos46FzRIQNG6-yGm5I26EwlCvm7_Ld3CePDwqug3S2dW3RxHBg",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 2, "nonce": "-qjJPFhn5P4" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "employee-revoked",
+      "description": "Nhân viên 100099 nằm trong revokedEmployeeIds.",
+      "code": "v1.AAGHAwOQqHgAARetFTQrfB1P.GnBTcIKIxOGrT_q3guPEQnXCExTABA0bUuGqTXrZ5_l_k-UMdrejQ3-ngz9j1awgMGUpJyBCY8Klzz4uTWnCDQ",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100099, "timeStep": 59811960, "keyVersion": 1, "nonce": "F60VNCt8HU8" },
+      "expected": { "valid": false, "problem": "employee-revoked" }
+    },
+    {
+      "id": "malformed-version-prefix",
+      "description": "Tiền tố v2 thay cho v1.",
+      "code": "v2.AAGGygOQqHgAAbL0g78rqFB0.iMNqnyuQOIdbKN20e26kPjEnW6exMYO3nuW5d7gpgY0TXOclahGKPfVKEvE8lx7nDYJHURVLMJoox6Ar-IWqDw",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-two-parts",
+      "description": "Thiếu phần chữ ký.",
+      "code": "v1.AAGGygOQqHgAAbL0g78rqFB0",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-bad-base64",
+      "description": "Ký tự '+' không thuộc bảng base64url.",
+      "code": "v1.AA+GygOQqHgAAbL0g78rqFB0.iMNqnyuQOIdbKN20e26kPjEnW6exMYO3nuW5d7gpgY0TXOclahGKPfVKEvE8lx7nDYJHURVLMJoox6Ar-IWqDw",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-padding",
+      "description": "Có ký tự đệm '=' (định dạng cấm padding).",
+      "code": "v1.AAGGygOQqHgAAbL0g78rqFB0.iMNqnyuQOIdbKN20e26kPjEnW6exMYO3nuW5d7gpgY0TXOclahGKPfVKEvE8lx7nDYJHURVLMJoox6Ar-IWqDw==",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-payload-length",
+      "description": "Payload 17 byte (phải đúng 18), chữ ký hợp lệ trên chuỗi đó.",
+      "code": "v1.AAGGygOQqHgAAbL0g78rqFA.CqKgecf1plWNwhYZXt24opQe8MRnyYBogYwlt6BQrXmwxjCXOOyiBq5fUqFs62JkiA4n9FPiXYfkK5apHMECBw",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-signature-length",
+      "description": "Chữ ký bị cắt còn 63 byte.",
+      "code": "v1.AAGGygOQqHgAAbL0g78rqFB0.iMNqnyuQOIdbKN20e26kPjEnW6exMYO3nuW5d7gpgY0TXOclahGKPfVKEvE8lx7nDYJHURVLMJoox6Ar-IWq",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "malformed-garbage",
+      "description": "Chuỗi bất kỳ không phải mã TMC.",
+      "code": "https://example.com/not-a-tmc-code",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "valid-retired-key",
+      "description": "keyVersion = 3 có status RETIRED; t = timeStep × 30 s nằm trong [notBefore, notAfter] nên vẫn hợp lệ.",
+      "code": "v1.AAGGygOQqHgAAxjyab_faMgg.6qRWsqFRPrljpslA2PkXn3OvhDMO3jZtImKUEk20zG4ZiHir3naISR6fysWzSkP7cwkQX7csJMh0JH0P8xEJBA",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 3, "nonce": "GPJpv99oyCA" },
+      "expected": { "valid": true, "problem": null }
+    },
+    {
+      "id": "key-after-not-after",
+      "description": "Khóa 3 (RETIRED), mã ký lúc notAfter + 30 s. Khóa ngoài cửa sổ hiệu lực. nowTimeStep = timeStep để chỉ thử bước tra khóa.",
+      "code": "v1.AAGGygORDUEAA6MbmHRk-EqU.NpFkK_koCctfHjB_DDJWCm1jvXqH4lD5RCe98KqJ5dc6rEXZgqmUdOi_5PoiNBMQBk9A3v-AD3ArKMfPMLILBQ",
+      "nowTimeStep": 59837761,
+      "decoded": { "employeeId": 100042, "timeStep": 59837761, "keyVersion": 3, "nonce": "oxuYdGT4SpQ" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "key-before-not-before",
+      "description": "Khóa 1 (ACTIVE), mã ký lúc notBefore - 30 s. Khóa chưa có hiệu lực. nowTimeStep = timeStep để chỉ thử bước tra khóa.",
+      "code": "v1.AAGGygOQN38AAaujkgnzVjvz.ySikXuFIxSjL0fnjDaL2vYe57BIeJrqWhkWnX5K7XlGF4h_wPL5cJSo_JuAgenXV-aObPzauTPb-68LM6FK5CQ",
+      "nowTimeStep": 59783039,
+      "decoded": { "employeeId": 100042, "timeStep": 59783039, "keyVersion": 1, "nonce": "q6OSCfNWO_M" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "malformed-noncanonical-base64",
+      "description": "Mã của valid-current-step, đổi ký tự cuối của chữ ký A → B. Bit đệm khác 0; decoder dễ dãi giải ra đúng 64 byte cũ. Phải từ chối vì không chuẩn tắc.",
+      "code": "v1.AAGGygOQqHgAAbZW-2NKRf3T.jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDB",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "retired-key-issued-at-not-after",
+      "description": "Khóa 3 (RETIRED), mã ký đúng lúc notAfter (biên, tính cả), quét sau đó 1 bước. Cửa sổ khóa so với giờ ký, không so với giờ quét, nên vẫn hợp lệ.",
+      "code": "v1.AAGGygORDUAAA_TAuQ1_t3aq.bQYNOGwQBZHQxuFHEzX4DBtonK0gpke5sZ3_ADd30mYh7vSw4qODRphTSt3fnjbsTYWCZVVCz8-nmvvbRPUrDA",
+      "nowTimeStep": 59837761,
+      "decoded": { "employeeId": 100042, "timeStep": 59837760, "keyVersion": 3, "nonce": "9MC5DX-3dqo" },
+      "expected": { "valid": true, "problem": null }
+    }
+  ]
+}
