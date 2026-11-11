@@ -299,10 +299,13 @@ paths:
         Kiosk sinh `eventId` trước khi gọi và dùng đúng `eventId` đó cho `AttendanceEvent` của lượt quét.
 
         Kiosk chỉ gửi `code` nguyên văn. Edge tự giải `employeeId`, `timeStep`, `keyVersion`, `nonce`
-        từ `code`, không nhận các trường này trong body. Trước khi claim, edge xác minh lại:
-        - khóa dùng được (`key-unknown`) và chữ ký đúng (`signature-invalid`), bằng public key đã đồng bộ;
-        - `abs(timeStep − nowStep) ≤ 1` theo đồng hồ edge (`qr-expired`).
-        Sai ở bước nào thì trả 400 với slug tương ứng, không ghi claim.
+        từ `code`, không nhận các trường này trong body. Trước khi claim, edge kiểm:
+        - `code` không khớp regex của schema `QrCodeString` → 400 `validation-failed`;
+        - `code` khớp regex nhưng base64url không chuẩn tắc hoặc giải ra sai độ dài → 400 `qr-malformed`;
+        - khóa dùng được (`key-unknown`) và chữ ký đúng (`signature-invalid`), bằng public key đã đồng bộ → 400;
+        - `abs(timeStep − nowStep) ≤ 1` theo đồng hồ edge (`qr-expired`) → 400;
+        - `employeeId` không bị thu hồi → 403 `employee-revoked`.
+        Sai ở bước nào thì trả lỗi tương ứng, không ghi claim.
 
         Khóa claim là `(employeeId, timeStep, nonce)`. Edge lưu kèm `kioskId` (suy ra từ `X-Kiosk-Key`)
         và `eventId` trong `edge.scan_claim`.
@@ -317,16 +320,18 @@ paths:
         hết 800 ms, lỗi kết nối không nhận được phản hồi nào, hoặc HTTP 502/503/504.
         Khi offline, kiosk quyết định theo kết quả xác minh cục bộ và ghi `recordedOffline: true` vào sự kiện.
         Mọi phản hồi khác 201 đều là từ chối, không phải offline:
-        - 400 (`validation-failed`, `key-unknown`, `signature-invalid`, `qr-expired`) → từ chối lượt quét.
+        - 400 (`validation-failed`, `qr-malformed`, `key-unknown`, `signature-invalid`, `qr-expired`) → từ chối lượt quét.
         - 401 `kiosk-unauthenticated` → từ chối lượt quét.
+        - 403 `employee-revoked` → từ chối lượt quét này, kiosk **vẫn tiếp tục quét**.
         - 403 `kiosk-revoked` → từ chối, kiosk ngừng quét và hiện "kiosk đã bị thu hồi".
+          Chỉ `kiosk-revoked` làm kiosk ngừng quét; kiosk phân biệt hai loại 403 theo `type`.
         - 409 `code-already-used` → từ chối lượt quét.
         - 500 và mọi status khác → từ chối lượt quét.
 
         Rủi ro của fail-open được chặn bởi cache nonce cục bộ, cửa sổ ±1 bước, phát hiện trùng
         khi đồng bộ và giới hạn `maxConfigAge`. Xem `qr-format.md`.
       x-tmc-role: edge
-      x-tmc-problems: [validation-failed, key-unknown, signature-invalid, qr-expired, kiosk-unauthenticated, kiosk-revoked, code-already-used]
+      x-tmc-problems: [validation-failed, qr-malformed, key-unknown, signature-invalid, qr-expired, kiosk-unauthenticated, kiosk-revoked, employee-revoked, code-already-used]
       security:
         - kioskApiKey: []
       requestBody:
@@ -352,7 +357,8 @@ paths:
                 claimedAt: '2026-11-11T01:00:07.512Z'
         '400':
           description: |
-            Body sai (`validation-failed`), hoặc `code` không qua xác minh ở edge
+            Body sai, kể cả `code` không khớp regex (`validation-failed`); `code` khớp regex nhưng base64url
+            không chuẩn tắc hoặc sai độ dài (`qr-malformed`); hoặc `code` không qua xác minh ở edge
             (`key-unknown`, `signature-invalid`, `qr-expired`). Không ghi claim. Kiosk từ chối.
           content:
             application/problem+json:
@@ -368,7 +374,18 @@ paths:
         '401':
           $ref: '#/components/responses/KioskUnauthenticated'
         '403':
-          $ref: '#/components/responses/KioskRevoked'
+          description: |
+            `kiosk-revoked`: kiosk đã bị thu hồi. Kiosk từ chối, ngừng quét, hiện "kiosk đã bị thu hồi".
+            `employee-revoked`: nhân viên trong `code` đã bị thu hồi. Kiosk từ chối lượt quét này và vẫn tiếp tục quét.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                kioskRevoked:
+                  $ref: '#/components/examples/KioskRevokedProblem'
+                employeeRevoked:
+                  $ref: '#/components/examples/EmployeeRevokedProblem'
         '409':
           description: |
             Mã đã được claim bởi kiosk khác, hoặc với `eventId` khác (kể cả ở chính kiosk này).
@@ -608,7 +625,10 @@ components:
       examples: [1]
     QrCodeString:
       type: string
-      description: 'Chuỗi QR v1: `v1.<base64url(payload)>.<base64url(signature)>`, 114 ký tự. Xem `qr-format.md`.'
+      description: |
+        Chuỗi QR v1: `v1.<base64url(payload)>.<base64url(signature)>`, 114 ký tự. Xem `qr-format.md`.
+        Không khớp regex → `validation-failed`. Khớp regex nhưng base64url không chuẩn tắc
+        (bit đệm khác 0) hoặc giải ra sai độ dài → `qr-malformed`.
       pattern: '^v1\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{86}$'
       minLength: 114
       maxLength: 114

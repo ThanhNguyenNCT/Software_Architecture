@@ -75,11 +75,16 @@ Khi offline, kiosk quyết định theo bước 1–5 và ghi `recordedOffline: 
 
 | Phản hồi | Kiosk làm gì |
 |---|---|
-| 400 (`validation-failed`, `key-unknown`, `signature-invalid`, `qr-expired`) | Từ chối lượt quét |
+| 400 (`validation-failed`, `qr-malformed`, `key-unknown`, `signature-invalid`, `qr-expired`) | Từ chối lượt quét |
 | 401 `kiosk-unauthenticated` | Từ chối lượt quét |
+| 403 `employee-revoked` | Từ chối lượt quét, **vẫn tiếp tục quét** |
 | 403 `kiosk-revoked` | Từ chối, ngừng quét, hiện "kiosk đã bị thu hồi" |
 | 409 `code-already-used` | Từ chối lượt quét |
 | 500 và mọi status khác | Từ chối lượt quét |
+
+Chỉ `kiosk-revoked` làm kiosk ngừng quét. Hai loại 403 phân biệt theo `type`, không theo status.
+
+Ở `POST /api/kiosk/scan-claims`, lỗi của `code` chia hai loại. `code` không khớp regex của schema (`^v1\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{86}$`) là lỗi body → `validation-failed`. `code` khớp regex nhưng base64url không chuẩn tắc hoặc giải ra sai độ dài → `qr-malformed`, giống bước 1 ở kiosk.
 
 Rủi ro của fail-open bị chặn bởi:
 
