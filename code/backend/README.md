@@ -23,6 +23,11 @@ Code vai edge không đọc bảng `core` và ngược lại, nên tách edge ra
 
 Khi core hoặc RabbitMQ chết, edge vẫn chạy bằng bản sao gần nhất; chỉ thay đổi mới (thu hồi, xoay khóa) đến trễ.
 
+**Giới hạn bảo mật (demo):** ai có tài khoản RabbitMQ thì gửi được ảnh chụp giả, ví dụ để mở lại kiosk đã thu hồi; với sự kiện chấm công cũng vậy. Demo dùng một broker và một tài khoản chung nên chấp nhận. Triển khai thật cần:
+- Mỗi edge một user RabbitMQ: chỉ được đọc queue `edge.<site-id>.config` của mình và ghi vào `tmc.attendance`, không được ghi vào `tmc.edge-config`. Chỉ core được ghi vào exchange đó.
+- TLS cho kết nối AMQP giữa nhà máy và trung tâm.
+- Nếu cần chặt hơn: core ký ảnh chụp bằng Ed25519, edge kiểm chữ ký bằng public key cấu hình sẵn trước khi áp.
+
 ## Chạy
 
 Cần JDK 21 (`JAVA_HOME` trỏ tới JDK 21) và Docker.

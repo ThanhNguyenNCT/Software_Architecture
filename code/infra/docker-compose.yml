@@ -45,11 +45,11 @@ services:
     build: ../backend
     image: tmc-backend:local
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"   # chỉ máy laptop; điện thoại đi qua proxy cùng origin (T46)
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: core,edge
-      # Thêm dữ liệu mẫu (tài khoản, kiosk demo; không phải secret) để demo đăng nhập được ngay
+      # Dữ liệu mẫu CHỈ cho demo: mật khẩu và API key trong db/dev là công khai. Triển khai thật thì bỏ dòng này.
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
     depends_on:
       postgres:
@@ -62,7 +62,7 @@ services:
     image: tmc-backend:local   # dùng lại image của service backend, không build lần hai
     profiles: ["edge2"]
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: edge
