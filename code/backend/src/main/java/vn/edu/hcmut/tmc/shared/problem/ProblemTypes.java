@@ -10,14 +10,15 @@ import org.springframework.http.HttpStatus;
  * ({@code type = https://tmc.example/problems/<slug>}). Danh sách, title và HTTP status khớp
  * docs/api/openapi.yaml.
  *
- * <p>{@code qr-malformed}, {@code qr-expired}, {@code signature-invalid}, {@code key-unknown} là kết
- * quả theo từng sự kiện (nằm trong {@code rejected[]} / {@code denyReason}), không phải lỗi HTTP.
+ * <p>{@code qr-malformed}, {@code qr-expired}, {@code signature-invalid}, {@code key-unknown} có hai
+ * vai: là {@code rejected[].type} / {@code denyReason} theo từng sự kiện của events:batch (HTTP 200), và
+ * là lỗi HTTP 400 của {@code POST /api/kiosk/scan-claims} khi {@code code} không qua kiểm tra ở server.
  */
 public final class ProblemTypes {
 
     public static final String BASE = "https://tmc.example/problems/";
 
-    // Kết quả theo từng sự kiện (không phải lỗi HTTP)
+    // Kết quả theo từng sự kiện của events:batch; cũng là 400 của scan-claims
     public static final String QR_MALFORMED = "qr-malformed";
     public static final String QR_EXPIRED = "qr-expired";
     public static final String SIGNATURE_INVALID = "signature-invalid";
@@ -33,15 +34,19 @@ public final class ProblemTypes {
     public static final String UNAUTHENTICATED = "unauthenticated";
     public static final String FORBIDDEN = "forbidden";
 
-    private static final Map<String, HttpStatus> STATUS = Map.of(
-            VALIDATION_FAILED, HttpStatus.BAD_REQUEST,
-            BATCH_TOO_LARGE, HttpStatus.BAD_REQUEST,
-            UNAUTHENTICATED, HttpStatus.UNAUTHORIZED,
-            KIOSK_UNAUTHENTICATED, HttpStatus.UNAUTHORIZED,
-            FORBIDDEN, HttpStatus.FORBIDDEN,
-            KIOSK_REVOKED, HttpStatus.FORBIDDEN,
-            EMPLOYEE_REVOKED, HttpStatus.FORBIDDEN,
-            CODE_ALREADY_USED, HttpStatus.CONFLICT);
+    private static final Map<String, HttpStatus> STATUS = Map.ofEntries(
+            Map.entry(QR_MALFORMED, HttpStatus.BAD_REQUEST),
+            Map.entry(QR_EXPIRED, HttpStatus.BAD_REQUEST),
+            Map.entry(SIGNATURE_INVALID, HttpStatus.BAD_REQUEST),
+            Map.entry(KEY_UNKNOWN, HttpStatus.BAD_REQUEST),
+            Map.entry(VALIDATION_FAILED, HttpStatus.BAD_REQUEST),
+            Map.entry(BATCH_TOO_LARGE, HttpStatus.BAD_REQUEST),
+            Map.entry(UNAUTHENTICATED, HttpStatus.UNAUTHORIZED),
+            Map.entry(KIOSK_UNAUTHENTICATED, HttpStatus.UNAUTHORIZED),
+            Map.entry(FORBIDDEN, HttpStatus.FORBIDDEN),
+            Map.entry(KIOSK_REVOKED, HttpStatus.FORBIDDEN),
+            Map.entry(EMPLOYEE_REVOKED, HttpStatus.FORBIDDEN),
+            Map.entry(CODE_ALREADY_USED, HttpStatus.CONFLICT));
 
     private static final Map<String, String> TITLE = Map.ofEntries(
             Map.entry(QR_MALFORMED, "Mã QR sai định dạng"),
@@ -69,7 +74,7 @@ public final class ProblemTypes {
         return TITLE.getOrDefault(slug, slug);
     }
 
-    /** HTTP status của slug là lỗi HTTP; ném IllegalArgumentException với slug theo từng sự kiện. */
+    /** HTTP status khi slug được trả như lỗi HTTP; ném IllegalArgumentException với slug lạ. */
     public static HttpStatus status(String slug) {
         HttpStatus status = STATUS.get(slug);
         if (status == null) {

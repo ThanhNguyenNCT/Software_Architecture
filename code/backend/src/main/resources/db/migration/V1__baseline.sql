@@ -64,6 +64,14 @@ CREATE TABLE core.kiosk (
 -- Số phiên bản tăng dần cho mỗi ảnh chụp cấu hình gửi xuống edge.
 CREATE SEQUENCE core.edge_config_version;
 
+-- Epoch của chuỗi version trên (1 dòng). Tạo lại database core thì sequence chạy lại từ 1 nhưng epoch
+-- cũng đổi, nên edge biết version nhỏ hơn vẫn là bản mới (edge áp khi epoch khác bản đang giữ).
+CREATE TABLE core.edge_config_epoch (
+    id     SMALLINT  PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    epoch  UUID      NOT NULL DEFAULT gen_random_uuid()
+);
+INSERT INTO core.edge_config_epoch DEFAULT VALUES;
+
 -- Sổ chấm công trung tâm. Consumer RabbitMQ ghi bằng ON CONFLICT (event_id) DO NOTHING.
 CREATE TABLE core.attendance_event (
     event_id          UUID         PRIMARY KEY,
@@ -99,9 +107,11 @@ CREATE INDEX audit_log_occurred_at ON core.audit_log (occurred_at);
 
 -- ============================================================ edge
 
--- Phiên bản ảnh chụp cấu hình edge đang giữ (1 dòng). Ảnh chụp cũ hơn hoặc trùng thì bỏ qua.
+-- Phiên bản ảnh chụp cấu hình edge đang giữ (1 dòng). Áp ảnh chụp mới khi epoch khác bản đang giữ
+-- hoặc cùng epoch mà version lớn hơn; còn lại (cũ hơn hoặc trùng) thì bỏ qua.
 CREATE TABLE edge.config_state (
     id           SMALLINT     PRIMARY KEY DEFAULT 1,
+    epoch        UUID         NOT NULL,                           -- core.edge_config_epoch lúc tạo ảnh chụp
     version      BIGINT       NOT NULL,
     issued_at    TIMESTAMPTZ  NOT NULL,                           -- giờ core tạo ảnh chụp
     applied_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
@@ -109,11 +119,12 @@ CREATE TABLE edge.config_state (
 );
 
 -- Bản sao core.kiosk. Chỉ upsert, không xóa (scan_claim/edge_event tham chiếu tới); kiosk không còn
--- trong ảnh chụp thì chuyển REVOKED.
+-- trong ảnh chụp thì chuyển REVOKED. Kiosk cũ bị kiosk khác (id mới) lấy mất api_key_hash thì đổi hash
+-- của nó thành 'revoked:' || id để UNIQUE không chặn; giá trị này không bao giờ khớp SHA-256 hex.
 CREATE TABLE edge.kiosk (
     id             VARCHAR(64)  PRIMARY KEY,
     gate_id        VARCHAR(64)  NOT NULL,
-    api_key_hash   CHAR(64)     NOT NULL UNIQUE,
+    api_key_hash   VARCHAR(72)  NOT NULL UNIQUE,                  -- SHA-256 hex, hoặc 'revoked:' || id
     status         VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE',
     synced_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT kiosk_status CHECK (status IN ('ACTIVE', 'REVOKED'))
@@ -136,9 +147,11 @@ CREATE TABLE edge.revoked_employee (
     employee_id  BIGINT  PRIMARY KEY
 );
 
--- Một mã QR chỉ được một kiosk dùng. Cùng kiosk gửi lại -> vẫn 201; kiosk khác -> 409.
+-- Một mã QR chỉ được claim một lần, khóa (employee_id, time_step, nonce). Gửi lại cùng event_id -> 201
+-- trả claim cũ (kiosk thử lại); event_id khác -> 409 code-already-used, kể cả từ cùng kiosk.
 CREATE TABLE edge.scan_claim (
     id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id     UUID         NOT NULL,                           -- eventId kiosk gửi kèm lần claim đầu
     employee_id  BIGINT       NOT NULL,
     time_step    BIGINT       NOT NULL,
     nonce        VARCHAR(16)  NOT NULL,

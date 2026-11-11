@@ -18,7 +18,11 @@ import vn.edu.hcmut.tmc.shared.problem.ProblemException;
 import vn.edu.hcmut.tmc.shared.problem.ProblemTypes;
 import vn.edu.hcmut.tmc.shared.security.KioskPrincipal;
 
-/** Device API: kiosk đồng bộ outbox. Kiosk xóa {@code accepted ∪ duplicates} khỏi outbox của mình. */
+/**
+ * Device API: kiosk đồng bộ outbox. Lỗi theo từng sự kiện -> HTTP 200, sự kiện đó nằm trong
+ * {@code rejected[]}; chỉ lỗi của cả lô mới là 400. Kiosk xóa {@code accepted ∪ duplicates ∪ rejected}
+ * khỏi outbox (rejected được log, không gửi lại).
+ */
 @RestController
 @Profile(Profiles.EDGE)
 class KioskEventsController {
@@ -40,7 +44,8 @@ class KioskEventsController {
             throw new ProblemException(ProblemTypes.BATCH_TOO_LARGE,
                     "Lô có " + size + " sự kiện, tối đa " + IngestEventBatch.MAX_BATCH + ".");
         }
-        // T43: kiểm tra từng AttendanceEventDto, sự kiện sai vào rejected[], sự kiện hợp lệ đổi sang domain.
+        // T43: kiểm tra từng AttendanceEventDto (schema, gateId, code: chữ ký + khớp trường), sự kiện sai
+        // vào rejected[], sự kiện hợp lệ đổi sang domain.
         List<AttendanceEvent> valid = List.of();
         return ingestEventBatch.ingest(valid, kiosk.kioskId());
     }

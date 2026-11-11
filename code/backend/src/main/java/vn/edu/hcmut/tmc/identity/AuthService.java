@@ -27,7 +27,8 @@ class AuthService {
     }
 
     void login(LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        // T42: authenticationManager.authenticate(...), đổi session id, securityContextRepository.saveContext(...)
+        // T42: authenticationManager.authenticate(...), đổi session id, securityContextRepository.saveContext(...),
+        // rồi đổi CSRF token (CsrfAuthenticationStrategy) vì client đọc lại cookie XSRF-TOKEN sau login.
         throw new UnsupportedOperationException("T42");
     }
 

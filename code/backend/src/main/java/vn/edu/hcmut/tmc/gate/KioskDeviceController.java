@@ -32,7 +32,10 @@ class KioskDeviceController {
         return revocations.current();
     }
 
-    /** Kiosk chờ tối đa 800 ms; quá hạn thì coi như offline và tự quyết (recordedOffline = true). */
+    /**
+     * Kiosk chờ tối đa 800 ms; quá hạn, lỗi kết nối hoặc 502/503/504 thì coi như offline và tự quyết
+     * (recordedOffline = true). Quy tắc 201/409 và slug lỗi: xem ScanClaimService.
+     */
     @PostMapping("/api/kiosk/scan-claims")
     ResponseEntity<ScanClaim> claim(@Valid @RequestBody ScanClaimRequest request,
             @AuthenticationPrincipal KioskPrincipal kiosk) {

@@ -2,13 +2,17 @@ package vn.edu.hcmut.tmc.identity;
 
 import java.util.List;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import vn.edu.hcmut.tmc.shared.Profiles;
+
 /** Nạp tài khoản theo mã NV từ core.app_user + core.user_role. Chỉ được gọi khi đăng nhập (vai core). */
 @Service
+@Profile(Profiles.CORE)
 class EmployeeUserDetailsService implements UserDetailsService {
 
     private final JdbcClient jdbc;

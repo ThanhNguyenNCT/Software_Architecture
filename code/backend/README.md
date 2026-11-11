@@ -19,9 +19,11 @@ Code vai edge không đọc bảng `core` và ngược lại, nên tách edge ra
 | Chiều | Gửi gì | Cách |
 |---|---|---|
 | edge → core | Sự kiện chấm công | Transactional outbox, exchange `tmc.attendance` (ADR-07, T43) |
-| core → edge | Ảnh chụp cấu hình: public key, kiosk, nhân viên bị thu hồi | Module `edgesync`: exchange fanout `tmc.edge-config`, mỗi edge một queue `edge.<site-id>.config` chỉ giữ message mới nhất. Core gửi khi khởi động, sau mỗi thay đổi (ví dụ thu hồi kiosk) và mỗi 60 giây. Edge áp bản có `version` mới hơn vào `edge.kiosk`, `edge.public_key`, `edge.revoked_employee` |
+| core → edge | Ảnh chụp cấu hình: public key, kiosk, nhân viên bị thu hồi | Module `edgesync`: exchange fanout `tmc.edge-config`, mỗi edge một queue `edge.<site-id>.config` chỉ giữ message mới nhất. Core gửi khi khởi động, sau mỗi thay đổi (ví dụ thu hồi kiosk) và mỗi 60 giây. Edge áp bản có `epoch` khác hoặc cùng `epoch` mà `version` lớn hơn vào `edge.kiosk`, `edge.public_key`, `edge.revoked_employee` |
 
 Khi core hoặc RabbitMQ chết, edge vẫn chạy bằng bản sao gần nhất; chỉ thay đổi mới (thu hồi, xoay khóa) đến trễ.
+
+`epoch` là UUID trong `core.edge_config_epoch`, sinh khi tạo database core. Tạo lại database core thì sequence version chạy lại từ 1, nhưng epoch đổi nên edge vẫn áp bản mới. Core gửi có publisher confirm; broker nack hoặc không confirm trong 5 giây thì chỉ log WARN, lần gửi định kỳ bù. Kiosk được tạo lại với id mới mà giữ API key cũ: dòng cũ ở `edge.kiosk` bị REVOKED và đổi hash thành `revoked:<id>` để không chặn UNIQUE.
 
 **Giới hạn bảo mật (demo):** ai có tài khoản RabbitMQ thì gửi được ảnh chụp giả, ví dụ để mở lại kiosk đã thu hồi; với sự kiện chấm công cũng vậy. Demo dùng một broker và một tài khoản chung nên chấp nhận. Triển khai thật cần:
 - Mỗi edge một user RabbitMQ: chỉ được đọc queue `edge.<site-id>.config` của mình và ghi vào `tmc.attendance`, không được ghi vào `tmc.edge-config`. Chỉ core được ghi vào exchange đó.
@@ -56,7 +58,15 @@ Dữ liệu mẫu của profile `dev` (không phải secret): tài khoản `E001
 ```
 
 - `src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java`: ranh giới module. `ApplicationModules.verify()` (Spring Modulith) cấm module này dùng package con của module khác và cấm vòng phụ thuộc; ArchUnit cấm `qr.domain`, `attendance.domain` import Spring/JPA và cấm `attendance` gọi vào bên trong `qr`. Vi phạm thì CI đỏ.
-- `TmcApplicationTests.java`: khởi động `core,edge` trên Testcontainers, Flyway chạy V1, kiểm tra session/CSRF/X-Kiosk-Key và ProblemDetail, và luồng thu hồi kiosk ở core → ảnh chụp qua RabbitMQ → edge chặn 403.
+- `TmcApplicationTests.java`: khởi động `core,edge` trên Testcontainers, Flyway chạy V1, kiểm tra session/CSRF/X-Kiosk-Key, logout 204, session cookie bị bỏ qua ở `/api/kiosk/**`, ProblemDetail, luồng thu hồi kiosk ở core → ảnh chụp qua RabbitMQ → edge chặn 403, ảnh chụp có epoch mới được áp dù version nhỏ hơn, và kiosk tạo lại với id mới cùng key.
+- `EdgeOnlyContextTests.java`, `CoreOnlyContextTests.java`: mỗi vai khởi động được một mình (edge không có đăng nhập, vẫn phục vụ `/api/kiosk/**` và health). Ba context dùng chung một cặp container.
+
+## Ghi chú cho T42–T44
+
+- Bảo mật web: `csrf.spa()`; cookie `XSRF-TOKEN` chứa token thô, client gửi nguyên giá trị trong header `X-XSRF-TOKEN`. Token đổi sau đăng nhập (login tự viết ở T42 phải gọi `CsrfAuthenticationStrategy`), client đọc lại cookie. `POST /api/auth/logout` luôn 204, thiếu/sai CSRF thì 403. `/api/kiosk/**` chỉ nhận `X-Kiosk-Key`, bỏ qua session cookie.
+- `scan-claims` (T43): body `{eventId, code, gateId}`, server tự giải `code`, kiểm chữ ký và cửa sổ ±1 bước. Lỗi mã → 400 `qr-malformed` / `key-unknown` / `signature-invalid` / `qr-expired`, nhân viên bị thu hồi → 403. Claim trùng khóa: 201 chỉ khi cùng `kiosk_id` và `event_id`, còn lại 409; vi phạm UNIQUE khi claim đồng thời phải thành 409, không phải 500. Chi tiết ở `ScanClaimService`.
+- `events:batch` (T43): lỗi của từng sự kiện vào `rejected[]` với HTTP 200; chỉ lô rỗng, quá 100, thiếu `events` hoặc JSON hỏng mới là 400. Sự kiện GRANTED được kiểm lại `code` (chữ ký, khớp trường); sự kiện DENIED nhận kể cả khi `code` sai (bản ghi audit, employeeId chưa xác minh). Kiosk xóa `accepted ∪ duplicates ∪ rejected` khỏi outbox.
+- Kiosk (T44): chỉ fail-open khi timeout 800 ms, lỗi kết nối hoặc 502/503/504. Làm mới key và revocations ít nhất 5 phút một lần; quá `maxConfigAge` (24 giờ) không làm mới được thì từ chối mọi lần quét.
 
 CI: `.github/workflows/backend-ci.yml` chạy `./mvnw -B verify` khi có thay đổi trong `code/backend/**`.
 

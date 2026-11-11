@@ -1,16 +1,20 @@
 package vn.edu.hcmut.tmc.gate;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Body của {@code POST /api/kiosk/scan-claims}. Giới hạn số khớp payload QR v1 (u32, u16, nonce 8 byte). */
+import vn.edu.hcmut.tmc.shared.QrCodeFormat;
+
+/**
+ * Body của {@code POST /api/kiosk/scan-claims}. Chỉ gửi chuỗi QR đã quét: employeeId, timeStep,
+ * keyVersion, nonce do server tự giải từ {@code code} (không gửi trùng hai nơi). {@code eventId} là id
+ * sự kiện kiosk sẽ ghi cho lần quét này, để phân biệt kiosk thử lại với lần dùng lại mã.
+ */
 public record ScanClaimRequest(
-        @NotNull @Min(1) @Max(4_294_967_295L) Long employeeId,
-        @NotNull @Min(0) @Max(4_294_967_295L) Long timeStep,
-        @NotNull @Min(0) @Max(65_535) Integer keyVersion,
-        @NotNull @Pattern(regexp = "^[A-Za-z0-9_-]{11}$") String nonce,
+        @NotNull UUID eventId,
+        @NotNull @Pattern(regexp = QrCodeFormat.PATTERN) String code,
         @NotNull @Size(min = 1, max = 64) @Pattern(regexp = "^[A-Za-z0-9_-]+$") String gateId) {
 }

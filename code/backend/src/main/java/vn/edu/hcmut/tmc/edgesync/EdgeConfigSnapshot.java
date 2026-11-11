@@ -6,9 +6,13 @@ import java.util.List;
 
 /**
  * Ảnh chụp cấu hình core gửi xuống edge. Luôn là bản đầy đủ (không phải thay đổi từng phần), nên
- * mất hay trùng message đều không sai: edge chỉ cần bản có {@code version} lớn nhất.
+ * mất hay trùng message đều không sai: edge chỉ cần bản có {@code version} lớn nhất trong cùng
+ * {@code epoch}.
+ *
+ * <p>{@code epoch}: UUID trong {@code core.edge_config_epoch}, đổi khi database core được tạo lại (sequence
+ * version chạy lại từ 1). Edge áp ảnh chụp có epoch khác bản đang giữ dù version nhỏ hơn.
  */
-public record EdgeConfigSnapshot(long version, Instant issuedAt, List<PublicKeyEntry> keys,
+public record EdgeConfigSnapshot(String epoch, long version, Instant issuedAt, List<PublicKeyEntry> keys,
         List<KioskEntry> kiosks, List<Long> revokedEmployeeIds) {
 
     /** {@code publicKey}: 32 byte Ed25519 thô, base64url không padding. */
@@ -42,8 +46,8 @@ public record EdgeConfigSnapshot(long version, Instant issuedAt, List<PublicKeyE
             return this;
         }
 
-        EdgeConfigSnapshot build(long version, Instant issuedAt) {
-            return new EdgeConfigSnapshot(version, issuedAt, List.copyOf(keys), List.copyOf(kiosks),
+        EdgeConfigSnapshot build(String epoch, long version, Instant issuedAt) {
+            return new EdgeConfigSnapshot(epoch, version, issuedAt, List.copyOf(keys), List.copyOf(kiosks),
                     List.copyOf(revokedEmployeeIds));
         }
     }

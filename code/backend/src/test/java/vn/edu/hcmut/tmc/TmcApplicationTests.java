@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Duration;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,11 +22,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import vn.edu.hcmut.tmc.edgesync.EdgeConfigPublisher;
 import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
 
 /**
@@ -42,12 +50,18 @@ class TmcApplicationTests {
     private static final String ACTIVE_KEY = "test-key-active";
     private static final String REVOKED_KEY = "test-key-revoked";
     private static final String TO_REVOKE_KEY = "test-key-to-revoke";
+    // Vector valid-current-step trong docs/api/test-vectors/qr-v1.json
+    private static final String VALID_CODE = "v1.AAGGygOQqHgAAbZW-2NKRf3T."
+            + "jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDA";
 
     @Autowired
     WebApplicationContext context;
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    EdgeConfigPublisher publisher;
 
     MockMvc mvc;
 
@@ -66,6 +80,13 @@ class TmcApplicationTests {
                     .param("toRevoke", TO_REVOKE_KEY)
                     .update();
         }
+        // Chờ edge áp một ảnh chụp chứa các kiosk trên. Nếu không, ảnh chụp cũ còn trên đường đi (gửi lúc
+        // context khởi động, khi core.kiosk còn trống) có thể tới sau và chuyển T-K01 sang REVOKED.
+        long version = publisher.publishNow().version();
+        String epoch = jdbc.sql("SELECT epoch::text FROM core.edge_config_epoch").query(String.class).single();
+        await().atMost(Duration.ofSeconds(10)).until(() -> jdbc
+                .sql("SELECT count(*) FROM edge.config_state WHERE epoch::text = :e AND version >= :v")
+                .param("e", epoch).param("v", version).query(Integer.class).single() == 1);
     }
 
     @Test
@@ -74,7 +95,7 @@ class TmcApplicationTests {
                 .query(Integer.class).single();
         assertThat(applied).isEqualTo(1);
         for (String table : new String[] {"core.employee", "core.app_user", "core.user_role", "core.signing_key",
-                "core.kiosk", "core.attendance_event", "core.audit_log", "edge.config_state", "edge.kiosk",
+                "core.kiosk", "core.edge_config_epoch", "core.attendance_event", "core.audit_log", "edge.config_state", "edge.kiosk",
                 "edge.public_key", "edge.revoked_employee", "edge.scan_claim", "edge.edge_event", "edge.outbox"}) {
             String found = jdbc.sql("SELECT to_regclass(:t)::text").param("t", table).query(String.class).single();
             assertThat(found).as(table).isEqualTo(table);
@@ -150,23 +171,134 @@ class TmcApplicationTests {
     @Test
     void kioskPostNeedsNoCsrfAndBatchIsLimited() throws Exception {
         String tooLarge = "{\"events\":[" + String.join(",", Collections.nCopies(101, "{}")) + "]}";
-        mvc.perform(post("/api/kiosk/events:batch").header("X-Kiosk-Key", ACTIVE_KEY)
-                        .contentType(MediaType.APPLICATION_JSON).content(tooLarge))
+        mvc.perform(kioskPost("/api/kiosk/events:batch", tooLarge))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "batch-too-large"));
-        mvc.perform(post("/api/kiosk/events:batch").header("X-Kiosk-Key", ACTIVE_KEY)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"events\":[{}]}"))
+        for (String wholeBatchError : new String[] {"{\"events\":[]}", "{}", "{\"events\":"}) {
+            mvc.perform(kioskPost("/api/kiosk/events:batch", wholeBatchError))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
+        }
+        // Lỗi của từng sự kiện (rỗng, direction lạ, thiếu code) không làm hỏng cả lô: tới use case (T43 -> 501).
+        mvc.perform(kioskPost("/api/kiosk/events:batch", "{\"events\":[{}]}"))
+                .andExpect(status().isNotImplemented());
+        mvc.perform(kioskPost("/api/kiosk/events:batch",
+                        "{\"events\":[{\"eventId\":\"x\",\"direction\":\"SIDEWAYS\"}]}"))
                 .andExpect(status().isNotImplemented());
     }
 
     @Test
     void scanClaimIsValidated() throws Exception {
-        mvc.perform(post("/api/kiosk/scan-claims").header("X-Kiosk-Key", ACTIVE_KEY)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":4294967296,\"timeStep\":1,\"keyVersion\":1,"
-                                + "\"nonce\":\"AAAAAAAAAAA\",\"gateId\":\"T-G01\"}"))
+        String eventId = "0b7f7c8e-6a59-4c55-9d43-8a2f0c3e1d11";
+        mvc.perform(kioskPost("/api/kiosk/scan-claims", scanClaim(eventId, VALID_CODE, "T-G01")))
+                .andExpect(status().isNotImplemented());
+        mvc.perform(kioskPost("/api/kiosk/scan-claims", scanClaim("not-a-uuid", VALID_CODE, "T-G01")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
+        mvc.perform(kioskPost("/api/kiosk/scan-claims", scanClaim(eventId, "v2." + VALID_CODE.substring(3), "T-G01")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"))
-                .andExpect(jsonPath("$.errors[0].field").value("employeeId"));
+                .andExpect(jsonPath("$.errors[0].field").value("code"));
+        mvc.perform(kioskPost("/api/kiosk/scan-claims", "{\"code\":\"" + VALID_CODE + "\",\"gateId\":\"T-G01\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("eventId"));
+    }
+
+    /** C9: logout luôn 204, kể cả khi chưa đăng nhập (CSRF vẫn bắt buộc). */
+    @Test
+    void logoutAlwaysReturns204() throws Exception {
+        mvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").with(csrf()).session(adminSession())).andExpect(status().isNoContent());
+    }
+
+    /** C10: /api/kiosk/** chỉ nhận X-Kiosk-Key; session cookie hợp lệ của admin bị bỏ qua. */
+    @Test
+    void kioskApiIgnoresSessionCookie() throws Exception {
+        MockHttpSession session = adminSession();
+        mvc.perform(post("/api/admin/kiosks/NO-SUCH/revoke").with(csrf()).session(session))
+                .andExpect(status().isNotFound());   // session đúng là của admin
+        mvc.perform(get("/api/kiosk/keys").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "kiosk-unauthenticated"));
+        mvc.perform(get("/api/kiosk/keys").session(session).header("X-Kiosk-Key", REVOKED_KEY))
+                .andExpect(status().isForbidden());
+    }
+
+    /**
+     * B2: database core tạo lại thì version chạy lại từ đầu. Edge đang giữ epoch khác với version rất lớn
+     * vẫn phải áp ảnh chụp mới (version nhỏ hơn).
+     */
+    @Test
+    void snapshotWithNewEpochAndLowerVersionIsApplied() {
+        long stale = 999_999_999L;
+        jdbc.sql("""
+                INSERT INTO edge.config_state (id, epoch, version, issued_at) VALUES (1, gen_random_uuid(), :v, now())
+                ON CONFLICT (id) DO UPDATE SET epoch = EXCLUDED.epoch, version = EXCLUDED.version
+                """).param("v", stale).update();
+        jdbc.sql("INSERT INTO core.kiosk (id, gate_id, api_key_hash) VALUES ('T-K-EPOCH', 'T-G01', repeat('e', 64))")
+                .update();
+
+        var sent = publisher.publishNow();
+        assertThat(sent.version()).isLessThan(stale);
+
+        String coreEpoch = jdbc.sql("SELECT epoch::text FROM core.edge_config_epoch").query(String.class).single();
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(jdbc.sql("SELECT epoch::text FROM edge.config_state").query(String.class).single())
+                    .isEqualTo(coreEpoch);
+            assertThat(jdbc.sql("SELECT version FROM edge.config_state").query(Long.class).single())
+                    .isLessThan(stale);
+            assertThat(jdbc.sql("SELECT count(*) FROM edge.kiosk WHERE id = 'T-K-EPOCH'").query(Integer.class).single())
+                    .isEqualTo(1);
+        });
+    }
+
+    /**
+     * B4: kiosk được tạo lại ở core với id mới nhưng cùng API key. Bản sao ở edge không được vỡ vì
+     * UNIQUE(api_key_hash): kiosk cũ REVOKED với hash tombstone, key xác thực cho kiosk mới.
+     */
+    @Test
+    void kioskRecreatedUnderNewIdWithSameKeyDoesNotBreakSnapshot() throws Exception {
+        String key = "test-key-recreated";
+        for (String table : new String[] {"core.kiosk", "edge.kiosk"}) {
+            jdbc.sql("INSERT INTO " + table + " (id, gate_id, api_key_hash) VALUES"
+                            + " ('T-K-OLD', 'T-G01', encode(sha256(convert_to(:key, 'UTF8')), 'hex'))")
+                    .param("key", key)
+                    .update();
+        }
+        jdbc.sql("DELETE FROM core.kiosk WHERE id = 'T-K-OLD'").update();
+        jdbc.sql("INSERT INTO core.kiosk (id, gate_id, api_key_hash) VALUES"
+                        + " ('T-K-NEW', 'T-G02', encode(sha256(convert_to(:key, 'UTF8')), 'hex'))")
+                .param("key", key)
+                .update();
+
+        long version = publisher.publishNow().version();
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(
+                jdbc.sql("SELECT version FROM edge.config_state").query(Long.class).single())
+                .isGreaterThanOrEqualTo(version));
+        assertThat(jdbc.sql("SELECT status || ' ' || api_key_hash FROM edge.kiosk WHERE id = 'T-K-OLD'")
+                .query(String.class).single()).isEqualTo("REVOKED revoked:T-K-OLD");
+        assertThat(jdbc.sql("SELECT status FROM edge.kiosk WHERE id = 'T-K-NEW'").query(String.class).single())
+                .isEqualTo("ACTIVE");
+        mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", key))
+                .andExpect(status().isNotImplemented());   // xác thực được, là kiosk mới
+    }
+
+    private static MockHttpServletRequestBuilder kioskPost(String path, String body) {
+        return post(path).header("X-Kiosk-Key", ACTIVE_KEY).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private static String scanClaim(String eventId, String code, String gateId) {
+        return "{\"eventId\":\"" + eventId + "\",\"code\":\"" + code + "\",\"gateId\":\"" + gateId + "\"}";
+    }
+
+    /** Session như sau khi admin đăng nhập: SecurityContext lưu trong HttpSession. */
+    private static MockHttpSession adminSession() {
+        var auth = UsernamePasswordAuthenticationToken.authenticated("A001", null,
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(auth));
+        return session;
     }
 }
