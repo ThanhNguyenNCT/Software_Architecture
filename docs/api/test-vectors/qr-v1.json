@@ -26,6 +26,16 @@
       "publicKey": "IrcErQjhvhKS6Bw9mvGfRXvcnnudmeMrdUNSDh91UMo",
       "privateKeySeed": "k98--kC4XbHFn5qNTlauD1R-axcV5cVE8eeeV2OW2zc",
       "privateKeyPkcs8Pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIJPfPvpAuF2xxZ+ajU5Wrg9UfmsXFeXFRPHnnldjlts3\n-----END PRIVATE KEY-----\n"
+    },
+    {
+      "keyVersion": 3,
+      "alg": "Ed25519",
+      "status": "RETIRED",
+      "notBefore": "2026-10-01T00:00:00Z",
+      "notAfter": "2026-11-20T00:00:00Z",
+      "publicKey": "kl5BfCBoHkcDmJJ3yqV5vAs-4aGK1_-aigAQNfy-65I",
+      "privateKeySeed": "wrAKdJ68exrI_N9e3htoHgDB9Dt0L508qrcVKUpWMjo",
+      "privateKeyPkcs8Pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIMKwCnSevHsayPzfXt4baB4AwfQ7dC+dPKq3FSlKVjI6\n-----END PRIVATE KEY-----\n"
     }
   ],
   "attackerKey": {
@@ -170,6 +180,46 @@
       "nowTimeStep": 59811960,
       "decoded": null,
       "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "valid-retired-key",
+      "description": "keyVersion = 3 có status RETIRED; t = timeStep × 30 s nằm trong [notBefore, notAfter] nên vẫn hợp lệ.",
+      "code": "v1.AAGGygOQqHgAAxjyab_faMgg.6qRWsqFRPrljpslA2PkXn3OvhDMO3jZtImKUEk20zG4ZiHir3naISR6fysWzSkP7cwkQX7csJMh0JH0P8xEJBA",
+      "nowTimeStep": 59811960,
+      "decoded": { "employeeId": 100042, "timeStep": 59811960, "keyVersion": 3, "nonce": "GPJpv99oyCA" },
+      "expected": { "valid": true, "problem": null }
+    },
+    {
+      "id": "key-after-not-after",
+      "description": "Khóa 3 (RETIRED), mã ký lúc notAfter + 30 s. Khóa ngoài cửa sổ hiệu lực. nowTimeStep = timeStep để chỉ thử bước tra khóa.",
+      "code": "v1.AAGGygORDUEAA6MbmHRk-EqU.NpFkK_koCctfHjB_DDJWCm1jvXqH4lD5RCe98KqJ5dc6rEXZgqmUdOi_5PoiNBMQBk9A3v-AD3ArKMfPMLILBQ",
+      "nowTimeStep": 59837761,
+      "decoded": { "employeeId": 100042, "timeStep": 59837761, "keyVersion": 3, "nonce": "oxuYdGT4SpQ" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "key-before-not-before",
+      "description": "Khóa 1 (ACTIVE), mã ký lúc notBefore - 30 s. Khóa chưa có hiệu lực. nowTimeStep = timeStep để chỉ thử bước tra khóa.",
+      "code": "v1.AAGGygOQN38AAaujkgnzVjvz.ySikXuFIxSjL0fnjDaL2vYe57BIeJrqWhkWnX5K7XlGF4h_wPL5cJSo_JuAgenXV-aObPzauTPb-68LM6FK5CQ",
+      "nowTimeStep": 59783039,
+      "decoded": { "employeeId": 100042, "timeStep": 59783039, "keyVersion": 1, "nonce": "q6OSCfNWO_M" },
+      "expected": { "valid": false, "problem": "key-unknown" }
+    },
+    {
+      "id": "malformed-noncanonical-base64",
+      "description": "Mã của valid-current-step, đổi ký tự cuối của chữ ký A → B. Bit đệm khác 0; decoder dễ dãi giải ra đúng 64 byte cũ. Phải từ chối vì không chuẩn tắc.",
+      "code": "v1.AAGGygOQqHgAAbZW-2NKRf3T.jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDB",
+      "nowTimeStep": 59811960,
+      "decoded": null,
+      "expected": { "valid": false, "problem": "qr-malformed" }
+    },
+    {
+      "id": "retired-key-issued-at-not-after",
+      "description": "Khóa 3 (RETIRED), mã ký đúng lúc notAfter (biên, tính cả), quét sau đó 1 bước. Cửa sổ khóa so với giờ ký, không so với giờ quét, nên vẫn hợp lệ.",
+      "code": "v1.AAGGygORDUAAA_TAuQ1_t3aq.bQYNOGwQBZHQxuFHEzX4DBtonK0gpke5sZ3_ADd30mYh7vSw4qODRphTSt3fnjbsTYWCZVVCz8-nmvvbRPUrDA",
+      "nowTimeStep": 59837761,
+      "decoded": { "employeeId": 100042, "timeStep": 59837760, "keyVersion": 3, "nonce": "9MC5DX-3dqo" },
+      "expected": { "valid": true, "problem": null }
     }
   ]
 }
