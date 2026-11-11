@@ -9,6 +9,7 @@ import java.util.UUID;
  * chỉ ghi một lần (ADR-07). Không phụ thuộc Spring/JPA.
  *
  * @param scannedAt    giờ theo đồng hồ kiosk
+ * @param code         chuỗi QR v1 đã quét; với GRANTED, edge đã kiểm chữ ký và khớp các trường bên dưới
  * @param denyReason   null khi GRANTED; khi DENIED là một slug trong ProblemTypes
  */
 public record AttendanceEvent(
@@ -17,6 +18,7 @@ public record AttendanceEvent(
         long employeeId,
         Direction direction,
         Instant scannedAt,
+        String code,
         long qrTimeStep,
         int keyVersion,
         String nonce,
@@ -29,6 +31,7 @@ public record AttendanceEvent(
         Objects.requireNonNull(gateId, "gateId");
         Objects.requireNonNull(direction, "direction");
         Objects.requireNonNull(scannedAt, "scannedAt");
+        Objects.requireNonNull(code, "code");
         Objects.requireNonNull(nonce, "nonce");
         Objects.requireNonNull(result, "result");
     }

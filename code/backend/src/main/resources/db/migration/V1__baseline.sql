@@ -80,6 +80,7 @@ CREATE TABLE core.attendance_event (
     employee_id       BIGINT       NOT NULL,
     direction         VARCHAR(3)   NOT NULL,
     scanned_at        TIMESTAMPTZ  NOT NULL,                      -- đồng hồ kiosk
+    code              VARCHAR(114) NOT NULL,                      -- chuỗi QR v1 đã quét (docs/api/qr-format.md)
     qr_time_step      BIGINT       NOT NULL,
     key_version       INTEGER      NOT NULL,
     nonce             VARCHAR(16)  NOT NULL,
@@ -127,7 +128,8 @@ CREATE TABLE edge.kiosk (
     api_key_hash   VARCHAR(72)  NOT NULL UNIQUE,                  -- SHA-256 hex, hoặc 'revoked:' || id
     status         VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE',
     synced_at      TIMESTAMPTZ  NOT NULL DEFAULT now(),
-    CONSTRAINT kiosk_status CHECK (status IN ('ACTIVE', 'REVOKED'))
+    CONSTRAINT kiosk_status CHECK (status IN ('ACTIVE', 'REVOKED')),
+    CONSTRAINT kiosk_api_key_hash CHECK (api_key_hash ~ '^[0-9a-f]{64}$' OR api_key_hash = 'revoked:' || id)
 );
 
 -- Bản sao public key từ core.signing_key; GET /api/kiosk/keys đọc bảng này.
@@ -172,6 +174,7 @@ CREATE TABLE edge.edge_event (
     employee_id       BIGINT       NOT NULL,
     direction         VARCHAR(3)   NOT NULL,
     scanned_at        TIMESTAMPTZ  NOT NULL,
+    code              VARCHAR(114) NOT NULL,                      -- chuỗi QR v1 đã quét
     qr_time_step      BIGINT       NOT NULL,
     key_version       INTEGER      NOT NULL,
     nonce             VARCHAR(16)  NOT NULL,

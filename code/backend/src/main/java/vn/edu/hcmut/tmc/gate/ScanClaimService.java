@@ -13,9 +13,12 @@ import vn.edu.hcmut.tmc.shared.security.KioskPrincipal;
  *   <li>Giải {@code request.code()} ra employeeId, timeStep, keyVersion, nonce (không tin trường nào
  *       khác của kiosk). Kiểm chữ ký bằng {@code edge.public_key} (khóa dùng được khi status ACTIVE hoặc
  *       RETIRED và notBefore ≤ timeStep × 30 s ≤ notAfter) và cửa sổ thời gian ±1 bước so với đồng hồ
- *       server, trước khi claim. Không qua -> {@code ProblemException} 400 với đúng slug:
- *       qr-malformed, key-unknown, signature-invalid, qr-expired; nhân viên bị thu hồi -> 403
- *       employee-revoked.</li>
+ *       server, trước khi claim. {@code code} không khớp regex QR v1 -> 400 validation-failed (Bean
+ *       Validation, trước khi vào đây). Qua regex nhưng không qua kiểm tra -> {@code ProblemException} 400
+ *       với đúng slug: qr-malformed (kể cả base64url không chuẩn, tức mã hóa lại ra chuỗi khác),
+ *       key-unknown, signature-invalid, qr-expired. Nhân viên bị thu hồi -> 403 employee-revoked: kiosk
+ *       từ chối lần quét này nhưng vẫn quét tiếp. Khác với 403 kiosk-revoked (từ bộ lọc X-Kiosk-Key):
+ *       kiosk ngừng quét hẳn.</li>
  *   <li>{@code INSERT INTO edge.scan_claim (event_id, kiosk_id, employee_id, time_step, nonce, ...) ...
  *       ON CONFLICT (employee_id, time_step, nonce) DO NOTHING}.</li>
  *   <li>Đã có claim với cùng khóa: 201 trả lại claim gốc CHỈ KHI cả {@code kiosk_id} và {@code event_id}

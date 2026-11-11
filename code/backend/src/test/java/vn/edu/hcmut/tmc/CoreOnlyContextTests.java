@@ -18,7 +18,7 @@ import org.springframework.web.context.WebApplicationContext;
 import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
 
 /** Vai core chạy một mình: không có Device API, không listener cấu hình edge; đăng nhập/CSRF vẫn chạy. */
-@SpringBootTest
+@SpringBootTest(properties = "tmc.edge-config.republish-interval=1h")
 @ActiveProfiles("core")
 @Import(TestcontainersConfiguration.class)
 class CoreOnlyContextTests {

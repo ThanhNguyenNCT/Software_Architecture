@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -40,7 +41,7 @@ import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
  * Khởi động đủ hai vai (core,edge) trên PostgreSQL + RabbitMQ thật (Testcontainers), Flyway chạy
  * V1, và chuỗi security chặn đúng chỗ. Logic nghiệp vụ (T42–T44) chưa có nên endpoint trả 501.
  */
-@SpringBootTest
+@SpringBootTest(properties = "tmc.edge-config.republish-interval=1h")
 @ActiveProfiles({"core", "edge"})
 @Import(TestcontainersConfiguration.class)
 class TmcApplicationTests {
@@ -209,6 +210,20 @@ class TmcApplicationTests {
     void logoutAlwaysReturns204() throws Exception {
         mvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isNoContent());
         mvc.perform(post("/api/auth/logout").with(csrf()).session(adminSession())).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").session(adminSession()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "forbidden"));
+    }
+
+    /** Nghiệm thu T43 (C4): sai kiểu JSON ở một sự kiện chỉ đưa sự kiện đó vào rejected[]. */
+    @Test
+    @Disabled("T43: EventBatchRequest phải nhận phần tử JsonNode; hiện Jackson trả 400 cho cả lô")
+    void wrongJsonTypeInOneEventIsRejectedNotWholeBatch() throws Exception {
+        mvc.perform(kioskPost("/api/kiosk/events:batch",
+                        "{\"events\":[{\"eventId\":\"0b7f7c8e-6a59-4c55-9d43-8a2f0c3e1d12\",\"employeeId\":\"abc\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rejected[0].eventId").value("0b7f7c8e-6a59-4c55-9d43-8a2f0c3e1d12"))
+                .andExpect(jsonPath("$.rejected[0].type").value(PROBLEM + "validation-failed"));
     }
 
     /** C10: /api/kiosk/** chỉ nhận X-Kiosk-Key; session cookie hợp lệ của admin bị bỏ qua. */

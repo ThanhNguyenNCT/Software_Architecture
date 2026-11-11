@@ -51,7 +51,9 @@ class EdgeConfigListener {
             return;
         }
         if (epochChanged) {
-            log.info("Epoch cấu hình edge đổi {} -> {}: áp v{} dù đang giữ v{}", current.get().epoch(),
+            // WARN: bình thường chỉ xảy ra khi tạo lại database core. Lặp lại liên tục nghĩa là có hai core
+            // cùng gửi lên một broker và edge đang bị lật cấu hình qua lại.
+            log.warn("Epoch cấu hình edge đổi {} -> {}: áp v{} dù đang giữ v{}", current.get().epoch(),
                     snapshot.epoch(), snapshot.version(), current.get().version());
         }
         try {
