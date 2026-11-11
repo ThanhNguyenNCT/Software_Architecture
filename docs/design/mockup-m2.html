@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMC Mockup M2</title>
+<meta name="description" content="Mockup bấm thử cho demo M2 hệ thống chấm công QR động TMC: điện thoại hiện QR, điện thoại làm kiosk, laptop chạy cổng 3D và bảng điều khiển.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Fira+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap&subset=vietnamese">
+<style>
+/* ===== tokens.css (copied verbatim from docs/design/tokens.css) ===== */
+/* =====================================================================
+   TMC chấm công QR, M2: design tokens dùng chung
+   Theme: "Xưởng công nghiệp" (tối trước, có biến thể sáng)
+   Chốt 09/11/2026. Dùng chung cho 3 giao diện:
+     - code/web-portal     (điện thoại A, hiện QR)
+     - code/kiosk          (điện thoại B, PWA quét QR)
+     - turnstile-mock      (gate-simulator + bảng điều khiển trên laptop)
+
+   Cách dùng
+   1. Copy file này vào src/styles/tokens.css của mỗi app (hoặc static/ của
+      turnstile-mock). Không cần package chung: một file CSS là đủ.
+   2. Import trước Tailwind:  @import "./tokens.css";  @import "tailwindcss";
+   3. Dán khối @theme ở cuối file (đang comment) vào CSS chính để Tailwind v4
+      sinh class bg-surface, text-fg, border-line, text-ok... từ các biến này.
+   4. shadcn/ui: các biến --background, --foreground, --primary... ở cuối
+      :root đã trỏ về token, nên component copy vào dùng được ngay.
+   5. Đổi sang nền sáng: <html data-theme="light">. Mặc định là tối.
+   Quy tắc cứng: vùng QR luôn đen trên trắng (--qr-fg / --qr-bg), không theo
+   theme, vì camera đọc màn hình điện thoại dễ lóa.
+   ===================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Bề mặt ---- */
+  --bg: #15181b;            /* nền trang */
+  --surface: #1d2125;       /* card, panel */
+  --surface-2: #252a2f;     /* hàng xen kẽ, input */
+  --surface-3: #2e343a;     /* hover, phần tử nổi */
+  --line: #353b42;          /* viền mảnh */
+  --line-strong: #4a525a;   /* viền nhấn, focus phụ */
+  --scrim: rgb(8 9 11 / 0.6);
+
+  /* ---- Chữ ---- */
+  --fg: #ebe9e4;            /* chữ chính, 13.9:1 trên --bg */
+  --muted: #a3a9af;         /* chữ phụ, 7.4:1 trên --bg */
+  --subtle: #7f868d;        /* nhãn nhỏ, chỉ dùng cỡ >= 14px */
+
+  /* ---- Nhấn: vàng an toàn công nghiệp (chỉ 1 màu nhấn) ---- */
+  --accent: #f2c200;        /* nền nút chính, vạch cảnh báo */
+  --on-accent: #16181a;     /* chữ trên nền --accent */
+  --accent-ink: #f2c200;    /* chữ màu nhấn trên nền tối */
+  --accent-soft: rgb(242 194 0 / 0.14);
+
+  /* ---- Trạng thái (luôn đi kèm icon + chữ, không chỉ màu) ---- */
+  --ok: #3ccf6b;   --on-ok: #0b1a10;   --ok-soft: rgb(60 207 107 / 0.14);
+  --bad: #ff6b6f;  --on-bad: #1f0809;  --bad-soft: rgb(255 107 111 / 0.14);
+  --warn: #f5a524; --on-warn: #1d1302; --warn-soft: rgb(245 165 36 / 0.14);
+  --info: #7cb7ff; --on-info: #08131f; --info-soft: rgb(124 183 255 / 0.14);
+
+  /* ---- QR: cố định, không đổi theo theme ---- */
+  --qr-fg: #111111;
+  --qr-bg: #ffffff;
+
+  /* ---- Cổng 3D (gate-simulator đọc các biến này) ---- */
+  --gate-bg: #24272a;
+  --gate-fg: #ebe9e4;
+  --gate-steel: #a3abb3;
+  --gate-accent: #f2c200;
+  --gate-ok: #2fbf5b;
+  --gate-bad: #e5484d;
+  --gate-warn: #f5a524;
+  --hazard: repeating-linear-gradient(-45deg, #f2c200 0 10px, #16181a 10px 20px);
+
+  /* ---- Chữ: cả 3 font có đủ dấu tiếng Việt ---- */
+  --font-display: "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Fira Sans", "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* Thang chữ (rem, gốc 16px). kiosk-* dùng cho chữ đọc từ 1,5 m */
+  --text-xs: 0.75rem;    /* 12 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-base: 1rem;     /* 16 */
+  --text-lg: 1.125rem;   /* 18 */
+  --text-xl: 1.375rem;   /* 22 */
+  --text-2xl: 1.75rem;   /* 28 */
+  --text-3xl: 2.25rem;   /* 36 */
+  --text-kiosk: clamp(2rem, 7vmin, 4.5rem);      /* thông điệp kết quả */
+  --text-kiosk-sub: clamp(1.125rem, 3.4vmin, 2rem);
+  --leading-tight: 1.15;
+  --leading-body: 1.55;
+
+  /* ---- Khoảng cách: nhịp 4px ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---- Bo góc: một hệ duy nhất ----
+     nút/input 6px, card/panel 10px, khung thiết bị 28px, pill cho badge */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-device: 28px;
+  --radius-pill: 999px;
+
+  /* ---- Đổ bóng (đã pha theo màu nền, không đen tuyền) ---- */
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -12px rgb(0 0 0 / 0.6);
+
+  /* ---- Chuyển động ---- */
+  --dur-fast: 120ms;     /* nhấn nút */
+  --dur-base: 200ms;     /* đổi trạng thái */
+  --dur-slow: 320ms;     /* panel kết quả kiosk trượt vào */
+  --dur-gate: 550ms;     /* cánh cổng mở */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
+  /* ---- Lớp z ---- */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-overlay: 30;
+  --z-dialog: 40;
+  --z-toast: 50;
+
+  /* ---- Cầu nối cho shadcn/ui (tên biến shadcn mong đợi) ---- */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--surface);
+  --popover-foreground: var(--fg);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--fg);
+  --muted-foreground: var(--muted);
+  --destructive: var(--bad);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--accent);
+  --radius: var(--radius-md);
+}
+
+/* Biến thể sáng: chỉ khi app đặt data-theme="light" (vd. sảnh nhiều nắng) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eceae5;
+  --surface: #f8f7f4;
+  --surface-2: #e2dfd8;
+  --surface-3: #d6d2ca;
+  --line: #cfcac1;
+  --line-strong: #a9a397;
+  --scrim: rgb(20 20 18 / 0.45);
+  --fg: #1c1e20;
+  --muted: #4f5458;
+  --subtle: #62676c;
+  --accent: #f2c200;
+  --on-accent: #16181a;
+  --accent-ink: #7a5f00;   /* vàng đậm để chữ đạt 4.5:1 trên nền sáng */
+  --accent-soft: rgb(242 194 0 / 0.22);
+  --ok: #157a3b;   --on-ok: #ffffff;
+  --bad: #b8262b;  --on-bad: #ffffff;
+  --warn: #8f5300; --on-warn: #ffffff;
+  --info: #1d5fb8; --on-info: #ffffff;
+  --gate-bg: #dcdad5;
+  --gate-fg: #1d1f22;
+  --shadow-1: 0 1px 2px rgb(60 52 30 / 0.12);
+  --shadow-2: 0 10px 28px -14px rgb(60 52 30 / 0.35);
+}
+
+/* Theme tối là mặc định; khối dưới giữ tối khi hệ điều hành ở chế độ tối
+   và không có data-theme="light" (theo chuẩn trang artifact). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 1ms; --dur-base: 1ms; --dur-slow: 1ms; --dur-gate: 1ms; }
+}
+
+/* ---------------------------------------------------------------------
+   Tailwind v4: dán khối này vào CSS chính (sau @import "tailwindcss")
+   ---------------------------------------------------------------------
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-device);
+  --ease-out: var(--ease-out);
+}
+--------------------------------------------------------------------- */
+
+/* ===== page ===== */
+/* ---- page shell ---- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);font-size:var(--text-base);line-height:var(--leading-body);overflow-x:hidden}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:var(--leading-tight);margin:0;letter-spacing:-0.01em}
+h1{font-size:clamp(1.75rem,3.2vw,2.5rem);font-weight:700}
+h2{font-size:clamp(1.375rem,2.2vw,1.875rem);font-weight:700}
+h3{font-size:var(--text-lg);font-weight:650}
+p{margin:0}
+a{color:var(--accent-ink)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.i{width:20px;height:20px;flex:none;stroke-width:1.75}
+.i-sm{width:16px;height:16px}
+.i-lg{width:28px;height:28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:16px;top:-60px;z-index:var(--z-toast);background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:var(--radius-sm);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+.wrap{max-width:1360px;margin:0 auto;padding:0 16px}
+@media (min-width:768px){.wrap{padding:0 32px}}
+
+.topbar{position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;white-space:nowrap}
+.brand-mark{width:28px;height:28px;border-radius:6px;background:var(--hazard);box-shadow:inset 0 0 0 2px var(--accent)}
+.topnav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{color:var(--muted);text-decoration:none;font-size:var(--text-sm);font-weight:500;padding:8px 10px;border-radius:var(--radius-sm);white-space:nowrap}
+.topnav a:hover{color:var(--fg);background:var(--surface-2)}
+.icon-btn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);cursor:pointer;flex:none}
+.icon-btn:hover{background:var(--surface-3)}
+@media (max-width:860px){.topnav{display:none}.topbar .icon-btn{margin-left:auto}}
+
+section.block{padding:56px 0;border-top:1px solid var(--line)}
+section.block:first-of-type{border-top:0}
+.sec-head{display:grid;gap:10px;margin-bottom:28px;max-width:75ch}
+.sec-head p{color:var(--muted)}
+
+/* intro */
+.intro{padding:48px 0 40px}
+.intro-grid{display:grid;gap:32px;align-items:end}
+@media (min-width:1024px){.intro-grid{grid-template-columns:1.1fr 1fr}}
+.intro h1{max-width:18ch}
+.intro .lede{color:var(--muted);margin-top:14px;max-width:56ch;font-size:var(--text-lg)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden}
+.choices div{background:var(--surface);padding:12px 14px}
+.choices dt{font-size:var(--text-xs);color:var(--muted);font-weight:500}
+.choices dd{margin:2px 0 0;font-weight:600;font-size:var(--text-sm)}
+
+/* buttons, chips, badges */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);font-weight:600;font-size:var(--text-sm);cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:background-color var(--dur-fast),transform var(--dur-fast)}
+.btn:hover{background:var(--surface-3)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn-primary:hover{background:color-mix(in oklab,var(--accent) 88%,#000)}
+.btn-danger{background:transparent;color:var(--bad);border-color:color-mix(in oklab,var(--bad) 50%,transparent)}
+.btn-danger:hover{background:var(--bad-soft)}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--radius-pill);font-size:var(--text-xs);font-weight:600;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.badge.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.badge.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.badge.info{color:var(--info);background:var(--info-soft);border-color:transparent}
+.seg{display:inline-flex;padding:3px;border-radius:var(--radius-sm);background:var(--surface-2);border:1px solid var(--line)}
+.seg button{min-height:38px;padding:0 12px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-weight:600;font-size:var(--text-sm);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow-1)}
+
+/* ---- scenario bar ---- */
+.scen{position:sticky;top:60px;z-index:calc(var(--z-sticky) - 1);background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px 0;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.scen-list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.scen-btn{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px 6px 6px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);cursor:pointer;white-space:nowrap;font-weight:600;font-size:var(--text-sm);text-align:left}
+.scen-btn .n{display:grid;place-items:center;width:32px;height:32px;border-radius:4px;background:var(--surface-3);font-family:var(--font-mono);font-size:var(--text-sm)}
+.scen-btn:hover{border-color:var(--line-strong)}
+.scen-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.scen-btn[aria-pressed="true"] .n{background:var(--accent);color:var(--on-accent)}
+.scen-btn.secondary{opacity:.85}
+.caption{display:grid;gap:16px;padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);margin-bottom:24px}
+@media (min-width:900px){.caption{grid-template-columns:1.3fr 1fr 1fr}}
+.caption h3{font-size:var(--text-base)}
+.caption .lab{font-size:var(--text-xs);color:var(--muted);font-weight:600;margin-bottom:4px}
+.caption .step{font-family:var(--font-mono);font-size:var(--text-sm);color:var(--accent-ink);min-height:1.5em}
+.proves{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---- stage grid ---- */
+.stage{display:grid;gap:24px;align-items:start;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1180px){.stage{grid-template-columns:auto auto 1fr}}
+@media (min-width:700px) and (max-width:1179px){.stage{grid-template-columns:auto auto}.stage .dev-lap{grid-column:1/-1}}
+.dev{display:grid;gap:10px;justify-items:center;min-width:0;grid-template-columns:minmax(0,1fr)}
+.dev-lab{display:flex;align-items:center;gap:8px;font-size:var(--text-sm);font-weight:600;color:var(--muted);justify-self:stretch;justify-content:center}
+.dev-lap{justify-items:stretch}
+.dev-lap .dev-lab{justify-content:flex-start}
+
+/* ---- device frames ---- */
+.phone{position:relative;width:292px;max-width:100%;aspect-ratio:9/18.5;border-radius:var(--radius-device);background:#0b0c0d;padding:10px;box-shadow:0 0 0 1px #34383d,var(--shadow-2)}
+.phone::before{content:"";position:absolute;top:16px;left:50%;width:70px;height:18px;margin-left:-35px;border-radius:10px;background:#0b0c0d;z-index:3}
+.phone-screen{position:relative;width:100%;height:100%;border-radius:20px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;container-type:inline-size}
+.phone.land{width:560px;max-width:100%;aspect-ratio:18.5/9}
+.phone.land::before{top:50%;left:16px;width:18px;height:70px;margin:-35px 0 0}
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:30px;padding:0 18px;font-size:12px;font-weight:600;flex:none}
+.phone.land .statusbar{padding-left:40px}
+.sb-icons{display:flex;gap:6px;align-items:center}
+.sb-icons .i{width:14px;height:14px}
+
+.window{border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface);box-shadow:var(--shadow-2);overflow:hidden;min-width:0}
+.win-bar{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.win-dots{display:flex;gap:6px}.win-dots i{width:10px;height:10px;border-radius:50%;background:var(--line-strong)}
+.win-url{font-family:var(--font-mono);font-size:12px;color:var(--muted);background:var(--bg);padding:3px 10px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* ---- phone A: web-portal ---- */
+.pa{display:flex;flex-direction:column;flex:1;min-height:0}
+.pa-body{flex:1;min-height:0;overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.pa-body::-webkit-scrollbar{display:none}
+.pa-nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--surface);flex:none}
+.pa-nav button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 0;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer}
+.pa-nav button[aria-current="page"]{color:var(--accent-ink)}
+.pa-title{font-family:var(--font-display);font-weight:700;font-size:var(--text-lg)}
+.field{display:grid;gap:6px}
+.field label{font-size:var(--text-sm);font-weight:600}
+.field input{height:44px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--fg);padding:0 12px;font:inherit;font-size:16px}
+.field input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.field.err input{border-color:var(--bad)}
+.field .help{font-size:12px;color:var(--muted)}
+.field .error{font-size:12px;color:var(--bad);display:flex;gap:6px;align-items:flex-start}
+.pw{position:relative}.pw input{width:100%;padding-right:48px}
+.pw button{position:absolute;right:2px;top:2px;width:40px;height:40px;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.login-hero{display:grid;gap:6px;padding:28px 0 8px}
+.login-hero .brand-mark{width:40px;height:40px}
+
+.qr-full{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+.qr-who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted)}
+.qr-who b{color:var(--fg);font-size:var(--text-sm)}
+.qr-card{position:relative;background:var(--qr-bg);border-radius:14px;padding:12px;display:grid;place-items:center}
+.qr-card svg.qr{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.qr-stale{position:absolute;inset:0;border-radius:14px;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;background:rgb(255 255 255 / .86);color:#1c1e20;font-weight:700;padding:16px}
+.qr-meta{display:flex;align-items:center;gap:12px}
+.ring{position:relative;width:48px;height:48px;flex:none}
+.ring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}
+.ring .trk{stroke:var(--surface-3)}
+.ring .bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring.low .bar{stroke:var(--warn)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-mono);font-weight:700;font-size:15px}
+.qr-meta .t{display:grid;gap:2px;font-size:12px;color:var(--muted);min-width:0}
+.qr-meta .t b{color:var(--fg);font-size:var(--text-sm)}
+.hint{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface)}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius-sm);font-size:13px;line-height:1.45}
+.alert.warn{background:var(--warn-soft);color:var(--fg);border:1px solid color-mix(in oklab,var(--warn) 45%,transparent)}
+.alert.warn .i{color:var(--warn)}
+.alert.info{background:var(--info-soft);border:1px solid color-mix(in oklab,var(--info) 40%,transparent)}
+.alert.info .i{color:var(--info)}
+.hist-day{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
+.hist-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface);border:1px solid var(--line)}
+.hist-row .ico{display:grid;place-items:center;width:32px;height:32px;border-radius:6px;background:var(--surface-2)}
+.hist-row .ico.in{color:var(--ok)}.hist-row .ico.out{color:var(--info)}
+.hist-row .t{flex:1;min-width:0;font-size:13px}
+.hist-row .t b{display:block;font-size:var(--text-sm)}
+.acct{display:grid;gap:2px;padding:14px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--line)}
+.acct dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}
+.acct dt{color:var(--muted)}.acct dd{margin:0;font-weight:600}
+
+/* ---- kiosk ---- */
+.k{display:flex;flex-direction:column;flex:1;min-height:0;background:#0f1113}
+.k-top{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #2a2f34;flex:none;flex-wrap:wrap;color:#ebe9e4}
+.k-top .st{font-weight:700;font-size:13px}
+.k-top .clock{margin-left:auto;font-family:var(--font-mono);font-weight:700;font-size:13px}
+.k-split{flex:1;min-height:0;display:grid;grid-template-rows:42% 1fr}
+.phone.land .k-split{grid-template-rows:none;grid-template-columns:44% 1fr}
+.k-cam{position:relative;overflow:hidden;background:radial-gradient(60% 60% at 50% 45%,#3a3530,#15171a 75%)}
+.k-cam .vf{position:absolute;left:50%;top:50%;width:min(62%,150px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.phone.land .k-cam .vf{width:min(62%,140px)}
+.vf i{position:absolute;width:24%;height:24%;border:3px solid #f4f4f2}
+.vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.vf .scanline{position:absolute;left:8%;right:8%;top:12%;height:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+@media (prefers-reduced-motion:no-preference){.k[data-s="idle"] .scanline{animation:scan 2.2s ease-in-out infinite alternate}}
+@keyframes scan{to{transform:translateY(calc(var(--vf,130px) * .72))}}
+.vf .shot{position:absolute;inset:14%;background:#fff;border-radius:4px;padding:4px;opacity:0;transform:scale(.9) rotate(-4deg);transition:opacity var(--dur-base),transform var(--dur-slow) var(--ease-out)}
+.vf .shot svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.k:not([data-s="idle"]):not([data-s="setup"]):not([data-s="perm"]):not([data-s="cert"]) .vf .shot{opacity:1;transform:none}
+.k-cam .cam-tag{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;color:#ebe9e4;background:rgb(0 0 0 / .55);padding:3px 8px;border-radius:4px}
+.k-cam .cam-tag .rec{width:7px;height:7px;border-radius:50%;background:#ff6b6f}
+.k-res{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 16px;background:#1a1d21;color:#ebe9e4;min-height:0;overflow:hidden;transition:background-color var(--dur-base)}
+.k-res .big{font-family:var(--font-display);font-weight:800;font-size:clamp(1.4rem,10cqi,2.2rem);line-height:1.08;letter-spacing:-0.015em}
+.phone.land .k-res .big{font-size:clamp(1.3rem,5.4cqi,2.2rem)}
+.k-res .sub{font-size:clamp(.82rem,4.4cqi,1rem);line-height:1.4;color:#cfd2d5}
+.phone.land .k-res .sub{font-size:clamp(.8rem,2.4cqi,.98rem)}
+.k-res .who{font-weight:700;font-size:clamp(1rem,6cqi,1.3rem)}
+.phone.land .k-res .who{font-size:clamp(1rem,3cqi,1.3rem)}
+.k-res .chips{display:flex;flex-wrap:wrap;gap:6px}
+.k-res .chip{font-family:var(--font-mono);font-size:11px;padding:3px 8px;border-radius:4px;border:1px solid rgb(255 255 255 / .22)}
+.k-res .glyph{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255 / .1)}
+.k-res .glyph .i{width:24px;height:24px;stroke-width:2.4}
+.k[data-tone="ok"] .k-res{background:#1f8f45;color:#06140a}
+.k[data-tone="ok"] .k-res .sub{color:#0b2413}
+.k[data-tone="ok"] .k-res .chip{border-color:rgb(0 0 0 / .3)}
+.k[data-tone="ok"] .k-res .glyph{background:rgb(0 0 0 / .18)}
+.k[data-tone="bad"] .k-res{background:#5c1517}
+.k[data-tone="bad"] .k-res .glyph{background:#ff6b6f;color:#1f0809}
+.k[data-tone="warn"] .k-res{background:#c98612;color:#1d1302}
+.k[data-tone="warn"] .k-res .sub{color:#2b1c03}
+.k[data-tone="warn"] .k-res .chip{border-color:rgb(0 0 0 / .3)}
+.k[data-tone="warn"] .k-res .glyph{background:rgb(0 0 0 / .16)}
+.k[data-tone="info"] .k-res{background:#173a63}
+.checks{display:grid;gap:4px;font-size:13px;font-family:var(--font-mono)}
+.checks div{display:flex;gap:8px;align-items:center;opacity:.45;transition:opacity var(--dur-base)}
+.checks div.on{opacity:1}
+.checks .i{width:16px;height:16px;color:var(--ok)}
+.prog{height:6px;border-radius:3px;background:rgb(255 255 255 / .15);overflow:hidden}
+.prog i{display:block;height:100%;background:#7cb7ff;width:0;transition:width .4s var(--ease-out)}
+@media (prefers-reduced-motion:no-preference){.k-res.enter{animation:kin var(--dur-slow) var(--ease-out)}}
+@keyframes kin{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* kiosk setup / perm / cert screens: full panel, light-on-dark */
+.k-full{flex:1;min-height:0;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;background:var(--bg);color:var(--fg);scrollbar-width:none}
+.k-full::-webkit-scrollbar{display:none}
+.k-full .field input,.k-full select{height:42px}
+.k-full select{border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--fg);padding:0 10px;font:inherit}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface)}
+.kv b{font-family:var(--font-mono)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{min-height:40px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+ol.steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:13px}
+ol.steps code{font-family:var(--font-mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:3px}
+
+/* ---- laptop: gate-sim ---- */
+.gs{padding:16px;display:grid;gap:14px}
+.gs-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.gs-head h3{font-size:var(--text-base)}
+.gs-head .badge{margin-left:auto}
+.gs-main{display:grid;gap:14px}
+@media (min-width:1180px){.gs-main{grid-template-columns:1.25fr 1fr}}
+@media (min-width:700px) and (max-width:1179px){.gs-main{grid-template-columns:1.2fr 1fr}}
+.lap-gate .gb{max-width:none;padding:0;border:0;background:transparent}
+.lap-gate .gb-head,.lap-gate .gb-controls{display:none}
+.lap-gate .gb-stage{height:clamp(220px,26vw,320px)}
+.banner{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 20px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--line);min-height:180px;transition:background-color var(--dur-base)}
+.banner .kick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--text-sm)}
+.banner .name{font-family:var(--font-display);font-weight:800;font-size:clamp(1.5rem,2.6vw,2.25rem);line-height:1.1}
+.banner .det{color:var(--muted);font-size:var(--text-sm)}
+.banner[data-tone="ok"]{background:var(--ok-soft);border-color:color-mix(in oklab,var(--ok) 50%,transparent)}
+.banner[data-tone="ok"] .kick{color:var(--ok)}
+.banner[data-tone="bad"]{background:var(--bad-soft);border-color:color-mix(in oklab,var(--bad) 50%,transparent)}
+.banner[data-tone="bad"] .kick{color:var(--bad)}
+.banner[data-tone="warn"]{background:var(--warn-soft);border-color:color-mix(in oklab,var(--warn) 50%,transparent)}
+.banner[data-tone="warn"] .kick{color:var(--warn)}
+.lane{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface-2)}
+.lane .flap2d{display:flex;gap:4px;align-items:center}
+.lane .flap2d i{width:18px;height:28px;border-radius:3px;background:var(--steel,#a3abb3);transition:transform var(--dur-gate) var(--ease-out)}
+.lane[data-tone="ok"] .flap2d i:first-child{transform:perspective(60px) rotateY(70deg)}
+.lane[data-tone="ok"] .flap2d i:last-child{transform:perspective(60px) rotateY(-70deg)}
+.lane .lt{font-weight:700;font-size:var(--text-sm)}
+.lane .ld{font-size:13px;color:var(--muted);flex:1;min-width:180px}
+.lane[data-tone="bad"]{border-color:color-mix(in oklab,var(--bad) 55%,transparent);background:var(--bad-soft)}
+.lane[data-tone="ok"]{border-color:color-mix(in oklab,var(--ok) 55%,transparent)}
+
+/* ---- laptop: panel ---- */
+.panel{padding:16px;display:grid;gap:16px}
+.pcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pcard{display:grid;gap:10px;align-content:start;padding:14px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface-2)}
+.pcard h4{font-size:var(--text-sm);display:flex;align-items:center;gap:8px}
+.pcard code{display:block;font-family:var(--font-mono);font-size:12px;background:var(--bg);padding:6px 8px;border-radius:4px;color:var(--accent-ink);overflow-wrap:anywhere}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:var(--text-sm);font-weight:600}
+.switch{position:relative;width:48px;height:28px;border-radius:14px;border:0;background:var(--line-strong);cursor:pointer;flex:none;transition:background-color var(--dur-base)}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#f4f4f2;transition:transform var(--dur-base) var(--ease-out)}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.rng{display:grid;gap:4px;font-size:13px}
+.rng .top{display:flex;justify-content:space-between}
+.rng input{width:100%;accent-color:var(--accent);height:28px}
+.obx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obx div{padding:10px;border-radius:var(--radius-sm);background:var(--bg);display:grid;gap:2px}
+.obx b{font-family:var(--font-mono);font-size:var(--text-2xl);line-height:1}
+.obx span{font-size:12px;color:var(--muted)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:9px 12px;white-space:nowrap}
+thead th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface-2);border-bottom:1px solid var(--line)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td.mono{font-size:12px}
+tbody tr.new td{animation:rowin 1.2s var(--ease-out)}
+@keyframes rowin{from{background:var(--accent-soft)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){tbody tr.new td{animation:none}}
+.ack{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+
+/* ---- detail sections ---- */
+.detail{display:grid;gap:28px;align-items:start;grid-template-columns:minmax(0,1fr)}
+@media (min-width:1024px){.detail{grid-template-columns:auto minmax(0,1fr)}}
+.detail .devcol{display:grid;gap:12px;justify-items:center;min-width:0;width:100%;grid-template-columns:minmax(0,1fr)}
+.picker{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.picker button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);font-size:var(--text-sm);font-weight:600;cursor:pointer;text-align:left}
+.picker button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.picker .tone{width:8px;height:8px;border-radius:2px;flex:none;background:var(--line-strong)}
+.picker .tone.ok{background:var(--ok)}.picker .tone.bad{background:var(--bad)}.picker .tone.warn{background:var(--warn)}.picker .tone.info{background:var(--info)}
+.notes{display:grid;gap:14px}
+.notes h3{margin-top:6px}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--muted);max-width:70ch}
+.notes ul b{color:var(--fg)}
+.pgroup{display:grid;gap:8px}
+.pgroup .lab{font-size:var(--text-xs);font-weight:600;color:var(--muted)}
+
+/* flow map */
+.flow-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);padding:12px}
+.flow-wrap svg{display:block;min-width:820px;width:100%;height:auto}
+.flow-wrap text{font-family:var(--font-sans);fill:var(--fg)}
+.flow-wrap .col{fill:var(--muted);font-size:13px;font-weight:600}
+.flow-wrap .nd rect{fill:var(--surface-2);stroke:var(--line-strong)}
+.flow-wrap .nd.bad rect{stroke:var(--bad)}
+.flow-wrap .nd.ok rect{stroke:var(--ok)}
+.flow-wrap .nd.warn rect{stroke:var(--warn)}
+.flow-wrap .nd.info rect{stroke:var(--info)}
+.flow-wrap .nd text{font-size:12px}
+.flow-wrap .ed{stroke:var(--line-strong);fill:none;stroke-width:1.5}
+.flow-wrap .ed.x{stroke:var(--accent);stroke-dasharray:5 4}
+.flow-wrap .el{font-size:11px;fill:var(--muted)}
+
+.foot{padding:32px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--text-sm)}
+
+.kb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.kb .i{width:13px;height:13px}
+.kb.ok{background:rgb(60 207 107 / .16);color:#5fe08a}
+.kb.warn{background:rgb(245 165 36 / .18);color:#f7b84a}
+.kb.bad{background:rgb(255 107 111 / .18);color:#ff8a8d}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-alert-triangle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /> <path d="M12 16h.01" /></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14 0" /> <path d="M13 18l6 -6" /> <path d="M13 6l6 6" /></symbol><symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M5.7 5.7l12.6 12.6" /></symbol><symbol id="i-brand-android" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l0 6" /> <path d="M20 10l0 6" /> <path d="M7 9h10v8a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-8a5 5 0 0 1 10 0" /> <path d="M8 3l1 2" /> <path d="M16 3l-1 2" /> <path d="M9 18l0 3" /> <path d="M15 18l0 3" /></symbol><symbol id="i-brand-apple" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.286 7.008c-3.216 0 -4.286 3.23 -4.286 5.92c0 3.229 2.143 8.072 4.286 8.072c1.165 -.05 1.799 -.538 3.214 -.538c1.406 0 1.607 .538 3.214 .538s4.286 -3.229 4.286 -5.381c-.03 -.011 -2.649 -.434 -2.679 -3.23c-.02 -2.335 2.589 -3.179 2.679 -3.228c-1.096 -1.606 -3.162 -2.113 -3.75 -2.153c-1.535 -.12 -3.032 1.077 -3.75 1.077c-.729 0 -2.036 -1.077 -3.214 -1.077z" /> <path d="M12 4a2 2 0 0 0 2 -2a2 2 0 0 0 -2 2" /></symbol><symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /> <path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-certificate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 15m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M13 17.5v4.5l2 -1.5l2 1.5v-4.5" /> <path d="M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 .9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73" /> <path d="M6 9l12 0" /> <path d="M6 12l3 0" /> <path d="M6 15l2 0" /></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol><symbol id="i-cloud-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" /> <path d="M9 15l3 -3l3 3" /> <path d="M12 12l0 9" /></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" /> <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol><symbol id="i-device-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19l18 0" /> <path d="M5 6m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" /></symbol><symbol id="i-device-mobile-rotated" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /> <path d="M20 11v2" /> <path d="M7 12h-.01" /></symbol><symbol id="i-device-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14z" /> <path d="M11 4h2" /> <path d="M12 17v.01" /></symbol><symbol id="i-door-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 12v.01" /> <path d="M3 21h18" /> <path d="M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5" /> <path d="M21 7h-7m3 -3l-3 3l3 3" /></symbol><symbol id="i-door-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 12v.01" /> <path d="M3 21h18" /> <path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5" /> <path d="M14 7h7m-3 -3l3 3l-3 3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /> <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></symbol><symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8l0 4l2 2" /> <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" /></symbol><symbol id="i-info-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /></symbol><symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z" /> <path d="M15 9h.01" /></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /> <path d="M8 11v-4a4 4 0 1 1 8 0v4" /></symbol><symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /> <path d="M9 12h12l-3 -3" /> <path d="M18 15l3 -3" /></symbol><symbol id="i-player-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13 -8z" /></symbol><symbol id="i-qrcode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M7 17l0 .01" /> <path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M7 7l0 .01" /> <path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M17 7l0 .01" /> <path d="M14 14l3 0" /> <path d="M20 14l0 .01" /> <path d="M14 14l0 3" /> <path d="M14 20l3 0" /> <path d="M17 17l3 0" /> <path d="M20 17l0 3" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3" /> <path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3" /></symbol><symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v-1a2 2 0 0 1 2 -2h2" /> <path d="M4 17v1a2 2 0 0 0 2 2h2" /> <path d="M16 4h2a2 2 0 0 1 2 2v1" /> <path d="M16 20h2a2 2 0 0 0 2 -2v-1" /> <path d="M5 12l14 0" /></symbol><symbol id="i-server-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12h-6a3 3 0 0 1 -3 -3v-2c0 -1.083 .574 -2.033 1.435 -2.56m3.565 -.44h10a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-2" /> <path d="M16 12h2a3 3 0 0 1 3 3v2m-1.448 2.568a2.986 2.986 0 0 1 -1.552 .432h-12a3 3 0 0 1 -3 -3v-2a3 3 0 0 1 3 -3h6" /> <path d="M7 8v.01" /> <path d="M7 16v.01" /> <path d="M3 3l18 18" /></symbol><symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" /> <path d="M3 12m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" /> <path d="M7 8l0 .01" /> <path d="M7 16l0 .01" /></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /> <path d="M15 19l2 2l4 -4" /></symbol><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /> <path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /> <path d="M3 3l18 18" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a8 8 0 0 1 11.314 0" /> <path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" /></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></symbol></defs></svg>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>TMC Mockup M2</div>
+    <nav class="topnav" aria-label="Mục lục">
+      <a href="#stage">Sân khấu demo</a>
+      <a href="#phone-a">Điện thoại A</a>
+      <a href="#kiosk">Kiosk</a>
+      <a href="#laptop">Laptop</a>
+      <a href="#flow">Luồng màn hình</a>
+      <a href="#components">Component</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Đổi nền sáng hoặc tối"><svg class="i"><use href="#i-sun"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap intro">
+    <div class="intro-grid">
+      <div>
+        <h1>Mockup demo M2: ba thiết bị, hai app</h1>
+        <p class="lede">Bản bấm thử theo đúng lựa chọn đã chốt ngày 09/11. Chạy một kịch bản ở thanh dưới để thấy cả ba màn hình phản ứng cùng lúc.</p>
+      </div>
+      <dl class="choices" aria-label="Lựa chọn đã chốt">
+        <div><dt>Thiết bị</dt><dd>T1: 2 điện thoại + laptop</dd></div>
+        <div><dt>HTTPS trong LAN</dt><dd>mkcert</dd></div>
+        <div><dt>Theme</dt><dd>Xưởng công nghiệp</dd></div>
+        <div><dt>Bộ component</dt><dd>shadcn/ui + Tailwind v4</dd></div>
+        <div><dt>Cổng</dt><dd>B. Cánh kính, CSS 3D</dd></div>
+        <div><dt>Kiosk / QR</dt><dd>Chia đôi / Toàn màn hình</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <section class="block" id="stage" aria-labelledby="stage-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="stage-h">Sân khấu demo</h2>
+        <p>3 thiết bị nhưng chỉ có 2 React app và 1 trang tĩnh: web-portal (điện thoại A), kiosk PWA (điện thoại B), gate-simulator của turnstile-mock và route /panel của web-portal (laptop). Mọi thứ dưới đây là dữ liệu giả chạy trong trình duyệt.</p>
+      </div>
+    </div>
+    <div class="scen">
+      <div class="wrap">
+        <div class="scen-list" role="group" aria-label="Kịch bản demo">
+          <button class="scen-btn" type="button" data-scen="ok" aria-pressed="false"><span class="n">1</span>Quét hợp lệ</button>
+          <button class="scen-btn" type="button" data-scen="passback" aria-pressed="false"><span class="n">2</span>Quẹt hộ ở K2</button>
+          <button class="scen-btn" type="button" data-scen="replay" aria-pressed="false"><span class="n">3</span>Chụp màn hình rồi quét lại</button>
+          <button class="scen-btn" type="button" data-scen="revoke" aria-pressed="false"><span class="n">4</span>Thu hồi khóa</button>
+          <button class="scen-btn" type="button" data-scen="backend" aria-pressed="false"><span class="n">5</span>Backend sập rồi lên lại</button>
+          <button class="scen-btn secondary" type="button" data-scen="wifi" aria-pressed="false"><span class="n">6</span>Kiosk mất Wi-Fi (phụ)</button>
+          <button class="btn btn-ghost" type="button" id="scenReset"><svg class="i i-sm"><use href="#i-refresh"/></svg>Đặt lại</button>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="caption" aria-live="polite">
+        <div>
+          <div class="lab">Kịch bản</div>
+          <h3 id="capTitle">Chọn một kịch bản ở trên</h3>
+          <p class="step" id="capStep">Mỗi kịch bản chạy 10 đến 20 giây.</p>
+        </div>
+        <div>
+          <div class="lab">Giảng viên cần thấy</div>
+          <p id="capSee" class="muted">Điện thoại A hiện QR, điện thoại B quét, cổng trên laptop mở, sự kiện vào bảng điều khiển.</p>
+        </div>
+        <div>
+          <div class="lab">Chứng minh phần nào của kiến trúc</div>
+          <div class="proves" id="capProves"><span class="badge">Ed25519 ký ở server</span><span class="badge">Outbox</span><span class="badge">SSE</span></div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="dev">
+          <div class="dev-lab"><svg class="i i-sm"><use href="#i-device-mobile"/></svg>Điện thoại A: nhân viên</div>
+          <div class="phone" id="stagePhoneA"></div>
+        </div>
+        <div class="dev">
+          <div class="dev-lab"><svg class="i i-sm"><use href="#i-scan"/></svg>Điện thoại B: kiosk K1</div>
+          <div class="phone" id="stageKiosk"></div>
+        </div>
+        <div class="dev dev-lap" id="laptop">
+          <div class="dev-lab"><svg class="i i-sm"><use href="#i-device-laptop"/></svg>Laptop, cửa sổ 1: gate-simulator (chiếu lên máy chiếu)</div>
+          <div class="window">
+            <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-url">http://localhost:8081/simulator</span></div>
+            <div class="gs">
+              <div class="gs-head">
+                <h3>Cổng B1, nhà máy Bình Dương</h3>
+                <span class="badge ok" id="sseBadge"><svg class="i i-sm"><use href="#i-wifi"/></svg>SSE đã kết nối</span>
+              </div>
+              <div class="gs-main">
+                <div class="lap-gate">
+<!--
+  GATE OPTION B: CSS 3D swing / flap barrier
+  Dependency: 0 KB (no library). Fragment itself: ~4.2 KB gz.
+  Dev effort: ~3-5 h. Simplest geometry of the four.
+  GPU / old-laptop risk: LOW. Two translucent planes; no backdrop-filter.
+  Realism: 3/5. Glass flaps read well; cabinets are plain boxes.
+  API: window.GateDemoB.open() | .offline() | .reject(reason?) | .reset()
+  Theme hooks (optional, set on any ancestor): --gate-bg --gate-fg --gate-steel --gate-accent --gate-ok --gate-bad --gate-warn
+  All selectors are scoped under .gb; one instance per page.
+-->
+<section class="gb" data-state="idle" aria-labelledby="gb-title">
+  <style>
+/* ---- shared chrome (prefix gb) ---- */
+.gb{
+  --_bg:var(--gate-bg,#24272a);
+  --_fg:var(--gate-fg,#ebe9e4);
+  --_steel:var(--gate-steel,#a3abb3);
+  --_accent:var(--gate-accent,#f2c200);
+  --_ok:var(--gate-ok,#2fbf5b);
+  --_bad:var(--gate-bad,#e5484d);
+  --_warn:var(--gate-warn,#f5a524);
+  --_ink:#16181a;
+  --_muted:color-mix(in oklab,var(--_fg) 62%,var(--_bg));
+  --_line:color-mix(in oklab,var(--_fg) 16%,transparent);
+  --_stage:color-mix(in oklab,var(--_bg) 62%,#0e1012);
+  --_concrete:color-mix(in oklab,var(--_bg) 55%,#8d8c88);
+  --_steel-d:color-mix(in oklab,var(--_steel) 62%,#1b1d20);
+  --_steel-l:color-mix(in oklab,var(--_steel) 70%,#ffffff);
+  --_state:var(--_muted);
+  --_ease:cubic-bezier(.22,1,.36,1);
+  box-sizing:border-box;position:relative;
+  max-width:560px;margin:0;padding:16px;
+  background:var(--_bg);color:var(--_fg);
+  border:1px solid var(--_line);border-radius:8px;
+  font:inherit;font-size:15px;line-height:1.5;
+}
+@media (prefers-color-scheme:light){
+  .gb{--_bg:var(--gate-bg,#dcdad5);--_fg:var(--gate-fg,#1d1f22);--_stage:color-mix(in oklab,var(--_bg) 52%,#3a3d41)}
+}
+.gb *,.gb *::before,.gb *::after{box-sizing:border-box}
+.gb[data-state="ok"]{--_state:var(--_ok)}
+.gb[data-state="bad"]{--_state:var(--_bad)}
+.gb[data-state="warn"]{--_state:var(--_warn)}
+.gb-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.gb-title{margin:0;font-size:16px;font-weight:650;letter-spacing:0}
+.gb-sub{margin:0;color:var(--_muted);font-size:13px}
+.gb-status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  padding:4px 10px;border-radius:6px;border:1px solid var(--_line);white-space:nowrap}
+.gb-led{width:12px;height:12px;border-radius:50%;flex:none;background:var(--_state);
+  box-shadow:0 0 0 2px color-mix(in oklab,var(--_state) 30%,transparent),0 0 10px color-mix(in oklab,var(--_state) 70%,transparent);
+  transition:background-color .2s,box-shadow .2s}
+.gb[data-state="idle"] .gb-led{box-shadow:0 0 0 2px var(--_line)}
+.gb-stage{position:relative;height:300px;overflow:hidden;border-radius:6px;container-type:inline-size;
+  background:radial-gradient(120% 90% at 50% 20%,color-mix(in oklab,var(--_stage) 80%,#fff 8%),var(--_stage));
+  perspective:900px;perspective-origin:50% 35%;
+  box-shadow:inset 0 0 0 1px var(--_line);transition:box-shadow .2s}
+.gb[data-state="bad"] .gb-stage{box-shadow:inset 0 0 0 2px var(--_bad),inset 0 0 40px color-mix(in oklab,var(--_bad) 35%,transparent)}
+.gb-x{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;opacity:0;pointer-events:none;z-index:2;
+  border-radius:50%;background:color-mix(in oklab,var(--_bad) 88%,#000);box-shadow:0 6px 24px color-mix(in oklab,var(--_bad) 45%,transparent)}
+.gb-x::before,.gb-x::after{content:"";position:absolute;left:20px;top:38px;width:44px;height:8px;border-radius:4px;background:#fff;transform:rotate(45deg)}
+.gb-x::after{transform:rotate(-45deg)}
+.gb[data-state="bad"] .gb-x{animation:gb-pop 2.2s var(--_ease) both}
+.gb.is-shake .gb-stage{animation:gb-shake .42s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes gb-pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+@keyframes gb-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.gb-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gb-btn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--_line);cursor:pointer;
+  font:inherit;font-size:14px;font-weight:600;color:var(--_fg);background:color-mix(in oklab,var(--_bg) 85%,var(--_fg) 15%);
+  touch-action:manipulation;transition:transform .12s,background-color .15s}
+.gb-btn:hover{background:color-mix(in oklab,var(--_bg) 75%,var(--_fg) 25%)}
+.gb-btn:active{transform:scale(.97)}
+.gb-btn:focus-visible{outline:3px solid var(--_accent);outline-offset:2px}
+.gb-btn[data-act="open"]{background:var(--_accent);color:var(--_ink);border-color:transparent}
+.gb-btn[data-act="open"]:hover{background:color-mix(in oklab,var(--_accent) 88%,#000)}
+.gb-btn[data-act="reset"]{background:transparent}
+.gb-world{position:absolute;left:50%;top:52%;width:0;height:0;transform-style:preserve-3d}
+@container (max-width:440px){.gb-world{scale:.74}}
+/* 3D box: zero-size anchor at its centre; set --w --h --d */
+.gb-box{position:absolute;transform-style:preserve-3d}
+.gb-box>i{position:absolute;left:0;top:0;display:block}
+.gb-box>.fr,.gb-box>.bk{width:var(--w);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--w)/-2)}
+.gb-box>.fr{transform:translateZ(calc(var(--d)/2));background:linear-gradient(180deg,var(--_steel) ,var(--_steel-d))}
+.gb-box>.bk{transform:rotateY(180deg) translateZ(calc(var(--d)/2));background:var(--_steel-d)}
+.gb-box>.rt,.gb-box>.lt{width:var(--d);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--d)/-2)}
+.gb-box>.rt{transform:rotateY(90deg) translateZ(calc(var(--w)/2));background:linear-gradient(180deg,var(--_steel-l),var(--_steel) 60%,var(--_steel-d))}
+.gb-box>.lt{transform:rotateY(-90deg) translateZ(calc(var(--w)/2));background:var(--_steel-d)}
+.gb-box>.tp{width:var(--w);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--w)/-2);transform:rotateX(90deg) translateZ(calc(var(--h)/2));
+  background:linear-gradient(90deg,var(--_steel-l),var(--_steel))}
+.gb-floor{position:absolute;left:0;top:0;width:560px;height:380px;margin:-190px 0 0 -280px;
+  background:
+    radial-gradient(60% 60% at 50% 50%,color-mix(in oklab,var(--_concrete) 92%,#fff),transparent 75%),
+    repeating-linear-gradient(0deg,transparent 0 59px,color-mix(in oklab,var(--_concrete) 80%,#000) 59px 60px),
+    var(--_concrete);
+  -webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.gb-hz{position:absolute;top:60px;bottom:60px;width:12px;background:repeating-linear-gradient(45deg,var(--_accent) 0 9px,#1b1b1b 9px 18px)}
+@media (prefers-reduced-motion:reduce){
+  .gb *,.gb *::before,.gb *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .gb[data-state="bad"] .gb-x{animation:gb-fade 2.2s linear both!important}
+  .gb.is-shake .gb-stage{animation:none!important}
+  @keyframes gb-fade{0%,100%{opacity:0}5%,85%{opacity:1}}
+}
+
+/* ---- scene ---- */
+.gb-world{transform:rotateX(-22deg) rotateY(-26deg)}
+.gb-floor{transform:translateY(80px) rotateX(90deg)}
+.gb-strip{position:absolute;left:0;top:0;width:4px;height:200px;margin:-100px 0 0 -2px;border-radius:2px;background:var(--_state);
+  box-shadow:0 0 10px color-mix(in oklab,var(--_state) 80%,transparent);transition:background-color .2s}
+.gb[data-state="idle"] .gb-strip{background:color-mix(in oklab,var(--_bad) 55%,#222);box-shadow:none}
+.gb-reader{position:absolute;left:0;top:0;width:26px;height:36px;margin:-18px 0 0 -13px;border-radius:4px;background:#0f1113;
+  transform:translate3d(-95px,-16.5px,92px) rotateX(90deg);box-shadow:0 0 0 2px var(--_state),0 0 12px color-mix(in oklab,var(--_state) 60%,transparent)}
+.gb-flap{position:absolute;left:0;top:0;width:77px;height:62px;margin-top:-31px;transform-style:preserve-3d;
+  transform:rotateY(var(--a,0deg));transition:transform .55s var(--_ease)}
+.gb-flap.l{transform-origin:0 50%}
+.gb-flap.r{margin-left:-77px;transform-origin:100% 50%}
+.gb-pane{position:absolute;inset:0;border-radius:3px 14px 14px 3px;
+  background:linear-gradient(115deg,rgba(255,255,255,.42),rgba(190,215,232,.14) 38%,rgba(190,215,232,.08) 70%,rgba(255,255,255,.26));
+  border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 0 12px rgba(255,255,255,.12)}
+.gb-flap.l .gb-pane{transform-origin:0 50%}
+.gb-flap.r .gb-pane{transform-origin:100% 50%;border-radius:14px 3px 3px 14px}
+.gb-pane::after{content:"";position:absolute;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--_state);opacity:.9}
+.gb-flap.l .gb-pane::after{right:6px}
+.gb-flap.r .gb-pane::after{left:6px}
+.gb[data-state="idle"] .gb-pane::after{background:var(--_accent)}
+.gb[data-open] .gb-flap.l{--a:90deg}
+.gb[data-open] .gb-flap.r{--a:-90deg}
+.gb-pane.is-bump{animation:gb-shudder .45s ease-out}
+.gb-flap.r .gb-pane.is-bump{animation-name:gb-shudder-r}
+@keyframes gb-shudder{30%{transform:rotateY(10deg)}65%{transform:rotateY(-4deg)}100%{transform:none}}
+@keyframes gb-shudder-r{30%{transform:rotateY(-10deg)}65%{transform:rotateY(4deg)}100%{transform:none}}
+  </style>
+  <div class="gb-head">
+    <div>
+      <h3 class="gb-title" id="gb-title">Phương án B: Cổng cánh kính</h3>
+      <p class="gb-sub">CSS 3D thuần, không thư viện</p>
+    </div>
+    <div class="gb-status" role="status" aria-live="polite"><span class="gb-led" aria-hidden="true"></span><span data-status-text>Sẵn sàng quét</span></div>
+  </div>
+  <div class="gb-stage" role="img" aria-label="Mô phỏng cổng cánh kính hai bên mở ra theo hướng đi">
+
+    <div class="gb-world">
+      <div class="gb-floor"><span class="gb-hz" style="left:203px;top:299px;bottom:auto;width:154px;height:12px"></span></div>
+      <div class="gb-box" style="--w:36px;--h:96px;--d:230px;transform:translate3d(-95px,32px,0)"><i class="bk"></i><i class="lt"></i><i class="fr"></i><i class="rt"></i><i class="tp"></i></div>
+      <div class="gb-box" style="--w:36px;--h:96px;--d:230px;transform:translate3d(95px,32px,0)"><i class="bk"></i><i class="rt"></i><i class="fr"></i><i class="lt"></i><i class="tp"></i></div>
+      <div class="gb-strip" style="transform:translate3d(-80px,-16.5px,0) rotateX(90deg)"></div>
+      <div class="gb-strip" style="transform:translate3d(80px,-16.5px,0) rotateX(90deg)"></div>
+      <div class="gb-reader"></div>
+      <div class="gb-flap l" style="translate:-77px 22px 0"><div class="gb-pane"></div></div>
+      <div class="gb-flap r" style="translate:77px 22px 0"><div class="gb-pane"></div></div>
+    </div>
+    <div class="gb-x" aria-hidden="true"></div>
+  </div>
+  <div class="gb-controls">
+    <button type="button" class="gb-btn" data-act="open">Quét hợp lệ</button>
+    <button type="button" class="gb-btn" data-act="reject">Mã hết hạn</button>
+    <button type="button" class="gb-btn" data-act="offline">Quét offline</button>
+    <button type="button" class="gb-btn" data-act="reset">Reset</button>
+  </div>
+  <script>
+(function () {
+  var root = document.currentScript ? document.currentScript.closest('section') : null;
+  root = root || document.querySelector('section.gb');
+  if (!root) return;
+  var statusEl = root.querySelector('[data-status-text]');
+  var rm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var timer = 0;
+  var TEXT = {
+    idle: 'Sẵn sàng quét',
+    ok: 'Hợp lệ: cổng mở',
+    warn: 'Offline: đã ghi outbox, mở cổng',
+    bad: 'Từ chối: '
+  };
+  var panes = root.querySelectorAll('.gb-pane');
+  var scene = {
+    open: function () { root.setAttribute('data-open', ''); },
+    close: function () { root.removeAttribute('data-open'); },
+    bump: function (reduce) {
+      if (reduce) return;
+      for (var i = 0; i < panes.length; i++) {
+        panes[i].classList.remove('is-bump'); void panes[i].offsetWidth; panes[i].classList.add('is-bump');
+      }
+    },
+    reset: function () { root.removeAttribute('data-open'); }
+  };
+  function setState(s, text) {
+    root.setAttribute('data-state', s);
+    statusEl.textContent = text;
+  }
+  function idle() {
+    clearTimeout(timer);
+    scene.close();
+    setState('idle', TEXT.idle);
+  }
+  function open(opts) {
+    clearTimeout(timer);
+    var off = !!(opts && opts.offline);
+    setState(off ? 'warn' : 'ok', off ? TEXT.warn : TEXT.ok);
+    scene.open(rm.matches);
+    timer = setTimeout(idle, 3200);
+  }
+  function reject(reason) {
+    clearTimeout(timer);
+    scene.close();
+    setState('bad', TEXT.bad + (reason || 'mã hết hạn'));
+    root.classList.remove('is-shake');
+    void root.offsetWidth; /* restart the shake keyframes */
+    root.classList.add('is-shake');
+    scene.bump(rm.matches);
+    timer = setTimeout(idle, 2600);
+  }
+  function reset() {
+    clearTimeout(timer);
+    root.classList.remove('is-shake');
+    scene.reset();
+    setState('idle', TEXT.idle);
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || !root.contains(b)) return;
+    var a = b.getAttribute('data-act');
+    if (a === 'open') open();
+    else if (a === 'offline') open({ offline: true });
+    else if (a === 'reject') reject('mã hết hạn');
+    else reset();
+  });
+  window.GateDemoB = {
+    open: open,
+    offline: function () { open({ offline: true }); },
+    reject: reject,
+    reset: reset
+  };
+})();
+
+  </script>
+</section>
+
+                </div>
+                <div class="banner" id="banner" data-tone="idle" aria-live="polite">
+                  <div class="kick"><svg class="i"><use href="#i-scan"/></svg><span>Làn K1: chờ quét</span></div>
+                  <div class="name">Chưa có lượt quét</div>
+                  <div class="det">Kết quả hiện ở đây vì camera sau của điện thoại B quay về phía người quét, họ không nhìn thấy màn hình kiosk.</div>
+                </div>
+              </div>
+              <div class="lane" id="laneK2" data-tone="idle">
+                <span class="flap2d" aria-hidden="true"><i></i><i></i></span>
+                <span class="lt">Làn K2, cổng B2</span>
+                <span class="badge" id="laneK2Badge">Chờ quét</span>
+                <span class="ld" id="laneK2Det">Điện thoại C hoặc webcam laptop. Hiện dạng 2D để trang chỉ có một cổng 3D.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dev dev-lap" style="margin-top:24px">
+        <div class="dev-lab"><svg class="i i-sm"><use href="#i-device-laptop"/></svg>Laptop, cửa sổ 2: bảng điều khiển (người thuyết trình)</div>
+        <div class="window">
+          <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-url">http://localhost:5173/panel</span></div>
+          <div class="panel">
+            <div class="pcards">
+              <div class="pcard">
+                <h4><svg class="i i-sm"><use href="#i-server"/></svg>Máy chủ backend</h4>
+                <div class="sw"><span id="beLabel">Đang chạy</span><button class="switch" id="beSwitch" role="switch" aria-checked="true" aria-label="Bật hoặc tắt backend"></button></div>
+                <code id="beCmd">docker compose stop backend</code>
+                <span class="muted" style="font-size:12px">Tắt thật bằng lệnh này khi demo. Công tắc ở đây chỉ để tập.</span>
+              </div>
+              <div class="pcard">
+                <h4><svg class="i i-sm"><use href="#i-door-enter"/></svg>turnstile-mock</h4>
+                <div class="rng"><div class="top"><label for="lat">Độ trễ mở cổng</label><span class="mono" id="latV">120 ms</span></div><input id="lat" type="range" min="0" max="3000" step="20" value="120"></div>
+                <div class="rng"><div class="top"><label for="fail">Tỉ lệ lỗi</label><span class="mono" id="failV">0%</span></div><input id="fail" type="range" min="0" max="50" step="1" value="0"></div>
+              </div>
+              <div class="pcard">
+                <h4><svg class="i i-sm"><use href="#i-key"/></svg>Khóa ký Ed25519</h4>
+                <div class="kv"><span>Khóa đang dùng</span><b id="kvNow">keyVersion 3</b></div>
+                <button class="btn btn-danger" type="button" id="revokeBtn"><svg class="i i-sm"><use href="#i-ban"/></svg>Thu hồi keyVersion 3</button>
+              </div>
+              <div class="pcard">
+                <h4><svg class="i i-sm"><use href="#i-repeat"/></svg>Thử tấn công</h4>
+                <button class="btn" type="button" id="replayBtn"><svg class="i i-sm"><use href="#i-repeat"/></svg>Phát lại mã cũ</button>
+                <span class="muted" style="font-size:12px">Đưa ảnh chụp màn hình QR của lượt trước vào K1.</span>
+              </div>
+              <div class="pcard">
+                <h4><svg class="i i-sm"><use href="#i-cloud-upload"/></svg>Outbox từng kiosk</h4>
+                <div class="obx"><div><b id="obK1">0</b><span>K1 chờ gửi</span></div><div><b id="obK2">0</b><span>K2 chờ gửi</span></div></div>
+                <div class="ack" id="ackLine"><svg class="i i-sm"><use href="#i-check"/></svg>Chưa có lô nào được gửi</div>
+                <span class="muted" style="font-size:12px">Kiosk gửi heartbeat kèm số outbox lên turnstile-mock mỗi 2 giây, nên khi backend tắt vẫn thấy số này.</span>
+              </div>
+            </div>
+            <div class="tbl-wrap">
+              <table>
+                <caption class="sr">Sự kiện chấm công mới nhất</caption>
+                <thead><tr><th scope="col">Giờ</th><th scope="col">eventId</th><th scope="col">Kiosk</th><th scope="col">Nhân viên</th><th scope="col">Kết quả</th><th scope="col">Đã đồng bộ</th></tr></thead>
+                <tbody id="evBody"><tr><td colspan="6" class="muted">Chưa có sự kiện. Chạy kịch bản 1 để bắt đầu.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="phone-a" aria-labelledby="pa-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="pa-h">Điện thoại A: web-portal</h2>
+        <p>Mở bằng http://&lt;LAN-IP&gt;:5173. Trang chỉ vẽ QR nên không cần HTTPS. Bấm trong khung điện thoại để đi giữa các màn hình, hoặc chọn nhanh ở bên phải.</p>
+      </div>
+      <div class="detail">
+        <div class="devcol"><div class="phone" id="detPhoneA"></div></div>
+        <div class="notes">
+          <div class="pgroup">
+            <div class="lab">Màn hình</div>
+            <div class="picker" id="paPicker">
+              <button type="button" data-pa="login" aria-pressed="false"><span class="tone"></span>Đăng nhập</button>
+              <button type="button" data-pa="loginErr" aria-pressed="false"><span class="tone bad"></span>Đăng nhập sai</button>
+              <button type="button" data-pa="qr" aria-pressed="true"><span class="tone ok"></span>QR toàn màn hình</button>
+              <button type="button" data-pa="offline" aria-pressed="false"><span class="tone warn"></span>Mất kết nối</button>
+              <button type="button" data-pa="history" aria-pressed="false"><span class="tone"></span>Lịch sử</button>
+              <button type="button" data-pa="account" aria-pressed="false"><span class="tone"></span>Tài khoản</button>
+            </div>
+          </div>
+          <h3>Quy tắc thiết kế</h3>
+          <ul>
+            <li><b>QR chiếm hết chiều ngang</b>, luôn đen trên trắng kể cả ở nền tối, để camera điện thoại B đọc được khi màn hình bị lóa.</li>
+            <li><b>Vòng đếm 30 giây</b> theo đồng hồ thật của server (timeStep). Còn 5 giây thì vòng đổi sang màu cam để nhân viên chờ mã mới.</li>
+            <li><b>Tên và mã NV chữ nhỏ</b> ở trên: đủ để kiểm tra đúng người, không chiếm chỗ của QR.</li>
+            <li><b>keyVersion và nonce</b> in nhỏ bằng font mono, giúp nhóm debug kịch bản thu hồi khóa.</li>
+            <li><b>Mất mạng thì phủ mã cũ</b> bằng lớp "Mã đã hết hạn" thay vì để nhân viên đưa mã chết vào kiosk. M2 không tải trước mã.</li>
+            <li><b>Đăng xuất tách xa</b> các mục khác và dùng màu đỏ, theo quy tắc hành động nguy hiểm.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="kiosk" aria-labelledby="k-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="k-h">Điện thoại B: kiosk PWA, bố cục chia đôi</h2>
+        <p>Mở bằng https://&lt;LAN-IP&gt;:5174/?kioskId=K1. Dựng ngang thì camera bên trái, kết quả bên phải; dựng dọc thì camera ở trên, kết quả ở dưới. Cùng một component, chỉ đổi hướng lưới.</p>
+      </div>
+      <div class="detail">
+        <div class="devcol">
+          <div class="seg" role="group" aria-label="Hướng điện thoại">
+            <button type="button" data-orient="port" aria-pressed="true">Dọc</button>
+            <button type="button" data-orient="land" aria-pressed="false">Ngang</button>
+          </div>
+          <div class="phone" id="detKiosk"></div>
+        </div>
+        <div class="notes">
+          <div class="pgroup">
+            <div class="lab">Lần đầu mở</div>
+            <div class="picker" id="kPickerSetup">
+              <button type="button" data-k="setup" aria-pressed="false"><span class="tone"></span>Thiết lập trạm</button>
+              <button type="button" data-k="perm" aria-pressed="false"><span class="tone info"></span>Xin quyền camera</button>
+              <button type="button" data-k="cert" aria-pressed="false"><span class="tone bad"></span>Chứng chỉ chưa tin cậy</button>
+            </div>
+          </div>
+          <div class="pgroup">
+            <div class="lab">Khi chạy (10 trạng thái)</div>
+            <div class="picker" id="kPicker">
+              <button type="button" data-k="idle" aria-pressed="true"><span class="tone"></span>Chờ quét</button>
+              <button type="button" data-k="verifying" aria-pressed="false"><span class="tone info"></span>Đang xác minh</button>
+              <button type="button" data-k="ok" aria-pressed="false"><span class="tone ok"></span>Hợp lệ</button>
+              <button type="button" data-k="expired" aria-pressed="false"><span class="tone bad"></span>Hết hạn</button>
+              <button type="button" data-k="used" aria-pressed="false"><span class="tone bad"></span>Đã dùng</button>
+              <button type="button" data-k="badsig" aria-pressed="false"><span class="tone bad"></span>Sai chữ ký</button>
+              <button type="button" data-k="revoked" aria-pressed="false"><span class="tone bad"></span>Khóa thu hồi</button>
+              <button type="button" data-k="passback" aria-pressed="false"><span class="tone bad"></span>Quẹt hộ</button>
+              <button type="button" data-k="offline" aria-pressed="false"><span class="tone warn"></span>Offline, outbox</button>
+              <button type="button" data-k="syncing" aria-pressed="false"><span class="tone info"></span>Đang đồng bộ</button>
+            </div>
+          </div>
+          <h3>Quy tắc thiết kế</h3>
+          <ul>
+            <li><b>Thông điệp từ chối luôn có 2 phần</b>: lý do và việc cần làm tiếp. Không dùng mã lỗi trống trơn.</li>
+            <li><b>Chữ kết quả to, đọc được ở 1,5 m</b>, nền màu theo trạng thái nhưng luôn kèm icon và chữ, không chỉ dựa vào màu.</li>
+            <li><b>Camera không bị che</b>: kết quả nằm ở nửa còn lại nên người sau quét được ngay khi người trước vừa qua.</li>
+            <li><b>Thanh trên cùng</b> luôn có tên trạm, trạng thái mạng và số sự kiện trong outbox, để bảo vệ biết kiosk đang offline.</li>
+            <li><b>Camera sau là mặc định</b> (nét hơn). Kết quả lặp lại trên gate-simulator ở laptop. Đổi sang camera trước bằng ?cam=front.</li>
+            <li><b>Android</b> dùng BarcodeDetector có sẵn; <b>iPhone</b> tải @zxing/browser khi cần và thẻ video phải có playsinline.</li>
+            <li><b>Wake Lock</b> giữ màn hình sáng; PWA cache app shell để mất Wi-Fi vẫn mở lại được.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="lap-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="lap-h">Laptop: vì sao tách 2 cửa sổ</h2>
+        <p>Gate-simulator là trang tĩnh trong static/ của turnstile-mock, chỉ có HTML, tokens.css và cổng CSS 3D. Nó nghe trạng thái cổng qua SSE (GET /gates/B1/events, dự phòng polling GET /status) nên không nằm trên đường găng 2 giây của kiosk. Bảng điều khiển là route /panel của web-portal để dùng lại shadcn (Switch, Slider, Table, Dialog). Hai cửa sổ có thể đặt cạnh nhau, hoặc gate-simulator lên máy chiếu và bảng điều khiển ở màn laptop.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="flow" aria-labelledby="flow-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="flow-h">Luồng màn hình</h2>
+        <p>Mỗi ô là một màn hình. Mũi tên nét đứt màu vàng là tín hiệu giữa các thiết bị: QR được camera đọc, kiosk gọi turnstile-mock, turnstile-mock đẩy SSE cho gate-simulator.</p>
+      </div>
+      <div class="flow-wrap"><svg viewBox="0 0 1100 600" role="img" aria-label="Sơ đồ luồng màn hình của ba thiết bị"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--line-strong)"/></marker><marker id="ahx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs><path class="ed " d="M130.0 100 C130.0 120.0 130.0 120.0 130.0 140" marker-end="url(#ah)"/><text class="el" x="136.0" y="120.0">sai</text><path class="ed " d="M30 160.0 C30.0 160.0 30.0 260.0 30 260.0" marker-end="url(#ah)"/><text class="el" x="36.0" y="204.0">nhập lại</text><path class="ed " d="M130.0 180 C130.0 210.0 130.0 210.0 130.0 240" marker-end="url(#ah)"/><text class="el" x="136.0" y="210.0">đúng</text><path class="ed " d="M130.0 280 C130.0 305.0 130.0 305.0 130.0 330" marker-end="url(#ah)"/><text class="el" x="136.0" y="305.0">mất mạng</text><path class="ed " d="M130.0 370 C130.0 395.0 77.5 395.0 77.5 420" marker-end="url(#ah)"/><path class="ed " d="M130.0 370 C130.0 395.0 182.5 395.0 182.5 420" marker-end="url(#ah)"/><path class="ed " d="M400.0 100 C400.0 120.0 400.0 120.0 400.0 140" marker-end="url(#ah)"/><text class="el" x="406.0" y="120.0">đã cài CA</text><path class="ed " d="M400.0 180 C400.0 200.0 400.0 200.0 400.0 220" marker-end="url(#ah)"/><path class="ed " d="M400.0 260 C400.0 280.0 400.0 280.0 400.0 300" marker-end="url(#ah)"/><text class="el" x="406.0" y="280.0">cho phép</text><path class="ed " d="M400.0 340 C400.0 360.0 400.0 360.0 400.0 380" marker-end="url(#ah)"/><path class="ed " d="M500 400.0 C530.0 400.0 530.0 320.0 560 320.0" marker-end="url(#ah)"/><path class="ed " d="M500 400.0 C530.0 400.0 530.0 390.0 560 390.0" marker-end="url(#ah)"/><path class="ed " d="M500 400.0 C530.0 400.0 530.0 460.0 560 460.0" marker-end="url(#ah)"/><path class="ed " d="M665.0 480 C665.0 495.0 665.0 495.0 665.0 510" marker-end="url(#ah)"/><text class="el" x="671.0" y="495.0">có mạng lại</text><path class="ed x" d="M230 260.0 C265.0 260.0 265.0 400.0 300 400.0" marker-end="url(#ahx)"/><text class="el" x="225.0" y="322.0">camera đọc QR</text><path class="ed x" d="M770 320.0 C800.0 320.0 800.0 260.0 830 260.0" marker-end="url(#ahx)"/><text class="el" x="650.0" y="260.0">POST /gates/B1/open</text><path class="ed x" d="M770 460.0 C800.0 460.0 800.0 260.0 830 260.0" marker-end="url(#ahx)"/><path class="ed x" d="M770 460.0 C800.0 460.0 800.0 460.0 830 460.0" marker-end="url(#ahx)"/><text class="el" x="766.0" y="478.0">heartbeat</text><text class="col" x="30" y="28">Điện thoại A: web-portal</text><text class="col" x="300" y="28">Điện thoại B: kiosk PWA</text><text class="col" x="830" y="28">Laptop</text><g class="nd "><rect x="30" y="60" width="200" height="40" rx="6"/><text x="42" y="85">Đăng nhập</text></g><g class="nd bad"><rect x="30" y="140" width="200" height="40" rx="6"/><text x="42" y="165">Đăng nhập sai</text></g><g class="nd ok"><rect x="30" y="240" width="200" height="40" rx="6"/><text x="42" y="265">QR toàn màn hình</text></g><g class="nd warn"><rect x="30" y="330" width="200" height="40" rx="6"/><text x="42" y="355">Mất kết nối</text></g><g class="nd "><rect x="30" y="420" width="95" height="40" rx="6"/><text x="42" y="445">Lịch sử</text></g><g class="nd "><rect x="135" y="420" width="95" height="40" rx="6"/><text x="147" y="445">Tài khoản</text></g><g class="nd bad"><rect x="300" y="60" width="200" height="40" rx="6"/><text x="312" y="85">Chứng chỉ chưa tin cậy</text></g><g class="nd "><rect x="300" y="140" width="200" height="40" rx="6"/><text x="312" y="165">Thiết lập trạm</text></g><g class="nd info"><rect x="300" y="220" width="200" height="40" rx="6"/><text x="312" y="245">Xin quyền camera</text></g><g class="nd "><rect x="300" y="300" width="200" height="40" rx="6"/><text x="312" y="325">Chờ quét</text></g><g class="nd info"><rect x="300" y="380" width="200" height="40" rx="6"/><text x="312" y="405">Đang xác minh</text></g><g class="nd ok"><rect x="560" y="300" width="210" height="40" rx="6"/><text x="572" y="325">Hợp lệ</text></g><g class="nd bad"><rect x="560" y="370" width="210" height="40" rx="6"/><text x="572" y="395">Từ chối: 5 lý do</text></g><g class="nd warn"><rect x="560" y="440" width="210" height="40" rx="6"/><text x="572" y="465">Offline, ghi outbox</text></g><g class="nd info"><rect x="560" y="510" width="210" height="40" rx="6"/><text x="572" y="535">Đang đồng bộ</text></g><g class="nd "><rect x="830" y="240" width="240" height="40" rx="6"/><text x="842" y="265">gate-simulator (:8081)</text></g><g class="nd "><rect x="830" y="440" width="240" height="40" rx="6"/><text x="842" y="465">Bảng điều khiển (/panel)</text></g><text class="el" x="830" y="300">SSE GET /gates/B1/events</text><text class="el" x="830" y="316">dự phòng polling GET /status</text><text class="el" x="830" y="500">Đọc outbox qua heartbeat</text><text class="el" x="830" y="516">route của web-portal (React)</text></svg></div>
+    </div>
+  </section>
+
+  <section class="block" id="components" aria-labelledby="c-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="c-h">Danh sách component</h2>
+        <p>Chỉ <b>tokens.css</b> là dùng chung giữa các app (copy vào từng app). Kiểu dữ liệu QR (payload, mã lỗi) đặt trong một file TypeScript nhỏ copy sang web-portal và kiosk. Không cần monorepo hay package riêng.</p>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th scope="col">Component</th><th scope="col">Dựng từ</th><th scope="col">App</th><th scope="col">Ghi chú</th></tr></thead>
+          <tbody id="compBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div class="wrap">Mockup cho task T41, T44, T45. Dữ liệu là giả lập, nhân viên và giờ giấc chỉ để minh họa. File token: docs/design/tokens.css.</div></footer>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  };
+  function ico(n, cls) { return '<svg class="i' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hms(d) { d = d || new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function hm(d) { d = d || new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ---------------- theme ---------------- */
+  var html = document.documentElement;
+  var savedTheme = store.get('tmc-mock-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') html.setAttribute('data-theme', savedTheme);
+  $('#themeBtn').addEventListener('click', function () {
+    var isLight = html.getAttribute('data-theme') === 'light';
+    var next = isLight ? 'dark' : 'light';
+    html.setAttribute('data-theme', next);
+    store.set('tmc-mock-theme', next);
+  });
+
+  /* ---------------- data ---------------- */
+  var EMP = [
+    { id: 'NV-01234', name: 'Nguyễn Văn An', team: 'Tổ Dệt 3' },
+    { id: 'NV-02871', name: 'Trần Thị Bích Ngọc', team: 'Tổ May 1' },
+    { id: 'NV-03309', name: 'Lê Hoàng Phúc', team: 'Kho nguyên liệu' },
+    { id: 'NV-04112', name: 'Phạm Minh Thư', team: 'Tổ Dệt 3' }
+  ];
+  var S;
+  function freshState() {
+    return { backend: true, wifi: true, keyVer: 3, revoked: {}, latency: 120, fail: 0,
+      outbox: { K1: [], K2: [] }, events: [], used: {}, lastAck: null, lastCode: null, emp: EMP[0] };
+  }
+  S = freshState();
+
+  function curStep() { return Math.floor(Date.now() / 30000); }
+  function secsLeft() { return 30 - Math.floor((Date.now() / 1000) % 30); }
+  function rnd(n) { var a = '0123456789abcdef', s = ''; for (var i = 0; i < n; i++) s += a[Math.floor(Math.random() * 16)]; return s; }
+  function ulid() { var a = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', s = '01J'; for (var i = 0; i < 7; i++) s += a[Math.floor(Math.random() * 32)]; return s; }
+  var code = null;
+  function newCode() { code = { emp: S.emp, step: curStep(), kv: S.keyVer, nonce: rnd(4) }; return code; }
+  function payload(c) {
+    var base = 'TMC1.' + c.emp.id + '.' + c.step + '.v' + c.kv + '.' + c.nonce;
+    var h = 0; for (var i = 0; i < base.length; i++) h = (h * 31 + base.charCodeAt(i)) >>> 0;
+    var sig = ''; var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    for (var j = 0; j < 43; j++) { h = (h * 1103515245 + 12345) >>> 0; sig += a[h % 64]; }
+    return base + '.' + sig;
+  }
+  newCode();
+
+  /* ---------------- QR ---------------- */
+  function qrSvg(text) {
+    var n, dark;
+    try {
+      var q = window.qrcode(0, 'M'); q.addData(text); q.make();
+      n = q.getModuleCount(); dark = function (r, c) { return q.isDark(r, c); };
+    } catch (e) {
+      /* CDN unavailable: draw a QR-like placeholder so the layout still reads */
+      n = 33; var seed = 7; for (var k = 0; k < text.length; k++) seed = (seed * 31 + text.charCodeAt(k)) >>> 0;
+      var bits = []; for (var b = 0; b < n * n; b++) { seed = (seed * 1103515245 + 12345) >>> 0; bits.push((seed >>> 16) & 1); }
+      var finder = function (r, c, R, C) { var y = r - R, x = c - C; if (y < 0 || x < 0 || y > 6 || x > 6) return null; return (y === 0 || y === 6 || x === 0 || x === 6 || (y > 1 && y < 5 && x > 1 && x < 5)); };
+      dark = function (r, c) { var f = finder(r, c, 0, 0); if (f === null) f = finder(r, c, 0, n - 7); if (f === null) f = finder(r, c, n - 7, 0); return f === null ? bits[r * n + c] === 1 : f; };
+    }
+    var d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (dark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg class="qr" viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" role="img" aria-label="Mã QR động"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#111"/></svg>';
+  }
+
+  /* ---------------- status bar ---------------- */
+  function statusbar(net) {
+    var wifi = net === false ? 'wifi-off' : 'wifi';
+    return '<div class="statusbar"><span class="mono" data-hm>' + hm() + '</span><span class="sb-icons">' + ico(wifi) + '<span class="mono">82%</span></span></div>';
+  }
+
+  /* =========================================================
+     Phone A: web-portal
+     ========================================================= */
+  function PhoneA(frame, onNav) {
+    frame.innerHTML = '<div class="phone-screen">' + statusbar(true) + '<div class="pa"></div></div>';
+    var root = $('.pa', frame);
+    var st = { screen: 'qr', offline: false, renderedStep: null };
+    var C = 2 * Math.PI * 20;
+
+    function nav(active) {
+      var items = [['qr', 'qrcode', 'Mã QR'], ['history', 'history', 'Lịch sử'], ['account', 'user', 'Tài khoản']];
+      return '<nav class="pa-nav" aria-label="Điều hướng web-portal">' + items.map(function (it) {
+        return '<button type="button" data-go="' + it[0] + '"' + (active === it[0] || (active === 'offline' && it[0] === 'qr') ? ' aria-current="page"' : '') + '>' + ico(it[1]) + it[2] + '</button>';
+      }).join('') + '</nav>';
+    }
+    function loginView(err) {
+      return '<div class="pa-body"><div class="login-hero"><span class="brand-mark" aria-hidden="true"></span><div class="pa-title">TMC Chấm công</div><p class="muted" style="font-size:13px">Đăng nhập để lấy mã QR vào cổng.</p></div>' +
+        '<form class="pa-form" data-login novalidate style="display:grid;gap:12px">' +
+        '<div class="field' + (err ? ' err' : '') + '"><label for="' + frame.id + '-u">Mã nhân viên</label><input id="' + frame.id + '-u" autocomplete="username" inputmode="text" value="NV-01234"></div>' +
+        '<div class="field' + (err ? ' err' : '') + '"><label for="' + frame.id + '-p">Mật khẩu</label><div class="pw"><input id="' + frame.id + '-p" type="password" autocomplete="current-password" value="' + (err ? 'sai-mat-khau' : 'abcd1234') + '"><button type="button" aria-label="Hiện mật khẩu" data-pw>' + ico('eye') + '</button></div>' +
+        (err ? '<div class="error" role="alert">' + ico('alert-triangle', 'i-sm') + '<span>Sai mã nhân viên hoặc mật khẩu. Còn 4 lần thử trước khi khóa 15 phút.</span></div>' : '<div class="help">Quên mật khẩu: liên hệ phòng Nhân sự.</div>') + '</div>' +
+        '<button class="btn btn-primary" type="submit" style="width:100%">Đăng nhập</button></form></div>';
+    }
+    function qrView(off) {
+      var left = secsLeft();
+      return '<div class="pa-body"><div class="qr-full">' +
+        (off ? '<div class="alert warn" role="status">' + ico('wifi-off') + '<span><b>Mất kết nối.</b> Không lấy được mã mới. Bật lại Wi-Fi hoặc 4G rồi bấm Thử lại.</span></div>' : '') +
+        '<div class="qr-who"><b>' + esc(code.emp.name) + '</b><span class="mono">' + code.emp.id + '</span></div>' +
+        '<div class="qr-card" data-qr>' + qrSvg(payload(code)) + (off ? '<div class="qr-stale">' + ico('clock', 'i-lg') + '<span>Mã đã hết hạn</span><span style="font-weight:500;font-size:12px">Kiosk sẽ từ chối mã này</span></div>' : '') + '</div>' +
+        '<div class="qr-meta">' + (off ? '<button class="btn" type="button" data-go="qr" style="flex:1">' + ico('refresh', 'i-sm') + 'Thử lại</button>' :
+          '<div class="ring' + (left <= 5 ? ' low' : '') + '" data-ring><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20"/><circle class="bar" cx="24" cy="24" r="20" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - left / 30)).toFixed(2) + '"/></svg><span data-left>' + left + '</span></div>' +
+          '<div class="t"><b>Mã đổi sau <span data-left2>' + left + '</span> giây</b><span class="mono">keyVersion ' + code.kv + ', nonce ' + code.nonce + '</span></div>') + '</div>' +
+        '<div class="hint">' + ico('sun', 'i-sm') + '<span>Tăng độ sáng màn hình để camera đọc nhanh hơn.</span></div>' +
+        '</div></div>' + nav(off ? 'offline' : 'qr');
+    }
+    function historyView() {
+      var rows = [
+        ['Hôm nay, 09/11', [['in', 'Vào ca', '07:42', 'Cổng B1, kiosk K1', S.outbox.K1.length ? '<span class="badge warn">chờ đồng bộ</span>' : '<span class="badge ok">đã ghi nhận</span>']]],
+        ['Thứ Bảy, 08/11', [['out', 'Ra ca', '17:06', 'Cổng B2, kiosk K2', '<span class="badge ok">đã ghi nhận</span>'], ['in', 'Vào ca', '07:38', 'Cổng B1, kiosk K1', '<span class="badge ok">đã ghi nhận</span>']]],
+        ['Thứ Sáu, 07/11', [['out', 'Ra ca', '17:11', 'Cổng B1, kiosk K1', '<span class="badge ok">đã ghi nhận</span>'], ['in', 'Vào ca', '07:45', 'Cổng B1, kiosk K1', '<span class="badge ok">đã ghi nhận</span>']]]
+      ];
+      return '<div class="pa-body"><div class="pa-title">Lịch sử chấm công</div>' + rows.map(function (g) {
+        return '<div class="hist-day">' + g[0] + '</div>' + g[1].map(function (r) {
+          return '<div class="hist-row"><span class="ico ' + r[0] + '">' + ico(r[0] === 'in' ? 'door-enter' : 'door-exit') + '</span><span class="t"><b>' + r[1] + ' ' + r[2] + '</b><span class="muted">' + r[3] + '</span></span>' + r[4] + '</div>';
+        }).join('');
+      }).join('') + '<p class="muted" style="font-size:12px">Cần kiểm tra lại một lượt? Gửi yêu cầu cho HR ở web-portal trên máy tính (UC-35).</p></div>' + nav('history');
+    }
+    function accountView() {
+      return '<div class="pa-body"><div class="pa-title">Tài khoản</div><div class="acct"><b>' + esc(code.emp.name) + '</b><span class="muted mono" style="font-size:13px">' + code.emp.id + '</span>' +
+        '<dl><dt>Bộ phận</dt><dd>' + code.emp.team + '</dd><dt>Nhà máy</dt><dd>Bình Dương</dd><dt>Ca</dt><dd>Ca 1, 07:30 đến 16:30</dd><dt>Thiết bị</dt><dd>Trình duyệt trên điện thoại này</dd></dl></div>' +
+        '<div class="alert info">' + ico('info-circle') + '<span>Mã QR chỉ hiện trên điện thoại đã đăng nhập. Không gửi ảnh chụp mã cho người khác: kiosk sẽ từ chối và ghi lại.</span></div>' +
+        '<div style="flex:1"></div><button class="btn btn-danger" type="button" data-go="login" style="width:100%">' + ico('logout', 'i-sm') + 'Đăng xuất</button></div>' + nav('account');
+    }
+    function render() {
+      var s = st.screen;
+      if (s === 'qr' && st.offline) s = 'offline';
+      root.innerHTML = s === 'login' ? loginView(false) : s === 'loginErr' ? loginView(true) : s === 'qr' ? qrView(false) : s === 'offline' ? qrView(true) : s === 'history' ? historyView() : accountView();
+      st.renderedStep = code.step + ':' + code.nonce;
+    }
+    root.addEventListener('click', function (e) {
+      var pwb = e.target.closest('[data-pw]');
+      if (pwb) { var inp = pwb.parentNode.querySelector('input'); var show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; pwb.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); return; }
+      var b = e.target.closest('[data-go]'); if (!b) return;
+      var to = b.getAttribute('data-go');
+      if (to === 'qr' && st.offline && b.closest('.qr-meta')) st.offline = false;
+      api.show(to); if (onNav) onNav(st.screen === 'qr' && st.offline ? 'offline' : st.screen);
+    });
+    root.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = $('input[type="password"],input[autocomplete="current-password"]', root);
+      var bad = p && /sai/.test(p.value);
+      api.show(bad ? 'loginErr' : 'qr'); if (onNav) onNav(st.screen);
+    });
+    var api = {
+      show: function (s) { if (s === 'offline') { st.offline = true; s = 'qr'; } else if (s === 'qr') { /* keep offline flag as is */ } st.screen = s; render(); },
+      setOffline: function (v) { st.offline = v; if (st.screen === 'qr') render(); },
+      tick: function () {
+        if (st.screen !== 'qr' || st.offline) return;
+        if (st.renderedStep !== code.step + ':' + code.nonce) { render(); return; }
+        var left = secsLeft();
+        var ring = $('[data-ring]', root); if (!ring) return;
+        ring.classList.toggle('low', left <= 5);
+        $('.bar', ring).setAttribute('stroke-dashoffset', (C * (1 - left / 30)).toFixed(2));
+        $('[data-left]', ring).textContent = left;
+        var l2 = $('[data-left2]', root); if (l2) l2.textContent = left;
+      },
+      refresh: function () { render(); },
+      get screen() { return st.screen; }
+    };
+    render();
+    return api;
+  }
+
+  /* =========================================================
+     Phone B: kiosk
+     ========================================================= */
+  var KTXT = {
+    idle: function () { return { tone: '', glyph: 'scan', big: 'Đưa mã QR vào khung', sub: 'Mở web TMC trên điện thoại, giữ màn hình cách camera khoảng 20 cm.' }; },
+    verifying: function (d) { return { tone: 'info', glyph: 'shield-check', big: 'Đang xác minh', checks: true, kv: d.kv || S.keyVer }; },
+    ok: function (d) { return { tone: 'ok', glyph: 'check', big: 'Mời qua cổng', who: d.emp.name, sub: d.emp.id + '   ' + (d.dir || 'Vào ca') + ' ' + d.time, chips: [d.gateOpen === false ? 'Đang mở cổng B1' : 'Cổng B1 đã mở', d.synced ? 'Đã gửi máy chủ' : 'Trong outbox'] }; },
+    expired: function (d) { return { tone: 'bad', glyph: 'clock', big: 'Mã đã hết hạn', sub: 'Mã này tạo lúc ' + (d.made || '07:41:30') + ', đã quá 30 giây. Mở lại màn hình QR trên điện thoại để lấy mã mới.', chips: ['timeStep lệch ' + (d.lag || 2) + ' chu kỳ'] }; },
+    used: function (d) { return { tone: 'bad', glyph: 'repeat', big: 'Mã đã dùng', sub: 'Mã này vừa qua cổng ở trạm này lúc ' + (d.at || hms()) + '. Mỗi mã chỉ dùng một lần, chờ mã mới (tối đa 30 giây).', chips: ['nonce ' + (d.nonce || 'c5e8')] }; },
+    badsig: function () { return { tone: 'bad', glyph: 'x', big: 'Mã không hợp lệ', sub: 'Chữ ký không khớp khóa công khai. Mã có thể bị sửa hoặc làm giả. Báo bảo vệ nếu lặp lại.', chips: ['Ed25519: sai chữ ký'] }; },
+    revoked: function (d) { return { tone: 'bad', glyph: 'key', big: 'Khóa đã bị thu hồi', sub: 'Mã ký bằng keyVersion ' + (d.kv || 3) + ', khóa này đã bị thu hồi. Mở lại trang QR để nhận mã ký bằng khóa mới.', chips: ['Khóa hiện tại v' + S.keyVer] }; },
+    passback: function (d) { return { tone: 'bad', glyph: 'ban', big: 'Mã đang dùng ở trạm khác', sub: 'Mã này đã qua cổng ở ' + (d.other || 'K1') + ' lúc ' + (d.at || hms()) + '. Nghi quẹt hộ, sự kiện đã ghi audit. Liên hệ bảo vệ.', chips: ['Edge kiểm tra mã đã dùng'] }; },
+    offline: function (d) {
+      var wifi = d.reason === 'wifi';
+      return { tone: 'warn', glyph: wifi ? 'wifi-off' : 'server-off', big: 'Mời qua cổng', who: d.emp ? d.emp.name : '', sub: wifi ? 'Kiosk mất Wi-Fi. Sự kiện đã lưu trong máy, sẽ gửi khi có mạng lại.' : 'Máy chủ chưa phản hồi. Sự kiện đã lưu vào outbox, sẽ gửi khi máy chủ lên lại.', chips: ['Outbox: ' + (d.n || 1) + ' chờ gửi', 'eventId ' + (d.eid || '01J7Q2M9KX') ] };
+    },
+    syncing: function (d) { return { tone: 'info', glyph: 'cloud-upload', big: 'Đang đồng bộ', sub: 'Gửi ' + (d.total || 3) + ' sự kiện từ outbox lên máy chủ. Vẫn quét bình thường trong lúc gửi.', prog: d.done != null ? d.done / (d.total || 3) : 0.66, chips: [(d.done != null ? d.done : 2) + '/' + (d.total || 3) + ' đã xác nhận', 'Gửi trùng eventId sẽ bị bỏ qua'] }; }
+  };
+
+  function Kiosk(frame, id) {
+    var st = { s: 'idle', d: {}, net: 'online', ob: 0, kv: 3 };
+    frame.innerHTML = '<div class="phone-screen"><div data-sb></div><div class="k" data-s="idle"><div class="k-top"></div><div class="k-body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div></div></div>';
+    var k = $('.k', frame), top = $('.k-top', frame), body = $('.k-body', frame), sb = $('[data-sb]', frame);
+    function topbar() {
+      var net = st.net === 'online' ? '<span class="kb ok">' + ico('wifi', 'i-sm') + 'Trực tuyến</span>' :
+        st.net === 'server' ? '<span class="kb warn">' + ico('server-off', 'i-sm') + 'Mất máy chủ</span>' : '<span class="kb bad">' + ico('wifi-off', 'i-sm') + 'Mất Wi-Fi</span>';
+      top.innerHTML = '<span class="st">Trạm ' + id + ', cổng ' + (id === 'K1' ? 'B1' : 'B2') + '</span>' + net + (st.ob ? '<span class="kb warn">' + ico('cloud-upload', 'i-sm') + st.ob + ' chờ gửi</span>' : '') + '<span class="clock" data-hms>' + hms() + '</span>';
+      sb.innerHTML = statusbar(st.net !== 'wifi');
+    }
+    function cam(shotCode) {
+      return '<div class="k-cam"><span class="cam-tag"><span class="rec"></span>Camera sau</span><div class="vf"><i></i><i></i><i></i><i></i><span class="scanline"></span><div class="shot">' + (shotCode ? qrSvg(payload(shotCode)).replace('class="qr"', '') : '') + '</div></div></div>';
+    }
+    function res(t) {
+      var h = '<div class="k-res enter"><span class="glyph">' + ico(t.glyph) + '</span><div class="big">' + t.big + '</div>';
+      if (t.who) h += '<div class="who">' + esc(t.who) + '</div>';
+      if (t.checks) h += '<div class="checks"><div data-c>' + ico('check') + 'Giải mã QR</div><div data-c>' + ico('check') + 'Chữ ký Ed25519, khóa v' + t.kv + '</div><div data-c>' + ico('check') + 'Thời gian trong ±1 chu kỳ</div><div data-c>' + ico('check') + 'Chưa dùng ở trạm nào</div></div>';
+      if (t.sub) h += '<div class="sub">' + esc(t.sub) + '</div>';
+      if (t.prog != null) h += '<div class="prog"><i style="width:' + Math.round(t.prog * 100) + '%"></i></div>';
+      if (t.chips) h += '<div class="chips">' + t.chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>';
+      return h + '</div>';
+    }
+    function setupView() {
+      return '<div class="k-full"><div class="pa-title">Thiết lập trạm</div><p class="muted" style="font-size:13px">Làm một lần khi gắn điện thoại vào giá đỡ. Lưu trong máy, không cần đăng nhập lại.</p>' +
+        '<div class="field"><label for="' + frame.id + '-kid">Mã trạm (kioskId)</label><input id="' + frame.id + '-kid" value="' + id + '"></div>' +
+        '<div class="field"><label for="' + frame.id + '-gate">Cổng</label><select id="' + frame.id + '-gate"><option>B1, nhà máy Bình Dương</option><option>B2, nhà máy Bình Dương</option></select></div>' +
+        '<div class="kv"><span>Khóa công khai Ed25519</span><b>v3, đã tải</b></div><div class="kv"><span>Danh sách thu hồi</span><b>0 khóa</b></div>' +
+        '<div class="field"><span style="font-size:14px;font-weight:600">Camera</span><div class="seg" role="group" aria-label="Chọn camera"><button type="button" aria-pressed="true">Camera sau</button><button type="button" aria-pressed="false">Camera trước</button></div><div class="help">Camera sau nét hơn; kết quả lặp lại trên gate-simulator.</div></div>' +
+        '<button class="btn btn-primary" type="button" data-kgo="perm">Lưu và bắt đầu</button></div>';
+    }
+    function permView() {
+      return '<div class="k-full" style="justify-content:center;text-align:center;align-items:center"><span class="glyph" style="display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--info-soft);color:var(--info)">' + ico('camera', 'i-lg') + '</span><div class="pa-title">Cho phép dùng camera</div><p class="muted" style="font-size:13px;max-width:30ch">Kiosk cần camera để đọc mã QR. Hình ảnh chỉ xử lý trong máy, không gửi đi đâu.</p><button class="btn btn-primary" type="button" data-kgo="idle">Cho phép camera</button><p class="muted" style="font-size:12px">Nếu đã lỡ chặn: mở cài đặt trang trong trình duyệt và bật lại Camera.</p></div>';
+    }
+    function certView(tab) {
+      tab = tab || 'android';
+      var steps = tab === 'android' ?
+        '<ol class="steps"><li>Trên laptop chạy <code>mkcert -CAROOT</code>, gửi file <code>rootCA.pem</code> sang điện thoại.</li><li>Cài đặt, Bảo mật, Mã hóa và thông tin xác thực, Cài chứng chỉ CA.</li><li>Chọn file rootCA.pem, xác nhận cảnh báo.</li><li>Mở lại https://&lt;LAN-IP&gt;:5174.</li></ol>' :
+        '<ol class="steps"><li>Gửi <code>rootCA.pem</code> sang iPhone bằng AirDrop hoặc tải về.</li><li>Cài đặt, Đã tải hồ sơ, Cài đặt.</li><li>Cài đặt chung, Giới thiệu, Cài đặt tin cậy chứng nhận: bật tin cậy hoàn toàn.</li><li>Mở lại https://&lt;LAN-IP&gt;:5174 trong Safari.</li></ol>';
+      return '<div class="k-full"><div class="alert warn" style="border-color:color-mix(in oklab,var(--bad) 50%,transparent);background:var(--bad-soft)">' + ico('certificate') + '<span><b>Chứng chỉ chưa được tin cậy.</b> Trình duyệt chặn camera và Ed25519 nếu trang không chạy HTTPS tin cậy.</span></div>' +
+        '<div class="tabs" role="tablist"><button type="button" role="tab" data-ctab="android" aria-selected="' + (tab === 'android') + '">' + ico('brand-android', 'i-sm') + 'Android</button><button type="button" role="tab" data-ctab="ios" aria-selected="' + (tab === 'ios') + '">' + ico('brand-apple', 'i-sm') + 'iPhone</button></div>' + steps +
+        '<p class="muted" style="font-size:12px">Chỉ làm một lần cho mỗi điện thoại. Không dùng ngrok hay tunnel: demo phải chạy được khi không có Internet.</p><button class="btn" type="button" data-kgo="setup">Tôi đã cài, thử lại</button></div>';
+    }
+    function render(enter) {
+      var s = st.s;
+      k.setAttribute('data-s', s);
+      topbar();
+      if (s === 'setup' || s === 'perm' || s === 'cert') { k.setAttribute('data-tone', ''); body.innerHTML = s === 'setup' ? setupView() : s === 'perm' ? permView() : certView(st.d.tab); return; }
+      var t = KTXT[s](st.d);
+      k.setAttribute('data-tone', t.tone);
+      body.innerHTML = '<div class="k-split">' + cam(st.d.code || (s === 'idle' ? null : code)) + res(t) + '</div>';
+      if (!enter) { var r = $('.k-res', body); if (r) r.classList.remove('enter'); }
+      if (t.checks) {
+        var cs = $$('[data-c]', body), i = 0;
+        (function on() { if (i < cs.length && st.s === 'verifying') { cs[i++].classList.add('on'); setTimeout(on, 170); } })();
+      }
+      var vf = $('.vf', body); if (vf) vf.style.setProperty('--vf', vf.getBoundingClientRect().height + 'px');
+    }
+    body.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-kgo]'); if (g) { api.show(g.getAttribute('data-kgo')); if (api.onNav) api.onNav(st.s); return; }
+      var t = e.target.closest('[data-ctab]'); if (t) { st.d = { tab: t.getAttribute('data-ctab') }; render(); return; }
+      var sg = e.target.closest('.seg button'); if (sg) { $$('button', sg.parentNode).forEach(function (b) { b.setAttribute('aria-pressed', String(b === sg)); }); }
+    });
+    var api = {
+      show: function (s, d) { st.s = s; st.d = d || {}; render(true); },
+      net: function (n) { st.net = n; topbar(); },
+      ob: function (n) { st.ob = n; topbar(); },
+      orient: function (o) { frame.classList.toggle('land', o === 'land'); render(false); },
+      tick: function () { var c = $('[data-hms]', top); if (c) c.textContent = hms(); },
+      get state() { return st.s; }
+    };
+    render(false);
+    return api;
+  }
+
+  /* =========================================================
+     Laptop: gate-sim + panel
+     ========================================================= */
+  var gate = function () { return window.GateDemoB || { open: function () {}, offline: function () {}, reject: function () {}, reset: function () {} }; };
+  var banner = $('#banner');
+  function setBanner(tone, kick, kickIco, name, det) {
+    banner.setAttribute('data-tone', tone);
+    banner.innerHTML = '<div class="kick">' + ico(kickIco) + '<span>' + esc(kick) + '</span></div><div class="name">' + esc(name) + '</div><div class="det">' + esc(det) + '</div>';
+  }
+  function bannerIdle() { setBanner('idle', 'Làn K1: chờ quét', 'scan', 'Chưa có lượt quét', 'Kết quả hiện ở đây vì camera sau của điện thoại B quay về phía người quét, họ không nhìn thấy màn hình kiosk.'); }
+  function setLane(tone, badge, det) {
+    var l = $('#laneK2'); l.setAttribute('data-tone', tone);
+    var b = $('#laneK2Badge'); b.className = 'badge' + (tone && tone !== 'idle' ? ' ' + tone : ''); b.textContent = badge;
+    $('#laneK2Det').textContent = det;
+  }
+  function laneIdle() { setLane('idle', 'Chờ quét', 'Điện thoại C hoặc webcam laptop. Hiện dạng 2D để trang chỉ có một cổng 3D.'); }
+  function setSse(ok, text) {
+    var b = $('#sseBadge'); b.className = 'badge ' + (ok ? 'ok' : 'warn');
+    b.innerHTML = ico(ok ? 'wifi' : 'wifi-off', 'i-sm') + esc(text);
+  }
+
+  function renderPanel() {
+    $('#obK1').textContent = S.wifi ? S.outbox.K1.length : '?';
+    $('#obK2').textContent = S.outbox.K2.length;
+    var sw = $('#beSwitch'); sw.setAttribute('aria-checked', String(S.backend));
+    $('#beLabel').textContent = S.backend ? 'Đang chạy' : 'Đã dừng';
+    $('#beCmd').textContent = S.backend ? 'docker compose stop backend' : 'docker compose start backend';
+    $('#kvNow').textContent = 'keyVersion ' + S.keyVer;
+    var rb = $('#revokeBtn'); rb.innerHTML = ico('ban', 'i-sm') + 'Thu hồi keyVersion ' + S.keyVer;
+    $('#ackLine').innerHTML = S.lastAck ? ico('check', 'i-sm') + esc(S.lastAck) : (S.wifi ? ico('check', 'i-sm') + 'Chưa có lô nào được gửi' : ico('wifi-off', 'i-sm') + 'K1 mất heartbeat, số outbox chưa rõ');
+    var tb = $('#evBody');
+    if (!S.events.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">Chưa có sự kiện. Chạy kịch bản 1 để bắt đầu.</td></tr>'; return; }
+    tb.innerHTML = S.events.slice(0, 8).map(function (e) {
+      return '<tr' + (e.fresh ? ' class="new"' : '') + '><td class="mono">' + e.time + '</td><td class="mono">' + e.id + '</td><td>' + e.kiosk + '</td><td>' + esc(e.emp) + '</td><td><span class="badge ' + e.tone + '">' + esc(e.result) + '</span></td><td>' + (e.synced ? '<span class="badge ok">' + ico('check', 'i-sm') + 'đã ack</span>' : e.synced === null ? '<span class="muted">không cần</span>' : '<span class="badge warn">chờ gửi</span>') + '</td></tr>';
+    }).join('');
+    S.events.forEach(function (e) { e.fresh = false; });
+  }
+  function addEvent(kiosk, emp, result, tone, synced) {
+    var e = { id: ulid(), time: hms(), kiosk: kiosk, emp: emp.name, result: result, tone: tone, synced: synced, fresh: true };
+    S.events.unshift(e); renderPanel(); return e;
+  }
+
+  /* ---------------- instances ---------------- */
+  var stageA = PhoneA($('#stagePhoneA'));
+  var stageK = Kiosk($('#stageKiosk'), 'K1');
+  var detA = PhoneA($('#detPhoneA'), function (s) { pressPicker('#paPicker', 'data-pa', s); });
+  var detK = Kiosk($('#detKiosk'), 'K1');
+  detK.onNav = function (s) { pressPicker('#kPicker', 'data-k', s); pressPicker('#kPickerSetup', 'data-k', s); };
+  function pressPicker(sel, attr, val) { $$(sel + ' button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)); }); }
+
+  $('#paPicker').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pa]'); if (!b) return;
+    var v = b.getAttribute('data-pa');
+    if (v === 'qr') detA.setOffline(false);
+    detA.show(v); pressPicker('#paPicker', 'data-pa', v);
+  });
+  var SAMPLE = {
+    ok: { emp: EMP[0], time: '07:42:18', synced: true }, offline: { emp: EMP[1], n: 3, eid: '01J7Q2M9KX' }, syncing: { total: 3, done: 2 },
+    used: { at: '07:42:18', nonce: 'c5e8' }, passback: { other: 'K2', at: '07:42:21' }, expired: { made: '07:41:30', lag: 2 }, revoked: { kv: 3 }
+  };
+  function kPick(e) {
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var v = b.getAttribute('data-k');
+    detK.net(v === 'offline' ? 'server' : 'online'); detK.ob(v === 'offline' ? 3 : v === 'syncing' ? 1 : 0);
+    detK.show(v, SAMPLE[v] || {});
+    pressPicker('#kPicker', 'data-k', v); pressPicker('#kPickerSetup', 'data-k', v);
+  }
+  $('#kPicker').addEventListener('click', kPick);
+  $('#kPickerSetup').addEventListener('click', kPick);
+  var orient = store.get('tmc-mock-orient') === 'land' ? 'land' : 'port';
+  function setOrient(o) { orient = o; detK.orient(o); $$('[data-orient]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-orient') === o)); }); store.set('tmc-mock-orient', o); }
+  $$('[data-orient]').forEach(function (b) { b.addEventListener('click', function () { setOrient(b.getAttribute('data-orient')); }); });
+  setOrient(orient);
+
+  /* ---------------- ticker ---------------- */
+  var lastStep = curStep();
+  setInterval(function () {
+    var s = curStep();
+    if (s !== lastStep) { lastStep = s; newCode(); }
+    stageA.tick(); detA.tick(); stageK.tick(); detK.tick();
+    $$('[data-hm]').forEach(function (el) { el.textContent = hm(); });
+  }, 250);
+
+  /* =========================================================
+     Scenario engine
+     ========================================================= */
+  var runId = 0;
+  var STOP = {};
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function cap(title, see, proves) {
+    $('#capTitle').textContent = title;
+    $('#capSee').textContent = see;
+    $('#capProves').innerHTML = proves.map(function (p) { return '<span class="badge">' + esc(p) + '</span>'; }).join('');
+  }
+  function stepTxt(t) { $('#capStep').textContent = t; }
+  function kioskNet() { return !S.wifi ? 'wifi' : !S.backend ? 'server' : 'online'; }
+
+  /* verify a code at K1 (stage kiosk) and drive gate + banner + panel */
+  async function scanK1(c, my, opts) {
+    opts = opts || {};
+    var guard = function () { if (my !== runId) throw STOP; };
+    stageK.show('verifying', { code: c, kv: c.kv }); guard();
+    await sleep(900); guard();
+    var key = c.emp.id + c.step + c.nonce;
+    var res;
+    if (opts.tampered) res = 'badsig';
+    else if (S.revoked[c.kv]) res = 'revoked';
+    else if (curStep() - c.step > 1) res = 'expired';
+    else if (S.used[key]) res = S.used[key].kiosk === 'K1' ? 'used' : 'passback';
+    else res = 'ok';
+    var t = hms();
+    if (res !== 'ok') {
+      var data = { code: c, kv: c.kv, at: S.used[key] ? S.used[key].at : t, nonce: c.nonce, other: S.used[key] ? S.used[key].kiosk : 'K2', made: '07:41:30', lag: curStep() - c.step };
+      stageK.show(res, data);
+      var label = { badsig: 'sai chữ ký', revoked: 'khóa đã thu hồi', expired: 'mã hết hạn', used: 'mã đã dùng', passback: 'quẹt hộ' }[res];
+      gate().reject(label);
+      setBanner('bad', 'Làn K1: từ chối', 'x', c.emp.name, 'Lý do: ' + label + '. Cổng giữ nguyên, sự kiện từ chối ghi vào audit log.');
+      addEvent('K1', c.emp, 'Từ chối: ' + label, 'bad', S.backend && S.wifi ? true : false);
+      return res;
+    }
+    S.used[key] = { kiosk: 'K1', at: t };
+    S.lastCode = c;
+    var online = S.backend && S.wifi;
+    var ev = addEvent('K1', c.emp, 'Vào ca', online ? 'ok' : 'warn', online);
+    if (!online) { S.outbox.K1.push(ev); stageK.ob(S.outbox.K1.length); renderPanel(); }
+    if (!S.wifi) {
+      stageK.show('offline', { code: c, emp: c.emp, n: S.outbox.K1.length, eid: ev.id, reason: 'wifi' });
+      setBanner('warn', 'Làn K1: mất tín hiệu', 'wifi-off', 'Không nhận được lệnh từ K1', 'Trong demo kiosk gọi turnstile-mock qua Wi-Fi nên cổng mô phỏng không mở. Ở nhà máy thật kiosk nối dây trực tiếp với cổng.');
+      return 'offline';
+    }
+    if (S.fail && Math.random() * 100 < S.fail) {
+      stepTxt('turnstile-mock trả lỗi, kiosk thử lại lần 1');
+      addEvent('K1', c.emp, 'Cổng lỗi, thử lại', 'warn', null);
+      await sleep(Math.max(300, S.latency)); guard();
+    }
+    if (online) stageK.show('ok', { code: c, emp: c.emp, time: t, synced: true, gateOpen: S.latency < 400 });
+    else stageK.show('offline', { code: c, emp: c.emp, n: S.outbox.K1.length, eid: ev.id, reason: 'server' });
+    await sleep(S.latency); guard();
+    if (online) { gate().open(); if (S.latency >= 400) stageK.show('ok', { code: c, emp: c.emp, time: t, synced: true }); }
+    else gate().offline();
+    setBanner(online ? 'ok' : 'warn', online ? 'Làn K1: mời qua' : 'Làn K1: mời qua, đang offline', online ? 'door-enter' : 'server-off', c.emp.name, c.emp.id + ', ' + c.emp.team + '. Vào ca lúc ' + t + (online ? '.' : '. Sự kiện nằm trong outbox của kiosk.'));
+    return 'ok';
+  }
+
+  async function syncOutbox(my, kioskApi) {
+    var guard = function () { if (my !== runId) throw STOP; };
+    var list = S.outbox.K1.slice(); var total = list.length; if (!total) return;
+    for (var i = 0; i <= total; i++) {
+      kioskApi.show('syncing', { total: total, done: i }); stepTxt('Đồng bộ outbox: ' + i + '/' + total + ' sự kiện đã được server xác nhận');
+      if (i < total) { await sleep(700); guard(); list[i].synced = true; list[i].fresh = true; renderPanel(); }
+    }
+    S.outbox.K1 = []; kioskApi.ob(0);
+    S.lastAck = 'Lô ' + total + ' sự kiện, server xác nhận lúc ' + hms() + '. Gửi lại 1 eventId trùng: server bỏ qua.';
+    renderPanel();
+    await sleep(900); guard();
+  }
+
+  function resetAll() {
+    runId++;
+    S = freshState(); newCode();
+    stageA.setOffline(false); stageA.show('qr');
+    stageK.net('online'); stageK.ob(0); stageK.show('idle');
+    gate().reset(); bannerIdle(); laneIdle(); setSse(true, 'SSE đã kết nối');
+    renderPanel();
+    $$('.scen-btn').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    cap('Chọn một kịch bản ở trên', 'Điện thoại A hiện QR, điện thoại B quét, cổng trên laptop mở, sự kiện vào bảng điều khiển.', ['Ed25519 ký ở server', 'Outbox', 'SSE']);
+    stepTxt('Mỗi kịch bản chạy 10 đến 20 giây.');
+  }
+
+  var SCEN = {
+    ok: {
+      title: 'Quét hợp lệ', see: 'Kiosk tự xác minh trong chưa tới 1 giây mà không gọi server, cổng 3D mở, sự kiện có eventId và đã ack.',
+      proves: ['Ed25519 xác minh tại kiosk', 'eventId', 'SSE tới gate-simulator', 'Đường găng 2 giây'],
+      run: async function (my) {
+        stepTxt('Điện thoại A hiện QR động của Nguyễn Văn An');
+        await sleep(1200); if (my !== runId) return;
+        stepTxt('Điện thoại B đọc QR, kiểm chữ ký bằng khóa công khai v' + S.keyVer);
+        await scanK1(code, my);
+        stepTxt('turnstile-mock đẩy trạng thái qua SSE, gate-simulator mở cánh. Xong.');
+      }
+    },
+    passback: {
+      title: 'Quẹt hộ ở K2', see: 'Cùng một mã, vài giây sau, đưa vào K2 bằng ảnh chụp gửi cho đồng nghiệp: K2 từ chối vì edge biết mã đã qua K1.',
+      proves: ['Edge kiểm tra mã đã dùng', 'Mỗi mã dùng 1 lần', 'Audit log'],
+      run: async function (my) {
+        stepTxt('An quét hợp lệ ở K1');
+        var c = code; await scanK1(c, my);
+        await sleep(1600); if (my !== runId) return;
+        stepTxt('Đồng nghiệp đưa ảnh chụp mã của An vào K2, vẫn trong 30 giây');
+        setLane('info', 'Đang xác minh', 'Chữ ký đúng, thời gian đúng. Hỏi edge: mã này đã dùng chưa?');
+        await sleep(1100); if (my !== runId) return;
+        var at = S.used[c.emp.id + c.step + c.nonce]; at = at ? at.at : hms();
+        setLane('bad', 'Từ chối: quẹt hộ', 'Mã của ' + c.emp.name + ' đã qua K1 lúc ' + at + '. Đã ghi audit, báo bảo vệ.');
+        addEvent('K2', c.emp, 'Từ chối: quẹt hộ', 'bad', true);
+        stepTxt('K2 từ chối nhờ edge kiểm tra mã đã dùng giữa các kiosk khi LAN còn hoạt động.');
+      }
+    },
+    replay: {
+      title: 'Chụp màn hình QR rồi quét lại', see: 'Ba kiểu dùng lại mã đều bị từ chối: mã vừa dùng, ảnh chụp từ 1 phút trước, và mã bị sửa nội dung.',
+      proves: ['Mỗi mã dùng 1 lần', 'timeStep ±1 chu kỳ', 'Chữ ký Ed25519', 'Lộ QR tĩnh (Issue 2)'],
+      run: async function (my) {
+        var c = code;
+        stepTxt('Lượt hợp lệ để có mã đã dùng'); await scanK1(c, my);
+        await sleep(1800); if (my !== runId) return;
+        stepTxt('Đưa lại đúng ảnh chụp mã đó: bị từ chối vì đã dùng'); await scanK1(c, my);
+        await sleep(2200); if (my !== runId) return;
+        stepTxt('Ảnh chụp mã từ 1 phút trước: bị từ chối vì hết hạn');
+        await scanK1({ emp: c.emp, step: curStep() - 2, kv: S.keyVer, nonce: rnd(4) }, my);
+        await sleep(2200); if (my !== runId) return;
+        stepTxt('Sửa mã nhân viên trong payload rồi tạo lại QR: sai chữ ký');
+        await scanK1({ emp: EMP[2], step: curStep(), kv: S.keyVer, nonce: rnd(4) }, my, { tampered: true });
+        stepTxt('Không cần server: kiosk tự loại cả ba bằng chữ ký và timeStep.');
+      }
+    },
+    revoke: {
+      title: 'Thu hồi khóa', see: 'Bấm thu hồi keyVersion 3 trên bảng điều khiển: điện thoại A tự nhận mã ký bằng khóa v4, mã cũ v3 bị kiosk từ chối.',
+      proves: ['keyVersion', 'Danh sách thu hồi', 'Kiosk chỉ giữ khóa công khai'],
+      run: async function (my) {
+        var old = code;
+        stepTxt('Bảng điều khiển: thu hồi keyVersion 3, backend ký bằng khóa v4');
+        doRevoke();
+        await sleep(1500); if (my !== runId) return;
+        stepTxt('Kiosk nhận khóa công khai v4 và danh sách thu hồi; điện thoại A tải mã mới');
+        await sleep(1200); if (my !== runId) return;
+        stepTxt('Đưa ảnh chụp mã cũ (v3) vào K1');
+        await scanK1(old, my);
+        await sleep(2200); if (my !== runId) return;
+        stepTxt('Đưa mã mới (v' + S.keyVer + ') vào K1');
+        await scanK1(code, my);
+        stepTxt('Mất điện thoại hay lộ khóa chỉ cần thu hồi một keyVersion, không phải cài lại kiosk.');
+      }
+    },
+    backend: {
+      title: 'Backend sập rồi lên lại', see: 'Tắt backend thật bằng docker compose stop: cổng vẫn mở, outbox tăng. Bật lại: kiosk tự gửi, server bỏ qua eventId trùng.',
+      proves: ['Outbox ghi trước khi mở cổng', 'eventId idempotent', 'Mất kết nối (Issue 1)'],
+      run: async function (my) {
+        stepTxt('$ docker compose stop backend');
+        setBackend(false);
+        await sleep(1400); if (my !== runId) return;
+        for (var i = 0; i < 3; i++) {
+          S.emp = EMP[i]; newCode(); stageA.refresh();
+          stepTxt((i + 1) + '/3: ' + EMP[i].name + ' quét khi máy chủ đang tắt');
+          await sleep(1000); if (my !== runId) return;
+          await scanK1(code, my);
+          await sleep(1700); if (my !== runId) return;
+        }
+        stepTxt('$ docker compose start backend');
+        setBackend(true);
+        await sleep(1000); if (my !== runId) return;
+        await syncOutbox(my, stageK);
+        stageK.show('idle'); S.emp = EMP[0]; newCode(); stageA.refresh();
+        stepTxt('Không mất sự kiện nào, không có sự kiện trùng.');
+      }
+    },
+    wifi: {
+      title: 'Kiosk mất Wi-Fi (phụ)', see: 'Tắt Wi-Fi điện thoại B: PWA vẫn chạy, vẫn xác minh và ghi outbox. Gate-simulator không nhận được lệnh vì demo đi qua Wi-Fi.',
+      proves: ['PWA cache app shell', 'Outbox trong IndexedDB', 'Phân biệt mất LAN và mất máy chủ'],
+      run: async function (my) {
+        stepTxt('Tắt Wi-Fi trên điện thoại B');
+        S.wifi = false; stageK.net('wifi'); renderPanel();
+        setBanner('warn', 'Làn K1: mất tín hiệu', 'wifi-off', 'Mất heartbeat từ K1', 'Bảng điều khiển không còn thấy số outbox của K1. Cổng mô phỏng chờ lệnh.');
+        await sleep(1600); if (my !== runId) return;
+        stepTxt('An quét QR, kiosk xác minh hoàn toàn trong máy');
+        await scanK1(code, my);
+        await sleep(2600); if (my !== runId) return;
+        stepTxt('Bật lại Wi-Fi: kiosk gửi outbox');
+        S.wifi = true; stageK.net('online'); renderPanel(); bannerIdle();
+        await sleep(800); if (my !== runId) return;
+        await syncOutbox(my, stageK);
+        stageK.show('idle');
+        stepTxt('Ở nhà máy thật cổng nối dây với kiosk nên vẫn mở khi mất Wi-Fi.');
+      }
+    }
+  };
+
+  function setBackend(on) {
+    S.backend = on; stageK.net(kioskNet()); renderPanel();
+  }
+  function doRevoke() {
+    S.revoked[S.keyVer] = true; S.keyVer += 1; newCode();
+    stageA.refresh(); detA.refresh(); renderPanel();
+    addEvent('Server', { name: 'Quản trị' }, 'Thu hồi keyVersion ' + (S.keyVer - 1), 'info', null);
+  }
+
+  $$('.scen-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var name = b.getAttribute('data-scen'), sc = SCEN[name];
+      resetAll();
+      var my = runId;
+      b.setAttribute('aria-pressed', 'true');
+      cap(sc.title, sc.see, sc.proves);
+      sc.run(my).catch(function (e) { if (e !== STOP) throw e; });
+    });
+  });
+  $('#scenReset').addEventListener('click', resetAll);
+
+  /* manual controls on the panel */
+  $('#beSwitch').addEventListener('click', function () {
+    var my = runId;
+    setBackend(!S.backend);
+    if (S.backend && S.outbox.K1.length) syncOutbox(my, stageK).then(function () { stageK.show('idle'); }).catch(function (e) { if (e !== STOP) throw e; });
+  });
+  $('#lat').addEventListener('input', function (e) { S.latency = +e.target.value; $('#latV').textContent = S.latency + ' ms'; });
+  $('#fail').addEventListener('input', function (e) { S.fail = +e.target.value; $('#failV').textContent = S.fail + '%'; });
+  $('#revokeBtn').addEventListener('click', function () { doRevoke(); stepTxt('Đã thu hồi, khóa hiện tại v' + S.keyVer); });
+  $('#replayBtn').addEventListener('click', function () {
+    var c = S.lastCode || { emp: EMP[0], step: curStep() - 2, kv: S.keyVer, nonce: rnd(4) };
+    var my = runId;
+    scanK1(c, my).catch(function (e) { if (e !== STOP) throw e; });
+  });
+
+  /* ---------------- component table ---------------- */
+  var COMP = [
+    ['LoginForm', 'shadcn Form, Input, Button', 'web-portal', 'Nhãn trên ô nhập, lỗi ngay dưới ô, có nút hiện mật khẩu'],
+    ['QRDisplay', 'Tự viết, dùng qrcode.react', 'web-portal', 'Luôn đen trên trắng, rộng hết màn hình'],
+    ['CountdownRing', 'Tự viết, SVG', 'web-portal', 'Đếm theo timeStep của server, đổi màu khi còn 5 giây'],
+    ['OfflineBanner', 'shadcn Alert', 'web-portal, kiosk', 'Lý do và việc cần làm, không chỉ "lỗi mạng"'],
+    ['HistoryList', 'shadcn Card, Badge', 'web-portal', 'Nhóm theo ngày, badge "chờ đồng bộ"'],
+    ['BottomNav', 'shadcn Tabs (biến thể đáy)', 'web-portal', '3 mục, có icon và chữ'],
+    ['SetupWizard', 'shadcn Form, Input, Select, Button', 'kiosk', 'Lưu kioskId, cổng, camera vào IndexedDB'],
+    ['CertHelp', 'shadcn Tabs, Dialog', 'kiosk', 'Hướng dẫn cài CA mkcert cho Android và iPhone'],
+    ['ScanViewfinder', 'Tự viết: video + BarcodeDetector, @zxing/browser', 'kiosk', 'video playsinline muted autoplay cho iPhone'],
+    ['ResultPanel', 'Tự viết trên shadcn Card', 'kiosk', '10 trạng thái, chữ đọc được ở 1,5 m'],
+    ['OutboxBadge', 'shadcn Badge', 'kiosk, panel', 'Số sự kiện chờ gửi'],
+    ['ConnectionBadge', 'shadcn Badge', 'kiosk, gate-sim', 'Trực tuyến, mất máy chủ, mất Wi-Fi'],
+    ['GateFlaps', 'Tự viết, CSS 3D (phương án B)', 'gate-sim', 'Trang tĩnh, không React, đọc biến --gate-*'],
+    ['ResultBanner', 'Tự viết, HTML + CSS', 'gate-sim', 'Thay màn hình kiosk khi dùng camera sau'],
+    ['LaneStatus', 'Tự viết, HTML + CSS', 'gate-sim', 'Làn K2 dạng 2D'],
+    ['BackendSwitch', 'shadcn Switch', 'panel', 'Chỉ để tập; demo thật dùng docker compose stop'],
+    ['LatencySlider', 'shadcn Slider', 'panel', 'Gọi API cấu hình của turnstile-mock'],
+    ['RevokeKeyDialog', 'shadcn Dialog, Button', 'panel', 'Xác nhận trước khi thu hồi keyVersion'],
+    ['EventTable', 'shadcn Table', 'panel', '8 dòng mới nhất, cột "đã ack"'],
+    ['Toast', 'Sonner', 'web-portal, panel', 'Báo thành công ngắn, không cướp focus']
+  ];
+  $('#compBody').innerHTML = COMP.map(function (r) { return '<tr><td class="mono">' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td class="muted" style="white-space:normal;min-width:240px">' + esc(r[3]) + '</td></tr>'; }).join('');
+
+  renderPanel();
+  window.__mock = { SCEN: Object.keys(SCEN), state: function () { return S; }, kiosk: function () { return stageK.state; }, phone: function () { return stageA.screen; } };
+})();
+
+</script>
+</body>
+</html>

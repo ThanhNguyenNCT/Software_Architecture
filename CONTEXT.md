@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 06/11/2026 (TV1, bắt đầu M2 — task T37).
+Cập nhật lần cuối: 11/11/2026 (TV1, chốt vai code M2, công nghệ, demo bằng điện thoại).
 
 ## Dự án trong 5 dòng
 
@@ -24,17 +24,32 @@ Cập nhật lần cuối: 06/11/2026 (TV1, bắt đầu M2 — task T37).
 | Mẫu ADR, mẫu use case, quy ước viết | Sheet, tab **Mẫu & Quy ước** · macro trong `report/config/macros.tex` · mẫu UC ở `report/templates/usecase-template.tex` |
 | Quy ước Git, build, viết báo cáo | [`README.md`](README.md) |
 | Danh sách sơ đồ, tên file, label | [`report/diagrams/README.md`](report/diagrams/README.md) |
+| Task M2 theo vai code, người làm, mô tả chi tiết | GitHub Issues #38–#71 (nhãn `BE`, `FE`, `DEVOPS`, `QA`, `tv1`…`tv6`) · [GitHub Project](https://github.com/users/ThanhNguyenNCT/projects/1) |
+| Công nghệ, kiến trúc code và lý do không chọn phương án khác | [`docs/design/tech-stack.md`](docs/design/tech-stack.md) |
+| Hợp đồng API, định dạng QR v1, bộ test vector | [`docs/api/`](docs/api/) (T39) |
+| Theme, mockup 3 thiết bị, các phương án UI đã cân nhắc | [`docs/design/tokens.css`](docs/design/tokens.css), [`mockup-m2.html`](docs/design/mockup-m2.html), [`ui-options.html`](docs/design/ui-options.html) |
+| Cách chạy backend, package, test kiến trúc | [`code/backend/README.md`](code/backend/README.md) (T40) |
 
 ## Nhóm
 
-| Mã | Họ tên | MSSV | Phụ trách | Review cho |
-|---|---|---|---|---|
-| TV1 | Nguyễn Công Thành | 2313119 | Bối cảnh, Design Principles, phụ lục, **ghép & biên tập**, nộp LMS | TV6 |
-| TV2 | Trần Đăng Khoa | 2211648 | Functional Requirements, truy vết UC ↔ component | TV5 |
-| TV3 | Đặng Đình Thiên Quân | 2312818 | NFR, Architecture Characteristics, fitness functions | TV4 |
-| TV4 | Nguyễn Gia Khiêm | 2211572 | So sánh & chọn architecture style, ADR về style | TV3 |
-| TV5 | Lê Đức Tâm | 2213016 | Logical architecture (container, component, sequence, ERD), giữ bảng tên component | TV2 |
-| TV6 | Nguyễn Chí Duy Khang | 2311436 | Physical architecture, gom 8–10 ADR | TV1 |
+| Mã | Họ tên | MSSV | GitHub | Phụ trách báo cáo (M1, M2 sửa tiếp) | Vai code M2 | Review cho |
+|---|---|---|---|---|---|---|
+| TV1 | Nguyễn Công Thành | 2313119 | `ThanhNguyenNCT` | Bối cảnh, Design Principles, phụ lục, **ghép & biên tập**, nộp LMS | BE + QA | TV6 |
+| TV2 | Trần Đăng Khoa | 2211648 | `khoaphunsonac` | Functional Requirements, truy vết UC ↔ component | FE | TV5 |
+| TV3 | Đặng Đình Thiên Quân | 2312818 | `QuanDang-GB` | NFR, Architecture Characteristics, fitness functions | FE | TV4 |
+| TV4 | Nguyễn Gia Khiêm | 2211572 | `xuanthu-git` | So sánh & chọn architecture style, ADR về style | FE | TV3 |
+| TV5 | Lê Đức Tâm | 2213016 | `fokert` | Logical architecture (container, component, sequence, ERD), giữ bảng tên component | BE | TV2 |
+| TV6 | Nguyễn Chí Duy Khang | 2311436 | `davidnguyen1802` | Physical architecture, gom 8–10 ADR | BE + DevOps | TV1 |
+
+Task code M2 (chốt 11/11/2026, chi tiết trong từng issue):
+
+| Người | Task code | Mục báo cáo mới |
+|---|---|---|
+| TV1 | T39 hợp đồng API, T40 khung backend, T47 test, T48 mất kết nối, T49 bảo mật QR | T62 Hiện thực và kiểm thử |
+| TV6 | T43 backend `attendance`, T46 compose/proxy/mkcert, T41 phần turnstile-mock, T50 đo tải k6, phần Docker/CI của T40 | T57 Issue 1 mất kết nối |
+| TV5 | T42 backend `qr` | T58 Issue 2 lộ QR, T59 Module view |
+| TV2, TV3 | T44 kiosk PWA | — |
+| TV4 | T41 khung kiosk và web-portal, T45 web-portal | — |
 
 ## Mục lục báo cáo ↔ file
 
@@ -65,7 +80,7 @@ Mục mới ở M2 đặt sau Mục 10 để số các mục cũ không đổi. 
 
 | Mốc | Ngày | Phải đạt |
 |---|---|---|
-| G5 | 08/11 | Họp kickoff (T36): chốt người làm các task "Chờ chốt", demo edge→trung tâm có chạy không, phần nào chỉ mô tả không code |
+| G5 | 08/11 | Họp kickoff (T36): chốt người làm các task "Chờ chốt" (đã chốt 11/11), demo edge→trung tâm có chạy không, phần nào chỉ mô tả không code |
 | G6 | 11/11 | Hợp đồng API & định dạng QR; khung backend, kiosk, web-portal, turnstile-mock; CI |
 | G7 | 19/11 | Module ghi nhận sự kiện chấm công chạy end-to-end bằng Docker Compose từ clone mới |
 | G8 | 22/11 | Unit/integration test, kiểm thử mất kết nối, kiểm thử bảo mật QR, đo tải 800 lượt/30 phút |
@@ -93,8 +108,9 @@ Mục mới ở M2 đặt sau Mục 10 để số các mục cũ không đổi. 
 - Mất kết nối: kiosk vẫn mở cổng, lưu outbox trước khi mở, có mạng thì gửi; `eventId` để chống trùng. Không đồng bộ hai chiều. **Đề M2 bắt buộc xử lý vấn đề này** — không còn ghi "đề không bắt buộc".
 - On-premise: mỗi nhà máy 1 edge server + 1 server trung tâm; 2 nhà máy nối VPN.
 - HR: tự đẩy 00:30 ngày 1 hằng tháng có retry + API để HR tự lấy lại (hạn chót 12:00 ngày 1).
-- Stack: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose.
-- Demo M2: 1 laptop, điện thoại cùng wifi hiện QR, webcam làm máy quét, mock Turnstile API & HR API. Báo cáo tách view demo khỏi deployment thật.
+- Stack: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. **M2 (chốt 10/11):** Java 21, Spring Boot 4.1, React 19 + Vite, Tailwind v4 + shadcn/ui; chi tiết và lý do ở `docs/design/tech-stack.md`.
+- Kiến trúc code M2: một codebase backend, hai profile `core` và `edge`; demo chạy cả hai trong một container (đúng Mục 7). Edge không đọc bảng của core: edge → core gửi sự kiện chấm công qua outbox + RabbitMQ (ADR-07), core → edge gửi ảnh chụp cấu hình (public key, kiosk, nhân viên bị thu hồi) cũng qua RabbitMQ (module `edgesync`).
+- Demo M2 (chốt 09/11): 1 laptop + 2 điện thoại cùng Wi-Fi. Điện thoại A mở web-portal hiện QR; **điện thoại B là kiosk (PWA, quét bằng camera điện thoại)**, chạy HTTPS trong LAN bằng mkcert; laptop chạy backend, mock Turnstile/HR, trang cổng cánh kính 3D và bảng điều khiển demo. Không còn dùng webcam laptop làm máy quét. Demo mất kết nối chính bằng `docker compose stop backend`. Báo cáo tách view demo khỏi deployment thật.
 - Pháp lý: Nghị định 13/2023/NĐ-CP, Luật BVDLCN 2025 (TV3 kiểm tra lại văn bản; reviewer đề nghị bổ sung NĐ 356/2025/NĐ-CP).
 
 **Đề xuất của TV2 không được chọn.** `docs/t01-decisions.md` (nhánh `report/tv2-t01-t03-usecase-template`, chưa merge) đề xuất chuyển việc kiểm tra QR lên edge, offline chỉ khi mất WAN 30 phút, v.v. Nhóm giữ phương án kiosk tự kiểm tra như trên. Khi viết mục 3, 6, 7, 8 không dùng các đề xuất đó làm giả định.
@@ -108,11 +124,20 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 
 ## Trạng thái hiện tại
 
+**M2 — 11/11/2026**
+
+- Đã chốt vai code (bảng [Nhóm](#nhóm)); mọi task đã có người làm, không còn "Chờ chốt". Mô tả issue T41–T62 đã sửa theo các lựa chọn 09–11/11 (điện thoại thay webcam, mkcert, k6, `edgesync`). Tên task trong sheet chưa tự đổi theo: TV1 sửa tay T41, T44, T50.
+- T39 (hợp đồng API) ở PR #73, T40 (khung backend) ở PR #74, chờ review.
+- Chỗ báo cáo cần sửa thêm do quyết định 09–11/11 (đã ghi vào issue của chủ mục):
+  - `07-physical-architecture.tex` bảng demo còn "webcam làm máy quét", chưa có proxy; `08-architecture-decisions.tex` ADR-07 chưa có chiều core → edge — TV6, T56.
+  - `05-architecture-styles.tex` / ADR-01 "Điều kiện kiểm chứng" cần thêm "một codebase hai vai, ranh giới kiểm bằng test" — TV4, T54.
+  - `06-logical-architecture.tex` thêm luồng đồng bộ cấu hình core → edge, sổ kiosk gốc ở core — TV5, T55.
+
 **M2 — 06/11/2026**
 
 - Đề M2 đã đưa vào `docs/requirements/`. Kế hoạch M2 (T36–T69) ở các tab `M2 …` của sheet; file nguồn `TMC_M2_KeHoach_Nhom.xlsx` để import vào sheet (File → Import → Insert new sheet(s)).
 - Đã chốt (TV1, 06/11): module hiện thực là **ghi nhận sự kiện chấm công**; QR ký bằng **Ed25519**.
-- 16 task mới đang "Chờ chốt" người làm, chốt ở họp T36 (hạn 08/11).
+- 16 task mới "Chờ chốt" người làm (đã chốt 11/11, xem trên).
 - Chỗ trong báo cáo đang mâu thuẫn đề M2 hoặc quyết định mới — chủ mục tự sửa, TV1 chỉ ghi nhận:
   - `01-context.tex` GT-04 "Đề bài không bắt buộc chạy offline", GT-01/GT-03 (HMAC, secret); `appendix.tex` thuật ngữ HMAC, Secret — TV1, task T51.
   - `09-design-principles.tex` nhắc HMAC ở bảng SOLID và Security by design — TV1, task T60.
