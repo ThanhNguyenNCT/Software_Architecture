@@ -1,0 +1,8 @@
+# Vai core (trung tâm): đăng nhập, ký QR, admin, consumer RabbitMQ ghi core.attendance_event.
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        concurrency: 1
+        max-concurrency: 4
+        prefetch: 50

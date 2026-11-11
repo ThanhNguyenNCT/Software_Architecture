@@ -1,0 +1,8 @@
+# Vai edge (mỗi nhà máy): Device API cho kiosk, edge.edge_event + edge.outbox, relay outbox lên RabbitMQ.
+tmc:
+  edge:
+    # Mã nhà máy của edge này (dùng khi relay outbox, T43).
+    site-id: ${TMC_EDGE_SITE_ID:BD}
+    outbox:
+      relay-interval: ${TMC_EDGE_OUTBOX_RELAY_INTERVAL:2s}
+      batch-size: 100
