@@ -127,7 +127,8 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 **M2 — 11/11/2026**
 
 - Đã chốt vai code (bảng [Nhóm](#nhóm)); mọi task đã có người làm, không còn "Chờ chốt". Mô tả issue T41–T62 đã sửa theo các lựa chọn 09–11/11 (điện thoại thay webcam, mkcert, k6, `edgesync`). Tên task trong sheet chưa tự đổi theo: TV1 sửa tay T41, T44, T50.
-- T39 (hợp đồng API) ở PR #73, T40 (khung backend) ở PR #74, chờ review.
+- Đã merge vào `main`: T38 khung mục mới (PR #76), T39 hợp đồng API (#73), T40 khung backend (#74), CONTEXT + `docs/design` (#75), cổng cánh kính (#77), file hướng dẫn agent `AGENTS.md` (#78), design system (#79). Hai PR #73, #74 đã qua 2 vòng review độc lập.
+- Quy tắc migration (chốt 11/11): được sửa thẳng `V1__baseline.sql` đến mốc G7 (19/11); sau G7 mọi thay đổi schema là file `V2__...` mới. Sửa V1 thì phải xóa volume `pgdata` trên máy rồi chạy lại.
 - Chỗ báo cáo cần sửa thêm do quyết định 09–11/11 (đã ghi vào issue của chủ mục):
   - `07-physical-architecture.tex` bảng demo còn "webcam làm máy quét", chưa có proxy; `08-architecture-decisions.tex` ADR-07 chưa có chiều core → edge — TV6, T56.
   - `05-architecture-styles.tex` / ADR-01 "Điều kiện kiểm chứng" cần thêm "một codebase hai vai, ranh giới kiểm bằng test" — TV4, T54.

@@ -43,7 +43,7 @@ Ranh giới giữa các module được **kiểm tra bằng test** (Spring Modul
 
 **Đánh đổi phải ghi trong báo cáo:** vì edge và core chung codebase, ranh giới giữa chúng dựa vào test kiến trúc chứ không phải ranh giới mạng. Điều này chấp nhận được vì khi triển khai thật, chúng vẫn là 2 tiến trình trên 2 máy (ADR-06); cái chung chỉ là mã nguồn.
 
-**Bổ sung khi làm T40 (11/11):** edge cần public key, sổ kiosk và danh sách nhân viên bị thu hồi, vốn thuộc core. Để edge không đọc bảng `core`, core gửi **ảnh chụp cấu hình** xuống edge qua RabbitMQ (module `edgesync`): exchange fanout `tmc.edge-config`, mỗi edge một queue chỉ giữ bản mới nhất, gửi khi khởi động, sau mỗi thay đổi và mỗi 60 giây; edge chỉ áp bản có `version` lớn hơn. Đây là chiều ngược lại của ADR-07, không thêm hạ tầng mới. Không chọn cho edge đọc thẳng `core.*` (hỏng khi tách máy theo ADR-06) hay gọi REST đồng bộ sang core (edge phụ thuộc core còn sống).
+**Bổ sung khi làm T40 (11/11):** edge cần public key, sổ kiosk và danh sách nhân viên bị thu hồi, vốn thuộc core. Để edge không đọc bảng `core`, core gửi **ảnh chụp cấu hình** xuống edge qua RabbitMQ (module `edgesync`): exchange fanout `tmc.edge-config`, mỗi edge một queue chỉ giữ bản mới nhất, gửi khi khởi động, sau mỗi thay đổi và mỗi 60 giây; mỗi ảnh chụp mang `epoch` (UUID của database core) và `version`; edge áp bản có `epoch` khác bản đang giữ hoặc `version` lớn hơn, nên reset database core không làm edge kẹt ở cấu hình cũ. Đây là chiều ngược lại của ADR-07, không thêm hạ tầng mới. Không chọn cho edge đọc thẳng `core.*` (hỏng khi tách máy theo ADR-06) hay gọi REST đồng bộ sang core (edge phụ thuộc core còn sống).
 
 **Bên trong mỗi module:** chỉ `qr` và `attendance` (2 module code thật ở M2) chia theo kiểu ports & adapters nhẹ:
 

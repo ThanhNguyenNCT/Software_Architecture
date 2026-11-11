@@ -16,7 +16,7 @@ Source for the one module M2 implements end to end: **attendance event recording
 
 - API shapes come from `docs/api/openapi.yaml` and `docs/api/turnstile-mock.yaml`, not from code. Change the contract first.
 - Stack and code-architecture choices: `docs/design/tech-stack.md`. UI: `docs/design/DESIGN-SYSTEM.md` and `docs/design/tokens.css`.
-- `code/README.md` (Vietnamese) lists ports: backend 8080, web-portal 5173, kiosk 5174, turnstile-mock 8081, hr-mock 8082, PostgreSQL 5432, RabbitMQ 5672/15672. Its "compose only has PostgreSQL + RabbitMQ" line is outdated: compose now also builds `backend`.
+- `code/README.md` (Vietnamese) lists ports: backend 8080, web-portal 5173, kiosk 5174, turnstile-mock 8081, hr-mock 8082, PostgreSQL 5432, RabbitMQ 5672/15672.
 
 ## Rules
 
