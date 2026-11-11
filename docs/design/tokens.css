@@ -15,6 +15,9 @@
    4. shadcn/ui: các biến --background, --foreground, --primary... ở cuối
       :root đã trỏ về token, nên component copy vào dùng được ngay.
    5. Đổi sang nền sáng: <html data-theme="light">. Mặc định là tối.
+   Hướng dẫn đầy đủ (bảng token, component, trạng thái, chữ tiếng Việt):
+   docs/design/DESIGN-SYSTEM.md. Bổ sung 11/11: focus, cỡ chạm, icon,
+   bảng màu kiosk cố định, khối @theme khớp tên lớp của shadcn.
    Quy tắc cứng: vùng QR luôn đen trên trắng (--qr-fg / --qr-bg), không theo
    theme, vì camera đọc màn hình điện thoại dễ lóa.
    ===================================================================== */
@@ -111,6 +114,39 @@
   --z-dialog: 40;
   --z-toast: 50;
 
+  /* ---- Bổ sung 11/11/2026 (xem DESIGN-SYSTEM.md) ---- */
+  /* Focus: vòng vàng trên nền tối, vàng đậm trên nền sáng (vàng #f2c200
+     trên nền sáng chỉ đạt 1.4:1, không đủ 3:1 cho viền focus) */
+  --focus-ring: var(--accent);
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  /* Cỡ chạm tối thiểu: mọi nút, ô nhập, công tắc */
+  --touch-min: 48px;
+  --touch-kiosk: 64px;      /* nút trên kiosk, bấm khi đứng */
+  /* Icon (Tabler outline, nét 1.75; glyph kết quả kiosk nét 2.4) */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 28px;
+  --radius-qr: 14px;        /* khung trắng quanh QR */
+
+  /* Màn quét của kiosk: luôn tối, không đổi theo data-theme, vì camera
+     và người đứng trước cổng cần cùng một độ tương phản ở mọi sảnh.
+     Màn thiết lập, xin quyền, chứng chỉ vẫn theo theme. */
+  --kiosk-bg: #0f1113;
+  --kiosk-fg: #ebe9e4;
+  --kiosk-sub: #cfd2d5;
+  --kiosk-line: #2a2f34;
+  --kiosk-panel: #1a1d21;            /* nửa kết quả khi chờ quét */
+  --kiosk-ok: #1f8f45;   --kiosk-on-ok: #06140a;     /* 4.6:1 */
+  --kiosk-bad: #5c1517;  --kiosk-on-bad: #ebe9e4;    /* 11:1 */
+  --kiosk-bad-glyph: #ff6b6f;
+  --kiosk-warn: #c98612; --kiosk-on-warn: #1d1302;   /* 6.0:1 */
+  --kiosk-info: #173a63; --kiosk-on-info: #ebe9e4;   /* 9.5:1 */
+  --kiosk-badge-ok: #5fe08a;
+  --kiosk-badge-warn: #f7b84a;
+  --kiosk-badge-bad: #ff8a8d;
+  --kiosk-viewfinder: #f4f4f2;
+
   /* ---- Cầu nối cho shadcn/ui (tên biến shadcn mong đợi) ---- */
   --background: var(--bg);
   --foreground: var(--fg);
@@ -126,7 +162,7 @@
   --destructive: var(--bad);
   --border: var(--line);
   --input: var(--line-strong);
-  --ring: var(--accent);
+  --ring: var(--focus-ring);
   --radius: var(--radius-md);
 }
 
@@ -147,6 +183,7 @@
   --on-accent: #16181a;
   --accent-ink: #7a5f00;   /* vàng đậm để chữ đạt 4.5:1 trên nền sáng */
   --accent-soft: rgb(242 194 0 / 0.22);
+  --focus-ring: var(--accent-ink);
   --ok: #157a3b;   --on-ok: #ffffff;
   --bad: #b8262b;  --on-bad: #ffffff;
   --warn: #8f5300; --on-warn: #ffffff;
@@ -170,7 +207,17 @@
 
 /* ---------------------------------------------------------------------
    Tailwind v4: dán khối này vào CSS chính (sau @import "tailwindcss")
+   Sửa 11/11: tên lớp theo nghĩa của shadcn. shadcn dùng bg-accent cho nền
+   hover và bg-muted cho nền phụ, nên hai tên này trỏ về mặt xám, KHÔNG
+   trỏ về biến --accent (vàng) và --muted (chữ phụ) của file này.
+     vàng nhấn  -> bg-primary, text-primary-foreground, text-accent-ink,
+                   bg-accent-soft, ring-ring
+     chữ phụ    -> text-muted-foreground (hoặc text-subtle)
+   Biến CSS giữ nguyên tên; CSS thuần (gate-simulator) vẫn dùng var(--accent).
+   Bo góc: rounded-sm/md = nút, input (6px); rounded-lg/xl = card, dialog (10px).
    ---------------------------------------------------------------------
+@custom-variant dark (&:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -179,27 +226,58 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
-  --color-muted: var(--muted);
   --color-subtle: var(--subtle);
-  --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
-  --color-ok: var(--ok);
-  --color-bad: var(--bad);
-  --color-warn: var(--warn);
-  --color-info: var(--info);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);     --color-on-ok: var(--on-ok);     --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);   --color-on-bad: var(--on-bad);   --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn); --color-on-warn: var(--on-warn); --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info); --color-on-info: var(--on-info); --color-info-soft: var(--info-soft);
+  --color-qr-fg: var(--qr-fg);
+  --color-qr-bg: var(--qr-bg);
+  --color-kiosk-bg: var(--kiosk-bg);
+  --color-kiosk-fg: var(--kiosk-fg);
+  --color-kiosk-sub: var(--kiosk-sub);
+  --color-kiosk-line: var(--kiosk-line);
+  --color-kiosk-panel: var(--kiosk-panel);
+  --color-kiosk-ok: var(--kiosk-ok);     --color-kiosk-on-ok: var(--kiosk-on-ok);
+  --color-kiosk-bad: var(--kiosk-bad);   --color-kiosk-on-bad: var(--kiosk-on-bad);
+  --color-kiosk-warn: var(--kiosk-warn); --color-kiosk-on-warn: var(--kiosk-on-warn);
+  --color-kiosk-info: var(--kiosk-info); --color-kiosk-on-info: var(--kiosk-on-info);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
+
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-device);
+  --text-kiosk: var(--text-kiosk);
+  --text-kiosk-sub: var(--text-kiosk-sub);
+  --radius-md: var(--radius-sm);
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius-md);
+  --radius-device: var(--radius-device);
+  --radius-qr: var(--radius-qr);
+  --shadow-card: var(--shadow-1);
+  --shadow-raised: var(--shadow-2);
   --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
 }
 --------------------------------------------------------------------- */

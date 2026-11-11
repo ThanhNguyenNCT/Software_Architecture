@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMC Design System</title>
+<meta name="description" content="Living style guide for the TMC dynamic-QR attendance frontends: tokens and every component state for kiosk, web-portal, /panel and the gate page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Fira+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap&subset=vietnamese">
+<!-- Tokens are linked, not copied, so this page always shows the current docs/design/tokens.css -->
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ---------- page chrome (style guide only, not part of the system) ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);font-size:var(--text-base);line-height:var(--leading-body)}
+h1,h2,h3,h4{font-family:var(--font-display);line-height:var(--leading-tight);margin:0}
+h1{font-size:var(--text-3xl);font-weight:800}
+h2{font-size:var(--text-2xl);font-weight:800}
+h3{font-size:var(--text-lg);font-weight:700}
+h4{font-size:var(--text-sm);font-weight:700}
+p{margin:0}
+code,.mono{font-family:var(--font-mono)}
+code{font-size:.9em;color:var(--accent-ink)}
+a{color:var(--accent-ink)}
+:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.skip{position:absolute;left:12px;top:-60px;z-index:var(--z-toast);background:var(--primary);color:var(--on-accent);padding:10px 14px;border-radius:var(--radius-sm);font-weight:700}
+.skip:focus{top:12px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.topbar{position:sticky;top:0;z-index:var(--z-sticky);background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:800;white-space:nowrap}
+.brand-mark{width:22px;height:22px;border-radius:5px;background:var(--hazard);flex:none}
+.topnav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{color:var(--muted);text-decoration:none;font-size:var(--text-sm);font-weight:600;padding:8px 10px;border-radius:var(--radius-sm);white-space:nowrap}
+.topnav a:hover{background:var(--surface-2);color:var(--fg)}
+main{padding-bottom:64px}
+.intro{padding:40px 0 8px;display:grid;gap:12px}
+.lede{color:var(--muted);max-width:70ch}
+.block{padding:40px 0 0;scroll-margin-top:70px}
+.sec-head{display:grid;gap:6px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sec-head p{color:var(--muted);max-width:75ch;font-size:var(--text-sm)}
+.sub-h{margin:28px 0 12px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sub-h .note{color:var(--muted);font-size:var(--text-sm);font-family:var(--font-sans);font-weight:400}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.grid-wide{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.spec{display:grid;gap:8px;align-content:start}
+.spec-lab{font-size:var(--text-xs);font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.spec-lab code{text-transform:none;letter-spacing:0;font-weight:400}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md)}
+table{border-collapse:collapse;width:100%;font-size:var(--text-sm)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+/* ---------- tokens display ---------- */
+.sw{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--surface)}
+.sw .chip{height:64px;border-bottom:1px solid var(--line)}
+.sw .meta{padding:8px 10px;display:grid;gap:2px;font-size:var(--text-xs)}
+.sw .meta b{font-family:var(--font-mono);font-size:var(--text-xs)}
+.sw .meta span{color:var(--muted)}
+.sw-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.type-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.type-row .tk{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--muted)}
+.space-row{display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:var(--text-xs)}
+.space-row i{display:block;height:14px;background:var(--accent);border-radius:2px}
+.space-row span{width:90px;color:var(--muted)}
+.box-demo{height:90px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);font-family:var(--font-mono);font-size:var(--text-xs);color:var(--muted)}
+.motion-track{position:relative;height:40px;background:var(--surface-2);border-radius:var(--radius-sm);overflow:hidden}
+.motion-track i{position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:var(--radius-sm);background:var(--accent)}
+.motion-track.go i{transform:translateX(calc(var(--w,200px) - 40px))}
+.zstack{position:relative;height:150px}
+.zstack div{position:absolute;width:62%;height:56px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);padding:6px 10px;font-family:var(--font-mono);font-size:var(--text-xs);box-shadow:var(--shadow-2)}
+
+/* ---------- system primitives (codified from mockup-m2.html) ---------- */
+.i{width:var(--icon-md);height:var(--icon-md);flex:none;stroke-width:1.75}
+.i-sm{width:var(--icon-sm);height:var(--icon-sm)}
+.i-lg{width:var(--icon-lg);height:var(--icon-lg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--touch-min);padding:0 16px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--fg);font:inherit;font-weight:600;font-size:var(--text-sm);cursor:pointer;white-space:nowrap;touch-action:manipulation;transition:background-color var(--dur-fast),transform var(--dur-fast)}
+.btn:hover{background:var(--surface-3)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.btn-primary:hover{background:color-mix(in oklab,var(--accent) 88%,#000)}
+.btn-danger{background:transparent;color:var(--bad);border-color:color-mix(in oklab,var(--bad) 50%,transparent)}
+.btn-danger:hover{background:var(--bad-soft)}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.btn.focus{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.btn-kiosk{min-height:var(--touch-kiosk);font-size:var(--text-lg);padding:0 24px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;flex:none}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .8s linear infinite}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--radius-pill);font-size:var(--text-xs);font-weight:600;border:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+.badge.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.badge.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.badge.info{color:var(--info);background:var(--info-soft);border-color:transparent}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius-sm);font-size:13px;line-height:1.45;border:1px solid var(--line);background:var(--surface-2)}
+.alert.warn{background:var(--warn-soft);border-color:color-mix(in oklab,var(--warn) 45%,transparent)}
+.alert.warn .i{color:var(--warn)}
+.alert.info{background:var(--info-soft);border-color:color-mix(in oklab,var(--info) 40%,transparent)}
+.alert.info .i{color:var(--info)}
+.alert.bad{background:var(--bad-soft);border-color:color-mix(in oklab,var(--bad) 45%,transparent)}
+.alert.bad .i{color:var(--bad)}
+.field{display:grid;gap:6px}
+.field label,.field .lab{font-size:var(--text-sm);font-weight:600}
+.field input{height:var(--touch-min);border-radius:var(--radius-sm);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--fg);padding:0 12px;font:inherit;font-size:16px;width:100%;min-width:0}
+.field input:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.field.err input{border-color:var(--bad)}
+.help{font-size:12px;color:var(--muted)}
+.error{font-size:13px;color:var(--bad);display:flex;gap:6px;align-items:flex-start}
+.pw{position:relative}
+.pw input{padding-right:52px}
+.pw button{position:absolute;right:0;top:0;width:var(--touch-min);height:var(--touch-min);border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:var(--radius-sm)}
+.switch{position:relative;width:48px;height:28px;border-radius:14px;border:0;background:var(--line-strong);cursor:pointer;flex:none;transition:background-color var(--dur-base)}
+.switch::before{content:"";position:absolute;inset:-10px 0}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#f4f4f2;transition:transform var(--dur-base) var(--ease-out)}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+input[type=range]{width:100%;accent-color:var(--accent);height:var(--touch-min);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-1);padding:16px}
+
+/* ---------- device frames ---------- */
+.phone{width:min(100%,300px);height:560px;border-radius:var(--radius-device);border:8px solid #0b0c0d;background:#0b0c0d;box-shadow:var(--shadow-2);overflow:hidden;display:flex;flex-direction:column;container-type:inline-size;margin:0 auto}
+.phone .screen{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--bg)}
+
+/* ---------- kiosk (fixed dark palette) ---------- */
+.k{display:flex;flex-direction:column;flex:1;min-height:0;background:var(--kiosk-bg);color:var(--kiosk-fg)}
+.k-top{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--kiosk-line);flex-wrap:wrap}
+.k-top .st{font-weight:700;font-size:12px}
+.k-top .clock{margin-left:auto;font-family:var(--font-mono);font-weight:700;font-size:12px}
+.kb{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;white-space:nowrap}
+.kb .i{width:13px;height:13px}
+.kb.ok{background:rgb(60 207 107 / .16);color:var(--kiosk-badge-ok)}
+.kb.warn{background:rgb(245 165 36 / .18);color:var(--kiosk-badge-warn)}
+.kb.bad{background:rgb(255 107 111 / .18);color:var(--kiosk-badge-bad)}
+.k-split{flex:1;min-height:0;display:grid;grid-template-rows:38% 1fr}
+.k-cam{position:relative;overflow:hidden;background:radial-gradient(60% 60% at 50% 45%,#3a3530,#15171a 75%)}
+.k-cam .vf{position:absolute;left:50%;top:55%;width:min(62%,140px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.vf i{position:absolute;width:24%;height:24%;border:3px solid var(--kiosk-viewfinder)}
+.vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.vf .scanline{position:absolute;left:8%;right:8%;top:12%;height:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+@media (prefers-reduced-motion:no-preference){.k-cam[data-cam="idle"] .scanline{animation:scan 2.2s ease-in-out infinite alternate}}
+@keyframes scan{to{top:86%}}
+.vf .shot{position:absolute;inset:14%;background:var(--qr-bg);border-radius:4px;padding:3px}
+.vf .shot svg{width:100%;height:100%;display:block}
+.cam-tag{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;color:var(--kiosk-fg);background:rgb(0 0 0 / .55);padding:3px 8px;border-radius:4px}
+.cam-tag .rec{width:7px;height:7px;border-radius:50%;background:var(--kiosk-bad-glyph)}
+.k-cam[data-cam="off"],.k-cam[data-cam="denied"]{background:#15171a}
+.k-cam[data-cam="off"] .vf,.k-cam[data-cam="denied"] .vf{opacity:.25}
+.cam-msg{position:absolute;inset:auto 8px 10px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--kiosk-sub);display:flex;gap:6px;justify-content:center;align-items:center}
+.k-res{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 16px;background:var(--kiosk-panel);color:var(--kiosk-fg);min-height:0;overflow:hidden;transition:background-color var(--dur-base)}
+@media (prefers-reduced-motion:no-preference){.k-res{animation:kin var(--dur-slow) var(--ease-out)}}
+@keyframes kin{from{opacity:0;transform:translateY(12px)}}
+.k-res .big{font-family:var(--font-display);font-weight:800;font-size:clamp(1.35rem,9cqi,2.2rem);line-height:1.08;letter-spacing:-0.015em}
+.k-res .who{font-weight:700;font-size:clamp(1rem,6cqi,1.3rem)}
+.k-res .sub{font-size:clamp(.82rem,4.4cqi,1rem);line-height:1.4;color:var(--kiosk-sub)}
+.k-res .chips{display:flex;flex-wrap:wrap;gap:6px}
+.k-res .chip{font-family:var(--font-mono);font-size:11px;padding:3px 8px;border-radius:4px;border:1px solid rgb(255 255 255 / .22)}
+.k-res .glyph{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgb(255 255 255 / .1)}
+.k-res .glyph .i{width:24px;height:24px;stroke-width:2.4}
+.k-res .checks{display:grid;gap:4px;font-size:13px}
+.k-res .checks div{display:flex;gap:6px;align-items:center}
+.k-res .checks div.wait{opacity:.45}
+.k-res .prog{height:6px;border-radius:3px;background:rgb(255 255 255 / .15);overflow:hidden}
+.k-res .prog i{display:block;height:100%;background:var(--info)}
+.k[data-tone="ok"] .k-res{background:var(--kiosk-ok);color:var(--kiosk-on-ok)}
+.k[data-tone="ok"] .k-res .sub{color:var(--kiosk-on-ok)}
+.k[data-tone="ok"] .k-res .chip,.k[data-tone="warn"] .k-res .chip{border-color:rgb(0 0 0 / .3)}
+.k[data-tone="ok"] .k-res .glyph{background:rgb(0 0 0 / .18)}
+.k[data-tone="bad"] .k-res{background:var(--kiosk-bad);color:var(--kiosk-on-bad)}
+.k[data-tone="bad"] .k-res .glyph{background:var(--kiosk-bad-glyph);color:#1f0809}
+.k[data-tone="warn"] .k-res{background:var(--kiosk-warn);color:var(--kiosk-on-warn)}
+.k[data-tone="warn"] .k-res .sub{color:var(--kiosk-on-warn)}
+.k[data-tone="warn"] .k-res .glyph{background:rgb(0 0 0 / .16)}
+.k[data-tone="info"] .k-res{background:var(--kiosk-info);color:var(--kiosk-on-info)}
+.k[data-tone="info"] .k-res .prog i{background:#7cb7ff}
+.k-block{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:20px 18px;background:var(--kiosk-bad);color:var(--kiosk-on-bad);background-image:repeating-linear-gradient(-45deg,rgb(0 0 0 / .12) 0 12px,transparent 12px 24px)}
+.state-cap{display:grid;gap:4px;font-size:var(--text-sm)}
+.state-cap b{font-family:var(--font-display)}
+.state-cap span{color:var(--muted);font-size:var(--text-xs)}
+
+/* ---------- web-portal ---------- */
+.pa{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg)}
+.pa-body{flex:1;min-height:0;padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.pa-title{font-family:var(--font-display);font-weight:800;font-size:var(--text-xl)}
+.login-hero{display:grid;gap:6px;justify-items:start;padding:12px 0 4px}
+.qr-who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--muted)}
+.qr-who b{color:var(--fg);font-size:var(--text-sm)}
+.qr-card{position:relative;background:var(--qr-bg);border-radius:var(--radius-qr);display:grid;place-items:center}
+.qr-card > svg{width:100%;height:auto;display:block;shape-rendering:crispEdges}
+.qr-stale{position:absolute;inset:0;border-radius:var(--radius-qr);display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;background:rgb(255 255 255 / .88);color:#1c1e20;font-weight:700;padding:16px}
+.qr-meta{display:flex;align-items:center;gap:12px;min-height:var(--touch-min)}
+.qr-meta .t{display:grid;gap:2px;font-size:12px;color:var(--muted);min-width:0}
+.qr-meta .t b{color:var(--fg);font-size:var(--text-sm)}
+.ring{position:relative;width:48px;height:48px;flex:none}
+.ring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}
+.ring .trk{stroke:var(--surface-3)}
+.ring .bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 250ms linear}
+.ring.low .bar{stroke:var(--warn)}
+.ring.wait .bar{stroke:var(--line-strong)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--font-mono);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.hint{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.pa-nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--surface)}
+.pa-nav span{display:grid;justify-items:center;gap:2px;padding:6px 0;min-height:56px;align-content:center;font-size:11px;font-weight:600;color:var(--muted)}
+.pa-nav span[aria-current]{color:var(--accent-ink)}
+
+/* ---------- panel ---------- */
+.window{border:1px solid var(--line);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);box-shadow:var(--shadow-2)}
+.win-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--muted);overflow:hidden;white-space:nowrap}
+.win-dots{display:flex;gap:5px}.win-dots i{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
+.panel{padding:14px;display:grid;gap:14px}
+.pcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.pcard{display:grid;gap:10px;align-content:start;padding:14px;border-radius:var(--radius-md);border:1px solid var(--line);background:var(--surface-2)}
+.pcard h4{display:flex;align-items:center;gap:8px}
+.pcard code{display:block;font-size:12px;background:var(--bg);padding:6px 8px;border-radius:4px;overflow-wrap:anywhere}
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:var(--touch-min);font-weight:600;font-size:var(--text-sm)}
+.rng .top{display:flex;justify-content:space-between;font-size:var(--text-sm);font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:var(--text-sm)}
+.kv span{color:var(--muted)}
+.obx{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obx div{padding:10px;border-radius:var(--radius-sm);background:var(--bg);display:grid;gap:2px}
+.obx b{font-family:var(--font-mono);font-size:var(--text-2xl);line-height:1}
+.obx span{font-size:12px;color:var(--muted)}
+.obx .lost b{color:var(--warn)}
+.ack{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dialog-demo{position:relative;border-radius:var(--radius-md);background:var(--scrim);padding:18px;display:grid;place-items:center;min-height:220px}
+.dialog-demo .card{max-width:340px;display:grid;gap:12px;box-shadow:var(--shadow-2)}
+
+/* ---------- gate page ---------- */
+.banner{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 20px;border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--line);min-height:170px}
+.banner .kick{display:flex;align-items:center;gap:8px;font-weight:700;font-size:var(--text-sm)}
+.banner .name{font-family:var(--font-display);font-weight:800;font-size:clamp(1.4rem,2.4vw,2rem);line-height:1.1}
+.banner .det{color:var(--muted);font-size:var(--text-sm)}
+.banner[data-tone="ok"]{background:var(--ok-soft);border-color:color-mix(in oklab,var(--ok) 50%,transparent)}
+.banner[data-tone="ok"] .kick{color:var(--ok)}
+.banner[data-tone="bad"]{background:var(--bad-soft);border-color:color-mix(in oklab,var(--bad) 50%,transparent)}
+.banner[data-tone="bad"] .kick{color:var(--bad)}
+.banner[data-tone="warn"]{background:var(--warn-soft);border-color:color-mix(in oklab,var(--warn) 50%,transparent)}
+.banner[data-tone="warn"] .kick{color:var(--warn)}
+.gate-mini{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-md);background:var(--gate-bg);color:var(--gate-fg);border:1px solid var(--line)}
+.gate-mini .led{width:12px;height:12px;border-radius:50%;background:var(--gate-steel);box-shadow:0 0 8px currentColor;flex:none}
+.gate-mini[data-state="ok"] .led{background:var(--gate-ok)}
+.gate-mini[data-state="warn"] .led{background:var(--gate-warn)}
+.gate-mini[data-state="bad"] .led{background:var(--gate-bad)}
+.flaps{display:flex;gap:2px;margin-left:auto;width:64px;height:30px;align-items:center;overflow:hidden;border-left:4px solid var(--gate-steel);border-right:4px solid var(--gate-steel);flex:none}
+.flaps i{flex:1;height:10px;border-radius:2px;background:color-mix(in oklab,var(--gate-steel) 70%,transparent);transition:transform var(--dur-gate) var(--ease-out)}
+.gate-mini[data-state="ok"] .flaps i:first-child,.gate-mini[data-state="warn"] .flaps i:first-child{transform:translateX(-100%)}
+.gate-mini[data-state="ok"] .flaps i:last-child,.gate-mini[data-state="warn"] .flaps i:last-child{transform:translateX(100%)}
+.gate-mini[data-state="bad"] .flaps i{background:var(--gate-bad)}
+.gate-mini .t{font-weight:700;font-size:var(--text-sm)}
+
+/* ---------- theme switch ---------- */
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden;flex:none}
+.seg button{min-height:40px;min-width:48px;padding:0 10px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--text-sm);font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--fg)}
+@media (max-width:640px){.topnav{display:none}.type-row{grid-template-columns:1fr}.brand{flex:1}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-alert-triangle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /> <path d="M12 16h.01" /></symbol><symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M5.7 5.7l12.6 12.6" /></symbol><symbol id="i-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /> <path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol><symbol id="i-cloud-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" /> <path d="M9 15l3 -3l3 3" /> <path d="M12 12l0 9" /></symbol><symbol id="i-door-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 12v.01" /> <path d="M3 21h18" /> <path d="M5 21v-16a2 2 0 0 1 2 -2h6m4 10.5v7.5" /> <path d="M21 7h-7m3 -3l-3 3l3 3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /> <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></symbol><symbol id="i-info-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" /></symbol><symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z" /> <path d="M15 9h.01" /></symbol><symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /> <path d="M8 11v-4a4 4 0 1 1 8 0v4" /></symbol><symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /> <path d="M9 12h12l-3 -3" /> <path d="M18 15l3 -3" /></symbol><symbol id="i-qrcode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M7 17l0 .01" /> <path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M7 7l0 .01" /> <path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /> <path d="M17 7l0 .01" /> <path d="M14 14l3 0" /> <path d="M20 14l0 .01" /> <path d="M14 14l0 3" /> <path d="M14 20l3 0" /> <path d="M17 17l3 0" /> <path d="M20 17l0 3" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v-3a3 3 0 0 1 3 -3h13m-3 -3l3 3l-3 3" /> <path d="M20 12v3a3 3 0 0 1 -3 3h-13m3 3l-3 -3l3 -3" /></symbol><symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v-1a2 2 0 0 1 2 -2h2" /> <path d="M4 17v1a2 2 0 0 0 2 2h2" /> <path d="M16 4h2a2 2 0 0 1 2 2v1" /> <path d="M16 20h2a2 2 0 0 0 2 -2v-1" /> <path d="M5 12l14 0" /></symbol><symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" /> <path d="M3 12m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z" /> <path d="M7 8l0 .01" /> <path d="M7 16l0 .01" /></symbol><symbol id="i-server-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12h-6a3 3 0 0 1 -3 -3v-2c0 -1.083 .574 -2.033 1.435 -2.56m3.565 -.44h10a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-2" /> <path d="M16 12h2a3 3 0 0 1 3 3v2m-1.448 2.568a2.986 2.986 0 0 1 -1.552 .432h-12a3 3 0 0 1 -3 -3v-2a3 3 0 0 1 3 -3h6" /> <path d="M7 8v.01" /> <path d="M7 16v.01" /> <path d="M3 3l18 18" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /> <path d="M15 19l2 2l4 -4" /></symbol><symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /> <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a8 8 0 0 1 11.314 0" /> <path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0" /></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18l.01 0" /> <path d="M9.172 15.172a4 4 0 0 1 5.656 0" /> <path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /> <path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /> <path d="M3 3l18 18" /></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></symbol><symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8l0 4l2 2" /> <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" /></symbol></defs></svg>
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>TMC Design System</div>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#tokens">Tokens</a><a href="#base">Base</a><a href="#kiosk">Kiosk</a><a href="#portal">Web-portal</a><a href="#panel">/panel</a><a href="#gate">Gate page</a><a href="#slugs">Slug map</a>
+    </nav>
+    <div class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="dark" aria-pressed="true">Dark</button>
+      <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+  <div class="intro">
+    <h1>TMC Design System</h1>
+    <p class="lede">Living style guide for the M2 frontends (theme "Xưởng công nghiệp"). Every value on this page comes from <code>tokens.css</code>; the rules and the full copy deck live in <code>DESIGN-SYSTEM.md</code>. UI strings are Vietnamese, notes are English. Toggle the theme at the top right: the kiosk scan screen and the QR stay the same on purpose.</p>
+  </div>
+
+  <!-- ===================== TOKENS ===================== -->
+  <section class="block" id="tokens" aria-labelledby="tok-h">
+    <div class="sec-head"><h2 id="tok-h">Tokens</h2><p>Swatches read the live CSS variables, so the hex shown is what the current theme resolves to.</p></div>
+    <div id="swatches"></div>
+
+    <h3 class="sub-h">Typography <span class="note">Be Vietnam Pro (display), Fira Sans (body), JetBrains Mono (codes, timers)</span></h3>
+    <div id="types"></div>
+
+    <div class="grid-wide" style="margin-top:28px">
+      <div class="spec"><h3>Spacing (4 px rhythm)</h3><div id="spaces" style="display:grid;gap:6px"></div></div>
+      <div class="spec"><h3>Radius</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">
+          <div class="box-demo" style="border-radius:var(--radius-sm)">--radius-sm</div>
+          <div class="box-demo" style="border-radius:var(--radius-md)">--radius-md</div>
+          <div class="box-demo" style="border-radius:var(--radius-qr)">--radius-qr</div>
+          <div class="box-demo" style="border-radius:var(--radius-device)">--radius-device</div>
+          <div class="box-demo" style="border-radius:var(--radius-pill);height:44px">--radius-pill</div>
+        </div>
+      </div>
+      <div class="spec"><h3>Shadow</h3>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="box-demo" style="box-shadow:var(--shadow-1);border-radius:var(--radius-md)">--shadow-1</div>
+          <div class="box-demo" style="box-shadow:var(--shadow-2);border-radius:var(--radius-md)">--shadow-2</div>
+        </div>
+      </div>
+      <div class="spec"><h3>Motion</h3>
+        <div id="motions" style="display:grid;gap:8px"></div>
+        <button class="btn" type="button" id="playMotion">Play (respects reduced motion)</button>
+      </div>
+      <div class="spec"><h3>Z-index</h3>
+        <div class="zstack">
+          <div style="left:0;top:0;z-index:var(--z-base)">--z-base 0</div>
+          <div style="left:8%;top:22px;z-index:var(--z-sticky)">--z-sticky 20</div>
+          <div style="left:16%;top:44px;z-index:var(--z-overlay)">--z-overlay 30</div>
+          <div style="left:24%;top:66px;z-index:var(--z-dialog)">--z-dialog 40</div>
+          <div style="left:32%;top:88px;z-index:var(--z-toast);border-color:var(--accent)">--z-toast 50</div>
+        </div>
+      </div>
+      <div class="spec"><h3>Icons and touch</h3>
+        <div class="row">
+          <svg class="i i-sm"><use href="#i-check"/></svg><code>--icon-sm 16</code>
+          <svg class="i"><use href="#i-check"/></svg><code>--icon-md 20</code>
+          <svg class="i i-lg"><use href="#i-check"/></svg><code>--icon-lg 28</code>
+        </div>
+        <div class="row">
+          <button class="btn" type="button">--touch-min 48</button>
+          <button class="btn btn-primary btn-kiosk" type="button">--touch-kiosk 64</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== BASE ===================== -->
+  <section class="block" id="base" aria-labelledby="base-h">
+    <div class="sec-head"><h2 id="base-h">Base components</h2><p>shadcn/ui components after the edits listed in DESIGN-SYSTEM.md §5. One primary button per screen.</p></div>
+    <div class="grid-wide">
+      <div class="spec"><div class="spec-lab">Button <code>&lt;Button&gt;</code></div>
+        <div class="row">
+          <button class="btn btn-primary" type="button">Đăng nhập</button>
+          <button class="btn" type="button"><svg class="i i-sm"><use href="#i-refresh"/></svg>Thử lại</button>
+          <button class="btn btn-ghost" type="button">Đặt lại</button>
+          <button class="btn btn-danger" type="button"><svg class="i i-sm"><use href="#i-logout"/></svg>Đăng xuất</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="button" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Đang đăng nhập…</button>
+          <button class="btn" type="button" disabled>Disabled</button>
+          <button class="btn focus" type="button">Focus ring</button>
+        </div>
+      </div>
+      <div class="spec"><div class="spec-lab">Badge <code>&lt;Badge&gt;</code> — always icon or word, never color alone</div>
+        <div class="row">
+          <span class="badge ok"><svg class="i i-sm"><use href="#i-check"/></svg>đã ghi nhận</span>
+          <span class="badge warn"><svg class="i i-sm"><use href="#i-cloud-upload"/></svg>chờ đồng bộ</span>
+          <span class="badge bad"><svg class="i i-sm"><use href="#i-x"/></svg>Từ chối</span>
+          <span class="badge info"><svg class="i i-sm"><use href="#i-shield-check"/></svg>Đang xác minh</span>
+          <span class="badge">Chờ quét</span>
+        </div>
+      </div>
+      <div class="spec"><div class="spec-lab">Alert <code>&lt;Alert&gt;</code> — cause + next step</div>
+        <div class="alert warn" role="status"><svg class="i"><use href="#i-wifi-off"/></svg><span><b>Mất kết nối.</b> Không lấy được mã mới. Bật lại Wi-Fi hoặc 4G rồi bấm Thử lại.</span></div>
+        <div class="alert info"><svg class="i"><use href="#i-info-circle"/></svg><span>Mã QR chỉ hiện trên điện thoại đã đăng nhập. Không gửi ảnh chụp mã cho người khác.</span></div>
+        <div class="alert bad" role="alert"><svg class="i"><use href="#i-lock"/></svg><span><b>Tài khoản đã bị khóa.</b> Liên hệ phòng Nhân sự.</span></div>
+      </div>
+      <div class="spec"><div class="spec-lab">Field <code>&lt;Input&gt;</code> + label + help/error</div>
+        <div class="field"><label for="f1">Mã nhân viên</label><input id="f1" autocomplete="username" value="NV100042"><div class="help">Mã in trên thẻ nhân viên.</div></div>
+        <div class="field err"><label for="f2">Mật khẩu</label><input id="f2" type="password" value="sai-mat-khau" aria-invalid="true" aria-describedby="f2e"><div class="error" id="f2e"><svg class="i i-sm"><use href="#i-alert-triangle"/></svg><span>Sai mã nhân viên hoặc mật khẩu.</span></div></div>
+      </div>
+      <div class="spec"><div class="spec-lab">Switch, Slider <code>&lt;Switch&gt; &lt;Slider&gt;</code></div>
+        <div class="sw-row"><span>Đang chạy</span><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Backend"></button></div>
+        <div class="sw-row"><span>Đã dừng</span><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Backend"></button></div>
+        <div class="rng"><div class="top"><label for="s1">Độ trễ mở cổng</label><span class="mono">120 ms</span></div><input id="s1" type="range" min="0" max="3000" value="120"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== KIOSK ===================== -->
+  <section class="block" id="kiosk" aria-labelledby="k-h">
+    <div class="sec-head"><h2 id="k-h">Kiosk PWA (phone B)</h2><p>Scan screen uses the fixed <code>--kiosk-*</code> palette in both themes. Camera half on top (portrait) or left (landscape), result half below. Result text is a polite live region; denial copy always has a reason and a next step.</p></div>
+
+    <h3 class="sub-h">Top bar: online indicator + outbox badge</h3>
+    <div class="grid-wide" id="kTops"></div>
+
+    <h3 class="sub-h">Camera frame</h3>
+    <div class="grid" id="kCams"></div>
+
+    <h3 class="sub-h">Scan result card <span class="note">one card per state; slug shown under each</span></h3>
+    <div class="grid" id="kStates"></div>
+  </section>
+
+  <!-- ===================== PORTAL ===================== -->
+  <section class="block" id="portal" aria-labelledby="pa-h">
+    <div class="sec-head"><h2 id="pa-h">Web-portal (phone A)</h2><p>Login form and the full-screen QR. QR is always <code>--qr-fg</code> on <code>--qr-bg</code>, at least 60% of viewport width with a 4-module quiet zone (here it fills the width).</p></div>
+    <div class="grid" id="paScreens"></div>
+    <h3 class="sub-h">Countdown ring <span class="note">30 s, follows server timeStep; ≤ 5 s turns warn</span></h3>
+    <div class="row" id="rings" style="gap:24px"></div>
+  </section>
+
+  <!-- ===================== PANEL ===================== -->
+  <section class="block" id="panel-sec" aria-labelledby="p-h">
+    <span id="panel" style="position:relative;top:-70px"></span>
+    <div class="sec-head"><h2 id="p-h">Demo control panel (/panel)</h2><p>Route of web-portal, laptop window 2. Presenter-only; built from shadcn Card, Switch, Slider, Dialog, Table.</p></div>
+    <div class="window">
+      <div class="win-bar"><span class="win-dots"><i></i><i></i><i></i></span>http://localhost:5173/panel</div>
+      <div class="panel">
+        <div class="pcards">
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-server"/></svg>Máy chủ backend</h4>
+            <div class="sw-row"><span>Đang chạy</span><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Bật hoặc tắt backend"></button></div>
+            <code>docker compose stop backend</code>
+            <span class="help">Tắt thật bằng lệnh này khi demo. Công tắc ở đây chỉ để tập.</span>
+          </div>
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-server-off"/></svg>Máy chủ backend: stopped</h4>
+            <div class="sw-row"><span>Đã dừng</span><button class="switch" type="button" role="switch" aria-checked="false" aria-label="Bật hoặc tắt backend"></button></div>
+            <code>docker compose start backend</code>
+            <span class="help">Kiosk vẫn mở cổng, outbox tăng. Bật lại để xem đồng bộ.</span>
+          </div>
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-door-enter"/></svg>turnstile-mock</h4>
+            <div class="rng"><div class="top"><label for="lat">Độ trễ mở cổng</label><span class="mono">1500 ms</span></div><input id="lat" type="range" min="0" max="3000" step="20" value="1500"></div>
+            <div class="rng"><div class="top"><label for="fail">Tỉ lệ lỗi</label><span class="mono">20%</span></div><input id="fail" type="range" min="0" max="50" step="1" value="20"></div>
+            <span class="help">Gửi <code style="display:inline;padding:0;background:none">PUT /gates/config</code> khi thả tay.</span>
+          </div>
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-key"/></svg>Khóa ký Ed25519</h4>
+            <div class="kv"><span>Khóa đang dùng</span><b>keyVersion 3</b></div>
+            <button class="btn btn-danger" type="button"><svg class="i i-sm"><use href="#i-ban"/></svg>Thu hồi keyVersion 3</button>
+          </div>
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-cloud-upload"/></svg>Outbox từng kiosk</h4>
+            <div class="obx"><div><b>3</b><span>BD-K01 chờ gửi</span></div><div><b>0</b><span>BD-K02 chờ gửi</span></div></div>
+            <div class="ack"><svg class="i i-sm"><use href="#i-check"/></svg>Lô 01:02:10: 3/3 đã ack</div>
+          </div>
+          <div class="pcard">
+            <h4><svg class="i i-sm"><use href="#i-wifi-off"/></svg>Outbox: heartbeat lost</h4>
+            <div class="obx"><div class="lost"><b>?</b><span>BD-K01 mất heartbeat</span></div><div><b>0</b><span>BD-K02 chờ gửi</span></div></div>
+            <div class="ack"><svg class="i i-sm"><use href="#i-wifi-off"/></svg>BD-K01 mất heartbeat, số outbox chưa rõ</div>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <caption class="help" style="text-align:left;padding:8px 12px">Sự kiện chấm công mới nhất (8 dòng)</caption>
+            <thead><tr><th scope="col">Giờ</th><th scope="col">eventId</th><th scope="col">Kiosk</th><th scope="col">Nhân viên</th><th scope="col">Kết quả</th><th scope="col">Đã đồng bộ</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">07:42:18</td><td class="mono">0b8f3c2e</td><td>BD-K01</td><td>Nguyễn Văn An</td><td><span class="badge ok"><svg class="i i-sm"><use href="#i-check"/></svg>Vào ca</span></td><td><span class="badge ok"><svg class="i i-sm"><use href="#i-check"/></svg>đã ack</span></td></tr>
+              <tr><td class="mono">07:43:02</td><td class="mono">5e2a9d14</td><td>BD-K01</td><td>Trần Thị Bích Ngọc</td><td><span class="badge warn"><svg class="i i-sm"><use href="#i-server-off"/></svg>Vào ca, offline</span></td><td><span class="badge warn"><svg class="i i-sm"><use href="#i-cloud-upload"/></svg>chờ gửi</span></td></tr>
+              <tr><td class="mono">07:43:40</td><td class="mono">9c1d07aa</td><td>BD-K02</td><td>Nguyễn Văn An</td><td><span class="badge bad"><svg class="i i-sm"><use href="#i-x"/></svg>Từ chối: mã đã dùng</span></td><td><span class="badge ok"><svg class="i i-sm"><use href="#i-check"/></svg>đã ack</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="dialog-demo">
+          <div class="card" role="dialog" aria-labelledby="dlg-h" aria-modal="false">
+            <h3 id="dlg-h">Thu hồi keyVersion 3?</h3>
+            <p class="help" style="font-size:var(--text-sm)">Mã đã ký bằng khóa này sẽ bị kiosk từ chối ngay. Điện thoại nhân viên tự lấy mã mới ký bằng khóa v4.</p>
+            <div class="row" style="justify-content:flex-end"><button class="btn btn-ghost" type="button">Hủy</button><button class="btn btn-danger" type="button">Thu hồi</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== GATE ===================== -->
+  <section class="block" id="gate" aria-labelledby="g-h">
+    <div class="sec-head"><h2 id="g-h">Gate page (turnstile-mock /simulator)</h2><p>Static page; the 3D gate itself is <code>gates/gate-b.html</code> (<code>GateDemoB.open/offline/reject/reset</code>). Below: the result banner, gate status line and SSE badge it sits next to. 2D flaps here are only a stand-in.</p></div>
+    <div class="row" style="margin-bottom:16px">
+      <span class="badge ok"><svg class="i i-sm"><use href="#i-wifi"/></svg>SSE đã kết nối</span>
+      <span class="badge warn"><svg class="i i-sm"><use href="#i-wifi-off"/></svg>Mất SSE, đang polling</span>
+    </div>
+    <div class="grid-wide" id="gates"></div>
+  </section>
+
+  <!-- ===================== SLUGS ===================== -->
+  <section class="block" id="slugs" aria-labelledby="s-h">
+    <div class="sec-head"><h2 id="s-h">Problem slug → kiosk message</h2><p>Branch on <code>type</code> (slug), never on <code>title</code> or HTTP status. Same data as DESIGN-SYSTEM.md §7.</p></div>
+    <div class="tbl-wrap"><table><thead><tr><th scope="col">Slug</th><th scope="col">Kiosk heading</th><th scope="col">Role</th><th scope="col">Icon</th><th scope="col">Gate reason</th><th scope="col">Keeps scanning</th></tr></thead><tbody id="slugBody"></tbody></table></div>
+  </section>
+</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var html = document.documentElement;
+  function ico(n, c) { return '<svg class="i' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var QR = '<svg viewBox="-4 -4 53 53" role="img" aria-label="Mã QR động (vector valid-current-step)"><rect x="-4" y="-4" width="53" height="53" fill="var(--qr-bg)"/><path fill="var(--qr-fg)" d="M0 0h7v1h-7zM9 0h3v1h-3zM15 0h1v1h-1zM17 0h1v1h-1zM19 0h1v1h-1zM21 0h2v1h-2zM25 0h1v1h-1zM27 0h1v1h-1zM29 0h5v1h-5zM36 0h1v1h-1zM38 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h2v1h-2zM15 1h2v1h-2zM19 1h7v1h-7zM27 1h2v1h-2zM30 1h2v1h-2zM35 1h1v1h-1zM38 1h1v1h-1zM44 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM15 2h2v1h-2zM27 2h1v1h-1zM30 2h4v1h-4zM35 2h1v1h-1zM38 2h1v1h-1zM40 2h3v1h-3zM44 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h4v1h-4zM17 3h2v1h-2zM20 3h3v1h-3zM24 3h3v1h-3zM31 3h1v1h-1zM35 3h2v1h-2zM38 3h1v1h-1zM40 3h3v1h-3zM44 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h5v1h-5zM14 4h1v1h-1zM18 4h8v1h-8zM29 4h3v1h-3zM33 4h4v1h-4zM38 4h1v1h-1zM40 4h3v1h-3zM44 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM12 5h1v1h-1zM14 5h2v1h-2zM17 5h1v1h-1zM20 5h1v1h-1zM24 5h1v1h-1zM29 5h5v1h-5zM38 5h1v1h-1zM44 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM38 6h7v1h-7zM8 7h1v1h-1zM12 7h3v1h-3zM16 7h1v1h-1zM20 7h1v1h-1zM24 7h5v1h-5zM30 7h1v1h-1zM35 7h2v1h-2zM0 8h1v1h-1zM2 8h5v1h-5zM10 8h1v1h-1zM13 8h5v1h-5zM19 8h7v1h-7zM27 8h1v1h-1zM31 8h1v1h-1zM34 8h2v1h-2zM38 8h5v1h-5zM0 9h1v1h-1zM2 9h4v1h-4zM7 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM18 9h3v1h-3zM23 9h2v1h-2zM28 9h4v1h-4zM36 9h2v1h-2zM41 9h4v1h-4zM0 10h1v1h-1zM6 10h2v1h-2zM9 10h1v1h-1zM11 10h3v1h-3zM16 10h1v1h-1zM19 10h1v1h-1zM22 10h1v1h-1zM24 10h3v1h-3zM30 10h2v1h-2zM33 10h1v1h-1zM35 10h2v1h-2zM39 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM23 11h10v1h-10zM34 11h3v1h-3zM38 11h2v1h-2zM41 11h2v1h-2zM44 11h1v1h-1zM2 12h6v1h-6zM9 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM16 12h4v1h-4zM21 12h2v1h-2zM24 12h1v1h-1zM26 12h1v1h-1zM31 12h1v1h-1zM34 12h1v1h-1zM36 12h1v1h-1zM38 12h1v1h-1zM42 12h2v1h-2zM0 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM15 13h2v1h-2zM18 13h1v1h-1zM22 13h1v1h-1zM24 13h2v1h-2zM29 13h4v1h-4zM35 13h3v1h-3zM40 13h5v1h-5zM0 14h2v1h-2zM6 14h2v1h-2zM10 14h2v1h-2zM14 14h1v1h-1zM16 14h3v1h-3zM20 14h5v1h-5zM26 14h1v1h-1zM28 14h1v1h-1zM32 14h2v1h-2zM35 14h2v1h-2zM38 14h2v1h-2zM0 15h2v1h-2zM3 15h1v1h-1zM10 15h6v1h-6zM18 15h2v1h-2zM22 15h2v1h-2zM26 15h1v1h-1zM28 15h1v1h-1zM30 15h1v1h-1zM32 15h2v1h-2zM36 15h4v1h-4zM41 15h4v1h-4zM0 16h2v1h-2zM3 16h2v1h-2zM6 16h4v1h-4zM13 16h1v1h-1zM15 16h5v1h-5zM21 16h1v1h-1zM23 16h2v1h-2zM26 16h1v1h-1zM29 16h3v1h-3zM37 16h2v1h-2zM42 16h2v1h-2zM7 17h1v1h-1zM9 17h6v1h-6zM17 17h3v1h-3zM25 17h1v1h-1zM28 17h3v1h-3zM35 17h3v1h-3zM39 17h6v1h-6zM1 18h1v1h-1zM3 18h2v1h-2zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h4v1h-4zM15 18h4v1h-4zM21 18h4v1h-4zM26 18h3v1h-3zM30 18h1v1h-1zM32 18h2v1h-2zM35 18h4v1h-4zM41 18h1v1h-1zM0 19h1v1h-1zM2 19h2v1h-2zM7 19h4v1h-4zM17 19h1v1h-1zM19 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM29 19h1v1h-1zM32 19h3v1h-3zM37 19h1v1h-1zM39 19h4v1h-4zM44 19h1v1h-1zM1 20h1v1h-1zM3 20h6v1h-6zM10 20h3v1h-3zM16 20h9v1h-9zM29 20h1v1h-1zM31 20h1v1h-1zM33 20h2v1h-2zM36 20h8v1h-8zM0 21h2v1h-2zM4 21h1v1h-1zM8 21h4v1h-4zM13 21h1v1h-1zM17 21h2v1h-2zM20 21h1v1h-1zM24 21h2v1h-2zM27 21h5v1h-5zM35 21h2v1h-2zM40 21h1v1h-1zM42 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h2v1h-2zM13 22h3v1h-3zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h1v1h-1zM30 22h1v1h-1zM33 22h4v1h-4zM38 22h1v1h-1zM40 22h4v1h-4zM2 23h1v1h-1zM4 23h1v1h-1zM8 23h1v1h-1zM13 23h2v1h-2zM17 23h2v1h-2zM20 23h1v1h-1zM24 23h1v1h-1zM29 23h2v1h-2zM32 23h1v1h-1zM34 23h1v1h-1zM36 23h1v1h-1zM40 23h1v1h-1zM42 23h3v1h-3zM1 24h1v1h-1zM4 24h5v1h-5zM10 24h2v1h-2zM15 24h2v1h-2zM18 24h1v1h-1zM20 24h5v1h-5zM26 24h1v1h-1zM31 24h1v1h-1zM34 24h1v1h-1zM36 24h5v1h-5zM3 25h1v1h-1zM7 25h1v1h-1zM10 25h1v1h-1zM12 25h2v1h-2zM15 25h5v1h-5zM22 25h1v1h-1zM25 25h1v1h-1zM27 25h4v1h-4zM36 25h1v1h-1zM38 25h1v1h-1zM41 25h4v1h-4zM2 26h1v1h-1zM5 26h2v1h-2zM16 26h1v1h-1zM21 26h4v1h-4zM27 26h2v1h-2zM32 26h1v1h-1zM37 26h1v1h-1zM41 26h1v1h-1zM43 26h1v1h-1zM1 27h1v1h-1zM4 27h2v1h-2zM7 27h2v1h-2zM11 27h2v1h-2zM14 27h1v1h-1zM17 27h2v1h-2zM20 27h1v1h-1zM22 27h3v1h-3zM27 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM34 27h2v1h-2zM38 27h2v1h-2zM42 27h1v1h-1zM44 27h1v1h-1zM2 28h1v1h-1zM4 28h4v1h-4zM10 28h4v1h-4zM17 28h2v1h-2zM23 28h1v1h-1zM25 28h1v1h-1zM31 28h1v1h-1zM33 28h2v1h-2zM37 28h1v1h-1zM39 28h1v1h-1zM3 29h1v1h-1zM5 29h1v1h-1zM9 29h1v1h-1zM11 29h1v1h-1zM14 29h1v1h-1zM16 29h3v1h-3zM20 29h1v1h-1zM22 29h1v1h-1zM25 29h1v1h-1zM28 29h3v1h-3zM32 29h1v1h-1zM37 29h2v1h-2zM44 29h1v1h-1zM1 30h1v1h-1zM3 30h4v1h-4zM8 30h1v1h-1zM11 30h1v1h-1zM13 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM24 30h1v1h-1zM27 30h1v1h-1zM32 30h3v1h-3zM37 30h1v1h-1zM41 30h1v1h-1zM43 30h1v1h-1zM0 31h2v1h-2zM4 31h1v1h-1zM8 31h1v1h-1zM11 31h1v1h-1zM14 31h1v1h-1zM16 31h2v1h-2zM19 31h5v1h-5zM25 31h1v1h-1zM27 31h2v1h-2zM30 31h1v1h-1zM33 31h1v1h-1zM35 31h2v1h-2zM39 31h1v1h-1zM42 31h3v1h-3zM0 32h1v1h-1zM2 32h2v1h-2zM6 32h1v1h-1zM9 32h5v1h-5zM15 32h2v1h-2zM19 32h3v1h-3zM26 32h1v1h-1zM29 32h3v1h-3zM33 32h2v1h-2zM36 32h2v1h-2zM39 32h3v1h-3zM43 32h2v1h-2zM0 33h1v1h-1zM2 33h1v1h-1zM4 33h1v1h-1zM8 33h2v1h-2zM11 33h3v1h-3zM15 33h1v1h-1zM17 33h4v1h-4zM22 33h2v1h-2zM28 33h4v1h-4zM38 33h1v1h-1zM42 33h1v1h-1zM4 34h1v1h-1zM6 34h2v1h-2zM11 34h2v1h-2zM14 34h2v1h-2zM17 34h2v1h-2zM21 34h1v1h-1zM23 34h4v1h-4zM37 34h1v1h-1zM41 34h3v1h-3zM1 35h4v1h-4zM13 35h3v1h-3zM19 35h2v1h-2zM23 35h2v1h-2zM27 35h1v1h-1zM30 35h1v1h-1zM33 35h3v1h-3zM37 35h1v1h-1zM39 35h2v1h-2zM42 35h2v1h-2zM0 36h1v1h-1zM3 36h2v1h-2zM6 36h4v1h-4zM11 36h1v1h-1zM13 36h1v1h-1zM16 36h2v1h-2zM20 36h6v1h-6zM29 36h1v1h-1zM31 36h1v1h-1zM33 36h1v1h-1zM36 36h6v1h-6zM43 36h1v1h-1zM8 37h1v1h-1zM10 37h1v1h-1zM12 37h3v1h-3zM17 37h1v1h-1zM19 37h2v1h-2zM24 37h1v1h-1zM29 37h2v1h-2zM32 37h1v1h-1zM35 37h2v1h-2zM40 37h2v1h-2zM43 37h2v1h-2zM0 38h7v1h-7zM10 38h3v1h-3zM16 38h5v1h-5zM22 38h1v1h-1zM24 38h1v1h-1zM29 38h2v1h-2zM34 38h3v1h-3zM38 38h1v1h-1zM40 38h1v1h-1zM43 38h1v1h-1zM0 39h1v1h-1zM6 39h1v1h-1zM8 39h1v1h-1zM10 39h1v1h-1zM13 39h2v1h-2zM17 39h4v1h-4zM24 39h3v1h-3zM31 39h3v1h-3zM35 39h2v1h-2zM40 39h3v1h-3zM44 39h1v1h-1zM0 40h1v1h-1zM2 40h3v1h-3zM6 40h1v1h-1zM8 40h1v1h-1zM10 40h2v1h-2zM15 40h1v1h-1zM18 40h1v1h-1zM20 40h5v1h-5zM26 40h1v1h-1zM31 40h1v1h-1zM36 40h5v1h-5zM42 40h1v1h-1zM44 40h1v1h-1zM0 41h1v1h-1zM2 41h3v1h-3zM6 41h1v1h-1zM8 41h2v1h-2zM11 41h1v1h-1zM14 41h2v1h-2zM17 41h1v1h-1zM21 41h1v1h-1zM24 41h2v1h-2zM27 41h4v1h-4zM32 41h1v1h-1zM35 41h1v1h-1zM37 41h1v1h-1zM39 41h1v1h-1zM41 41h1v1h-1zM43 41h2v1h-2zM0 42h1v1h-1zM2 42h3v1h-3zM6 42h1v1h-1zM8 42h2v1h-2zM12 42h2v1h-2zM16 42h1v1h-1zM18 42h1v1h-1zM23 42h2v1h-2zM27 42h1v1h-1zM29 42h2v1h-2zM32 42h1v1h-1zM34 42h5v1h-5zM41 42h3v1h-3zM0 43h1v1h-1zM6 43h1v1h-1zM10 43h1v1h-1zM13 43h2v1h-2zM16 43h4v1h-4zM21 43h1v1h-1zM25 43h4v1h-4zM30 43h2v1h-2zM33 43h1v1h-1zM36 43h2v1h-2zM39 43h4v1h-4zM0 44h7v1h-7zM8 44h2v1h-2zM11 44h1v1h-1zM13 44h2v1h-2zM17 44h1v1h-1zM19 44h1v1h-1zM22 44h3v1h-3zM26 44h1v1h-1zM29 44h3v1h-3zM33 44h2v1h-2zM37 44h1v1h-1zM41 44h1v1h-1zM43 44h1v1h-1z"/></svg>';
+
+  /* ---- theme ---- */
+  function setTheme(t) {
+    html.setAttribute('data-theme', t);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-set') === t)); });
+    try { localStorage.setItem('tmc-ds-theme', t); } catch (e) { /* storage blocked */ }
+    paintSwatches();
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-theme-set]'); if (b) setTheme(b.getAttribute('data-theme-set')); });
+
+  /* ---- swatches ---- */
+  var GROUPS = [
+    ['Surfaces', ['bg', 'surface', 'surface-2', 'surface-3', 'line', 'line-strong', 'scrim']],
+    ['Text', ['fg', 'muted', 'subtle']],
+    ['Accent (one only)', ['accent', 'on-accent', 'accent-ink', 'accent-soft', 'focus-ring']],
+    ['Status (always + icon + text)', ['ok', 'on-ok', 'ok-soft', 'bad', 'on-bad', 'bad-soft', 'warn', 'on-warn', 'warn-soft', 'info', 'on-info', 'info-soft']],
+    ['QR (fixed)', ['qr-fg', 'qr-bg']],
+    ['Kiosk scan screen (fixed)', ['kiosk-bg', 'kiosk-panel', 'kiosk-fg', 'kiosk-sub', 'kiosk-ok', 'kiosk-on-ok', 'kiosk-bad', 'kiosk-bad-glyph', 'kiosk-warn', 'kiosk-on-warn', 'kiosk-info', 'kiosk-badge-ok', 'kiosk-badge-warn', 'kiosk-badge-bad']],
+    ['Gate page', ['gate-bg', 'gate-fg', 'gate-steel', 'gate-accent', 'gate-ok', 'gate-bad', 'gate-warn']]
+  ];
+  var swEl = $('#swatches');
+  swEl.innerHTML = GROUPS.map(function (g) {
+    return '<h3 class="sub-h">' + g[0] + '</h3><div class="sw-grid">' + g[1].map(function (v) {
+      return '<div class="sw"><div class="chip" style="background:var(--' + v + ')"></div><div class="meta"><b>--' + v + '</b><span data-v="' + v + '"></span></div></div>';
+    }).join('') + '</div>';
+  }).join('') + '<div class="sw" style="margin-top:12px"><div class="chip" style="background:var(--hazard);height:24px"></div><div class="meta"><b>--hazard</b><span>stripe for warnings, brand mark</span></div></div>';
+  function paintSwatches() {
+    var cs = getComputedStyle(html);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-v]'), function (el) { el.textContent = cs.getPropertyValue('--' + el.getAttribute('data-v')).trim(); });
+  }
+
+  /* ---- type, spacing, motion ---- */
+  var TYPES = [['--text-kiosk', 'display 800', 'Mời qua cổng'], ['--text-kiosk-sub', 'sans 400', 'Mã đã hết hạn, mở lại trang QR'], ['--text-3xl', 'display 800', 'Tiêu đề trang 36'], ['--text-2xl', 'display 800', 'Tiêu đề mục 28'], ['--text-xl', 'display 800', 'Tiêu đề màn hình 22'], ['--text-lg', 'display 700', 'Tiêu đề card 18'], ['--text-base', 'sans 400', 'Chữ thường 16: nội dung, ô nhập'], ['--text-sm', 'sans 600', 'Nhãn, nút, bảng 14'], ['--text-xs', 'sans 600', 'Badge, chú thích 12 (không dùng cho câu dài)']];
+  $('#types').innerHTML = TYPES.map(function (t) {
+    var disp = /display/.test(t[1]);
+    return '<div class="type-row"><span class="tk">' + t[0] + '<br>' + t[1] + '</span><span style="font-size:var(' + t[0] + ');font-family:var(' + (disp ? '--font-display' : '--font-sans') + ');font-weight:' + t[1].split(' ')[1] + ';line-height:var(--leading-tight)">' + t[2] + '</span></div>';
+  }).join('') + '<div class="type-row"><span class="tk">--font-mono 700</span><span class="mono" style="font-weight:700">BD-K01 · keyVersion 3 · 07:42:18</span></div>';
+  $('#spaces').innerHTML = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16].map(function (n) { return '<div class="space-row"><span>--space-' + n + '</span><i style="width:var(--space-' + n + ')"></i></div>'; }).join('');
+  var MOT = [['--dur-fast', '--ease-out', 'button press'], ['--dur-base', '--ease-out', 'state change'], ['--dur-slow', '--ease-out', 'kiosk result enters'], ['--dur-gate', '--ease-out', 'gate flaps open']];
+  $('#motions').innerHTML = MOT.map(function (m) { return '<div><div class="spec-lab"><code>' + m[0] + '</code> ' + m[2] + '</div><div class="motion-track" style="--d:var(' + m[0] + ')"><i style="transition:transform var(' + m[0] + ') var(' + m[1] + ')"></i></div></div>'; }).join('');
+  $('#playMotion').addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.motion-track'), function (t) { t.style.setProperty('--w', t.clientWidth + 'px'); t.classList.toggle('go'); });
+  });
+
+  /* ---- kiosk ---- */
+  function top(net, ob) {
+    var n = net === 'online' ? '<span class="kb ok">' + ico('wifi', 'i-sm') + 'Trực tuyến</span>' : net === 'server' ? '<span class="kb warn">' + ico('server-off', 'i-sm') + 'Mất máy chủ</span>' : '<span class="kb bad">' + ico('wifi-off', 'i-sm') + 'Mất Wi-Fi</span>';
+    return '<div class="k-top"><span class="st">BD-K01</span>' + n + (ob ? '<span class="kb warn">' + ico('cloud-upload', 'i-sm') + ob + ' chờ gửi</span>' : '') + '<span class="clock">07:42:18</span></div>';
+  }
+  function cam(mode) {
+    var shot = mode === 'shot' ? '<div class="shot">' + QR + '</div>' : '';
+    var msg = mode === 'off' ? '<div class="cam-msg">' + ico('ban', 'i-sm') + 'Camera đã tắt</div>' : mode === 'denied' ? '<div class="cam-msg">' + ico('camera', 'i-sm') + 'Chưa có quyền camera</div>' : '';
+    return '<div class="k-cam" data-cam="' + mode + '">' + (mode === 'idle' || mode === 'shot' ? '<span class="cam-tag"><span class="rec"></span>Camera sau</span>' : '') + '<div class="vf"><i></i><i></i><i></i><i></i>' + (mode === 'idle' ? '<span class="scanline"></span>' : '') + shot + '</div>' + msg + '</div>';
+  }
+  $('#kTops').innerHTML = [['online', 0, 'Online, empty outbox'], ['online', 2, 'Online, syncing 2 left'], ['server', 3, 'Backend down: amber, keeps granting'], ['wifi', 5, 'Wi-Fi lost: red badge, still verifies']].map(function (t) {
+    return '<div class="spec"><div class="k" style="border-radius:var(--radius-md);overflow:hidden">' + top(t[0], t[1]) + '</div><div class="state-cap"><span>' + t[2] + '</span></div></div>';
+  }).join('');
+  $('#kCams').innerHTML = [['idle', 'Idle: scan line moves (static under reduced motion)'], ['shot', 'Captured: frozen frame of the scanned QR'], ['denied', 'Permission denied'], ['off', 'Stopped (kiosk revoked)']].map(function (c) {
+    return '<div class="spec"><div class="k" style="height:200px;border-radius:var(--radius-md);overflow:hidden"><div class="k-split" style="grid-template-rows:1fr">' + cam(c[0]) + '</div></div><div class="state-cap"><span>' + c[1] + '</span></div></div>';
+  }).join('');
+
+  var S = [
+    { id: 'idle', name: 'Idle', tone: '', glyph: 'scan', big: 'Đưa mã QR vào khung', sub: 'Mở web TMC trên điện thoại, giữ màn hình cách camera khoảng 20 cm.', cam: 'idle' },
+    { id: 'verifying', name: 'Verifying (local steps 1–5, then claim)', tone: 'info', glyph: 'shield-check', big: 'Đang xác minh', checks: true },
+    { id: 'granted', name: 'Granted', tone: 'ok', glyph: 'check', big: 'Mời qua cổng', who: 'Nguyễn Văn An', sub: 'NV100042 · Vào ca 07:42:18', chips: ['Cổng BD-G01 đã mở', 'Đã gửi máy chủ'] },
+    { id: 'granted-offline', name: 'Granted offline (timeout 800 ms, no response, 502/503/504)', tone: 'warn', glyph: 'server-off', big: 'Mời qua cổng', who: 'Trần Thị Bích Ngọc', sub: 'Máy chủ chưa phản hồi. Sự kiện đã lưu vào outbox, sẽ gửi khi máy chủ lên lại.', chips: ['Outbox: 3 chờ gửi'], net: 'server', ob: 3 },
+    { id: 'granted-offline-wifi', name: 'Granted offline, Wi-Fi lost', tone: 'warn', glyph: 'wifi-off', big: 'Mời qua cổng', who: 'Trần Thị Bích Ngọc', sub: 'Kiosk mất Wi-Fi. Sự kiện đã lưu trong máy, sẽ gửi khi có mạng lại.', chips: ['Outbox: 4 chờ gửi'], net: 'wifi', ob: 4 },
+    { id: 'syncing', name: 'Syncing outbox (UC-23)', tone: 'info', glyph: 'cloud-upload', big: 'Đang đồng bộ', sub: 'Gửi 3 sự kiện từ outbox lên máy chủ. Vẫn quét bình thường trong lúc gửi.', prog: 0.66, chips: ['2/3 đã xác nhận'], ob: 1, cam: 'idle' },
+    { id: 'qr-malformed', name: 'Denied', tone: 'bad', glyph: 'alert-triangle', big: 'Không đọc được mã', sub: 'Đây không phải mã chấm công TMC. Mở trang QR trên web TMC rồi đưa lại vào khung.' },
+    { id: 'key-unknown', name: 'Denied: key revoked', tone: 'bad', glyph: 'key', big: 'Khóa đã bị thu hồi', sub: 'Mã ký bằng keyVersion 3, khóa này đã bị thu hồi. Mở lại trang QR để nhận mã ký bằng khóa mới.', chips: ['Khóa hiện tại v4'] },
+    { id: 'key-unknown', name: 'Denied: key not known / outside window', tone: 'bad', glyph: 'key', big: 'Khóa ký không nhận ra', sub: 'Kiosk chưa có khóa của mã này. Mở lại trang QR; nếu vẫn lỗi, báo bảo vệ.', chips: ['keyVersion 5'] },
+    { id: 'signature-invalid', name: 'Denied', tone: 'bad', glyph: 'x', big: 'Mã không hợp lệ', sub: 'Chữ ký không khớp khóa công khai. Mã có thể bị sửa hoặc làm giả. Báo bảo vệ nếu lặp lại.', chips: ['Ed25519: sai chữ ký'] },
+    { id: 'qr-expired', name: 'Denied', tone: 'bad', glyph: 'clock', big: 'Mã đã hết hạn', sub: 'Mã này tạo lúc 07:41:30, đã quá 30 giây. Mở lại màn hình QR trên điện thoại để lấy mã mới.' },
+    { id: 'employee-revoked', name: 'Denied, keeps scanning', tone: 'bad', glyph: 'lock', big: 'Nhân viên đã bị khóa', sub: 'Tài khoản này không còn quyền vào cổng. Liên hệ phòng Nhân sự.' },
+    { id: 'code-already-used', name: 'Denied: local nonce cache (same kiosk)', tone: 'bad', glyph: 'repeat', big: 'Mã đã dùng', sub: 'Mã này vừa qua cổng ở trạm này lúc 07:42:18. Mỗi mã chỉ dùng một lần, chờ mã mới (tối đa 30 giây).' },
+    { id: 'code-already-used', name: 'Denied: 409 from edge (other kiosk)', tone: 'bad', glyph: 'ban', big: 'Mã đã dùng ở trạm khác', sub: 'Mã này đã qua cổng ở một trạm khác. Nghi quẹt hộ, sự kiện đã được ghi lại. Liên hệ bảo vệ.' },
+    { id: 'kiosk-unauthenticated', name: 'Denied', tone: 'bad', glyph: 'key', big: 'Trạm chưa được xác thực', sub: 'Khóa thiết bị của trạm sai hoặc chưa cài. Báo quản trị nhập lại trong Thiết lập trạm.' },
+    { id: 'validation-failed', name: 'Denied', tone: 'bad', glyph: 'alert-triangle', big: 'Không xử lý được lượt quét', sub: 'Máy chủ không nhận dữ liệu của lượt quét này. Quét lại; nếu lặp lại, báo kỹ thuật.' },
+    { id: 'server-error', name: 'Denied: 500 or other status (kiosk-local)', tone: 'bad', glyph: 'alert-triangle', big: 'Máy chủ báo lỗi', sub: 'Lượt quét chưa được ghi nhận nên cổng không mở. Quét lại sau vài giây.' },
+    { id: 'kiosk-revoked', name: 'Blocking: stops scanning', block: true, glyph: 'ban', big: 'Kiosk đã bị thu hồi', sub: 'Trạm này không còn được phép quét. Liên hệ quản trị để cấp lại thiết bị.', chips: ['BD-K01'] },
+    { id: 'config-stale', name: 'Blocking: config older than maxConfigAge (kiosk-local)', block: true, glyph: 'refresh', big: 'Cần kết nối để cập nhật', sub: 'Khóa và danh sách thu hồi đã cũ hơn 24 giờ. Kiosk tạm ngừng cho qua cho tới khi kết nối lại máy chủ.', chips: ['Cập nhật lần cuối 10/11 06:58'], net: 'wifi' }
+  ];
+  function res(t) {
+    var h = '<div class="k-res" role="status" aria-live="polite"><span class="glyph">' + ico(t.glyph) + '</span><div class="big">' + esc(t.big) + '</div>';
+    if (t.who) h += '<div class="who">' + esc(t.who) + '</div>';
+    if (t.checks) h += '<div class="checks"><div>' + ico('check', 'i-sm') + 'Giải mã QR</div><div>' + ico('check', 'i-sm') + 'Chữ ký Ed25519, khóa v3</div><div>' + ico('check', 'i-sm') + 'Thời gian trong ±1 chu kỳ</div><div class="wait">' + ico('check', 'i-sm') + 'Chưa dùng ở trạm nào</div></div>';
+    if (t.sub) h += '<div class="sub">' + esc(t.sub) + '</div>';
+    if (t.prog != null) h += '<div class="prog"><i style="width:' + Math.round(t.prog * 100) + '%"></i></div>';
+    if (t.chips) h += '<div class="chips">' + t.chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>';
+    return h + '</div>';
+  }
+  $('#kStates').innerHTML = S.map(function (t) {
+    var body;
+    if (t.block) {
+      body = '<div class="k-block" role="alert"><span class="glyph" style="display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--kiosk-bad-glyph);color:#1f0809">' + ico(t.glyph, 'i-lg') + '</span><div class="big" style="font-family:var(--font-display);font-weight:800;font-size:clamp(1.4rem,9cqi,2.2rem);line-height:1.08">' + esc(t.big) + '</div><div style="color:var(--kiosk-sub);font-size:15px;line-height:1.4">' + esc(t.sub) + '</div>' + (t.chips ? '<div class="row">' + t.chips.map(function (c) { return '<span class="mono" style="font-size:11px;padding:3px 8px;border:1px solid rgb(255 255 255 / .22);border-radius:4px">' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+    } else {
+      body = '<div class="k-split">' + cam(t.cam || 'shot') + res(t) + '</div>';
+    }
+    return '<div class="spec"><div class="phone" style="height:580px"><div class="screen"><div class="k" data-tone="' + (t.tone || '') + '">' + top(t.net || 'online', t.ob || 0) + body + '</div></div></div>' +
+      '<div class="state-cap"><b>' + esc(t.big) + '</b><span><code>' + t.id + '</code> · ' + esc(t.name) + '</span></div></div>';
+  }).join('');
+
+  /* ---- portal ---- */
+  var C = 2 * Math.PI * 20;
+  function ring(left, cls) { return '<div class="ring' + (cls ? ' ' + cls : '') + '"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20"/><circle class="bar" cx="24" cy="24" r="20" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - left / 30)).toFixed(2) + '"/></svg><span>' + (cls === 'wait' ? '…' : left) + '</span></div>'; }
+  function nav(a) { return '<nav class="pa-nav" aria-label="Điều hướng">' + [['qr', 'qrcode', 'Mã QR'], ['history', 'history', 'Lịch sử'], ['account', 'user', 'Tài khoản']].map(function (i) { return '<span' + (i[0] === a ? ' aria-current="page"' : '') + '>' + ico(i[1]) + i[2] + '</span>'; }).join('') + '</nav>'; }
+  function login(err, loading) {
+    var e = err ? '<div class="error" role="alert">' + ico('alert-triangle', 'i-sm') + '<span>' + err + '</span></div>' : '<div class="help">Quên mật khẩu: liên hệ phòng Nhân sự.</div>';
+    return '<div class="pa-body"><div class="login-hero"><span class="brand-mark" aria-hidden="true"></span><div class="pa-title">TMC Chấm công</div><p class="help" style="font-size:13px">Đăng nhập để lấy mã QR vào cổng.</p></div>' +
+      '<div class="field' + (err ? ' err' : '') + '"><span class="lab">Mã nhân viên</span><input aria-label="Mã nhân viên" value="NV100042"></div>' +
+      '<div class="field' + (err ? ' err' : '') + '"><span class="lab">Mật khẩu</span><div class="pw"><input aria-label="Mật khẩu" type="password" value="abcd1234"><button type="button" aria-label="Hiện mật khẩu">' + ico('eye') + '</button></div>' + e + '</div>' +
+      '<button class="btn btn-primary" type="button" style="width:100%"' + (loading ? ' aria-disabled="true"' : '') + '>' + (loading ? '<span class="spin" aria-hidden="true"></span>Đang đăng nhập…' : 'Đăng nhập') + '</button></div>';
+  }
+  function qr(mode) {
+    var off = mode === 'offline';
+    var meta = off ? '<button class="btn" type="button" style="flex:1">' + ico('refresh', 'i-sm') + 'Thử lại</button>' :
+      mode === 'refresh' ? ring(0, 'wait') + '<div class="t" role="status"><b>Đang lấy mã mới</b><span>Giữ nguyên màn hình, mã đổi sau giây lát.</span></div>' :
+      ring(mode === 'low' ? 4 : 22, mode === 'low' ? 'low' : '') + '<div class="t"><b>Mã đổi sau ' + (mode === 'low' ? 4 : 22) + ' giây</b><span class="mono">keyVersion 1 · nonce tlb7Y0pF_dM</span></div>';
+    return '<div class="pa-body">' + (off ? '<div class="alert warn" role="status">' + ico('wifi-off') + '<span><b>Mất kết nối.</b> Không lấy được mã mới. Bật lại Wi-Fi hoặc 4G rồi bấm Thử lại.</span></div>' : '') +
+      '<div class="qr-who"><b>Nguyễn Văn An</b><span class="mono">NV100042</span></div><div class="qr-card">' + QR + (off ? '<div class="qr-stale">' + ico('clock', 'i-lg') + '<span>Mã đã hết hạn</span><span style="font-weight:500;font-size:12px">Kiosk sẽ từ chối mã này</span></div>' : '') + '</div>' +
+      '<div class="qr-meta">' + meta + '</div>' + (off ? '' : '<div class="hint">' + ico('sun', 'i-sm') + '<span>Tăng độ sáng màn hình để camera đọc nhanh hơn.</span></div>') + '</div>' + nav('qr');
+  }
+  function revoked() { return '<div class="pa-body" style="justify-content:center"><div class="alert bad" role="alert">' + ico('lock') + '<span><b>Tài khoản đã bị khóa.</b> Không thể tạo mã QR. Liên hệ phòng Nhân sự.</span></div><button class="btn btn-danger" type="button">' + ico('logout', 'i-sm') + 'Đăng xuất</button></div>'; }
+  var PA = [
+    ['Login', login()], ['Login: loading', login(null, true)], ['Login: unauthenticated', login('Sai mã nhân viên hoặc mật khẩu.')],
+    ['Login: forbidden (CSRF / session)', login('Phiên làm việc đã hết hạn. Tải lại trang rồi đăng nhập lại.')],
+    ['QR: counting', qr('count')], ['QR: ≤ 5 s left', qr('low')], ['QR: fetching next code', qr('refresh')], ['QR: offline', qr('offline')], ['QR: employee-revoked', revoked()]
+  ];
+  $('#paScreens').innerHTML = PA.map(function (p) { return '<div class="spec"><div class="phone"><div class="screen"><div class="pa">' + p[1] + '</div></div></div><div class="state-cap"><b>' + p[0] + '</b></div></div>'; }).join('');
+  $('#rings').innerHTML = [[22, '', 'normal: --accent'], [4, 'low', '≤ 5 s: --warn'], [0, 'wait', 'fetching: --line-strong']].map(function (r) { return '<div class="row">' + ring(r[0], r[1]) + '<span class="help">' + r[2] + '</span></div>'; }).join('');
+
+  /* ---- gate ---- */
+  var G = [
+    ['idle', 'idle', 'scan', 'Làn K1: chờ quét', 'Chưa có lượt quét', 'Kết quả hiện ở đây vì camera sau của điện thoại B quay về phía người quét.', 'Sẵn sàng quét'],
+    ['ok', 'ok', 'door-enter', 'Làn K1: mời qua', 'Nguyễn Văn An', 'NV100042, Tổ Dệt 3. Vào ca lúc 07:42:18.', 'Hợp lệ: cổng mở'],
+    ['warn', 'warn', 'server-off', 'Làn K1: mời qua, đang offline', 'Trần Thị Bích Ngọc', 'Vào ca lúc 07:43:02. Sự kiện nằm trong outbox của kiosk.', 'Offline: đã ghi outbox, mở cổng'],
+    ['bad', 'bad', 'x', 'Làn K1: từ chối', 'Nguyễn Văn An', 'Lý do: mã hết hạn. Cổng giữ nguyên, sự kiện từ chối ghi vào audit log.', 'Từ chối: mã hết hạn'],
+    ['lost', 'warn', 'wifi-off', 'Làn K1: mất tín hiệu', 'Mất heartbeat từ K1', 'Bảng điều khiển không còn thấy số outbox của K1. Cổng mô phỏng chờ lệnh.', 'Sẵn sàng quét']
+  ];
+  $('#gates').innerHTML = G.map(function (g) {
+    var st = g[0] === 'lost' ? 'idle' : g[0];
+    return '<div class="spec"><div class="spec-lab">' + g[0] + '</div><div class="banner" data-tone="' + g[1] + '"><div class="kick">' + ico(g[2]) + '<span>' + g[3] + '</span></div><div class="name">' + esc(g[4]) + '</div><div class="det">' + esc(g[5]) + '</div></div>' +
+      '<div class="gate-mini" data-state="' + st + '"><span class="led" aria-hidden="true"></span><span class="t" role="status">' + g[6] + '</span><span class="flaps" aria-hidden="true"><i></i><i></i></span></div></div>';
+  }).join('');
+
+  /* ---- slug table ---- */
+  var REASON = { 'qr-malformed': 'mã không đọc được', 'key-unknown': 'khóa không hợp lệ', 'signature-invalid': 'mã không hợp lệ', 'qr-expired': 'mã hết hạn', 'employee-revoked': 'nhân viên bị khóa', 'code-already-used': 'mã đã dùng', 'kiosk-unauthenticated': 'trạm chưa xác thực', 'validation-failed': 'dữ liệu sai', 'server-error': 'lỗi máy chủ', 'kiosk-revoked': 'kiosk bị thu hồi', 'config-stale': 'cần cập nhật cấu hình' };
+  var seen = {};
+  $('#slugBody').innerHTML = S.filter(function (t) { return t.tone === 'bad' || t.tone === 'warn' || t.block; }).map(function (t) {
+    var role = t.block ? 'bad (blocking)' : t.tone;
+    var keep = t.id === 'kiosk-revoked' || t.id === 'config-stale' ? 'No' : 'Yes';
+    var r = t.tone === 'warn' ? '— (gate opens: <code>GateDemoB.offline()</code>)' : esc(REASON[t.id] || '');
+    return '<tr><td><code>' + (t.tone === 'warn' ? '(offline)' : t.id) + '</code></td><td>' + esc(t.big) + '<div class="help">' + esc(t.name) + '</div></td><td><span class="badge ' + (t.tone || 'bad') + '">' + ico(t.glyph, 'i-sm') + role + '</span></td><td><code>' + t.glyph + '</code></td><td>' + r + '</td><td>' + keep + '</td></tr>';
+  }).join('');
+
+  var saved = null; try { saved = localStorage.getItem('tmc-ds-theme'); } catch (e) { /* storage blocked */ }
+  var q = /[?&]theme=(light|dark)/.exec(location.search);
+  setTheme(q ? q[1] : saved === 'light' ? 'light' : 'dark');
+})();
+</script>
+</body>
+</html>
