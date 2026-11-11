@@ -51,8 +51,15 @@ Cập nhật lần cuối: 06/11/2026 (TV1, bắt đầu M2 — task T37).
 | 8 | Architecture Decisions | `sections/08-architecture-decisions.tex` | TV6 (+TV4) | 5 | T26, T27 |
 | 9 | Design Principles | `sections/09-design-principles.tex` | TV1 | 2 | T19 |
 | 10 | Truy vết yêu cầu | `sections/10-traceability.tex` | TV2 + TV3 | 2 | T28, T29 |
-| PL | Thuật ngữ, mẫu UC, mẫu ADR, phân công | `sections/appendix.tex` | TV1 (mẫu: TV2, TV6) | 2 | T06, T03, T04 |
-| | | | **Tổng** | **47** | |
+| 11 | Các view kiến trúc (Module, C&C, Allocation) — mới M2 | `sections/11-architecture-views.tex` | TV5 (work assignment: TV1) | 3 | T59, T63 |
+| 12 | Issue 1: Mất kết nối khi đang xử lý giao dịch — mới M2 | `sections/12-issue-connection-loss.tex` | TV6 | 3 | T57 (bằng chứng T48) |
+| 13 | Issue 2: Mã QR tĩnh bị lộ — mới M2 | `sections/13-issue-qr-leak.tex` | TV5 | 3 | T58 (bằng chứng T49) |
+| 14 | Hiện thực và kiểm thử — mới M2 | `sections/14-implementation-testing.tex` | TV1 | 4 | T62 |
+| 9.x | Reflection về SOLID — mới M2 (trong Mục 9) | `sections/09-design-principles.tex` | TV1 | 1 | T61 |
+| PL | Thuật ngữ, mẫu UC, mẫu ADR, phân công; hướng dẫn chạy demo (M2) | `sections/appendix.tex` | TV1 (mẫu: TV2, TV6) | 2 | T06, T03, T04, T63 |
+| | | | **Tổng** | **61** | |
+
+Mục mới ở M2 đặt sau Mục 10 để số các mục cũ không đổi. Khung đã có `\todo` ghi việc cần làm; `\showtodostrue` đang bật trong `report/config/macros.tex`, đổi lại `\showtodosfalse` trước khi nộp.
 
 ## Mốc M2
 

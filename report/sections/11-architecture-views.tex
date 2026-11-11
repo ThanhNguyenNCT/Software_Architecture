@@ -1,0 +1,28 @@
+% =============================================================================
+% MỤC 11 (MỚI M2) — CÁC VIEW KIẾN TRÚC (Module, C&C, Allocation)
+% Phụ trách: TV5 (T59); work assignment: TV1 (T63)  ·  Hạn: 22/11 (G9)  ·  ~3 trang
+% Đề M2 Task 1.2: trình bày đủ 3 loại view. Nguồn code: code/backend (package
+% vn.edu.hcmut.tmc.*), code/kiosk, ArchitectureTest.java (ranh giới module).
+% =============================================================================
+\section{Các view kiến trúc}\label{sec:views}
+
+\todo{T59: Một đoạn mở đầu: báo cáo dùng 3 loại view (module, component-and-connector, allocation); bảng ánh xạ view $\rightarrow$ hình/mục đã có.}
+
+\subsection{Ánh xạ view sang hình trong báo cáo}\label{subsec:views-mapping}
+
+\todo{T59: Bảng: loại view | câu hỏi view trả lời | hình/mục (container, component, sequence ở Mục~6; deployment ở Mục~\ref{sec:physical}; module view mới ở dưới).}
+
+\subsection{Module view}\label{subsec:views-module}
+
+\todo{T59: Sơ đồ package backend (shared, identity, qr, attendance, gate, audit, edgesync) và kiosk (scan, verify, outbox, gate); quan hệ uses/layer; nêu ranh giới được kiểm bằng ArchitectureTest.}
+\placeholderfig{Module view của backend và kiosk}{fig:module-view}
+
+\subsection{Component-and-connector view}\label{subsec:views-cc}
+
+\todo{T59 + T55: Tham chiếu container/component Mục~6, bổ sung connector thật trong code: REST /api, RabbitMQ tmc.attendance (edge $\rightarrow$ core) và tmc.edge-config (core $\rightarrow$ edge), SSE /gates/stream.}
+
+\subsection{Allocation view}\label{subsec:views-allocation}
+
+\todo{T59: Implementation view: module $\leftrightarrow$ thư mục trong repo (code/backend, code/kiosk, code/web-portal, code/mocks, code/infra). Deployment view: tham chiếu Mục~7 (thật và demo).}
+
+\todo{T63 (TV1): Work assignment view: module/thư mục $\leftrightarrow$ người làm (BE, FE, DevOps, QA).}

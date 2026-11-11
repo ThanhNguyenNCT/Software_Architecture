@@ -1,0 +1,28 @@
+% =============================================================================
+% MỤC 12 (MỚI M2) — ISSUE 1: MẤT KẾT NỐI KHI ĐANG XỬ LÝ GIAO DỊCH
+% Phụ trách: TV6 (T57)  ·  Hạn: 20/11  ·  Bằng chứng: T48 (TV1)  ·  ~3 trang
+% Đề M2 hỏi 3 ý: giải pháp kiến trúc là gì, vì sao khắc phục được, nằm ở đâu
+% trong kiến trúc. Hiện rải rác ở GT-04, ADR-05, ADR-07, bảng sự cố Mục 7.
+% =============================================================================
+\section{Issue 1: Mất kết nối khi đang xử lý giao dịch}\label{sec:issue-connection}
+
+\subsection{Vấn đề và các điểm đứt}\label{subsec:issue1-problem}
+
+\todo{T57: Liệt kê điểm đứt: trước/sau khi kiosk ghi outbox; kiosk $\rightarrow$ edge (gửi lô chưa ack); edge $\rightarrow$ core (RabbitMQ); core $\rightarrow$ edge (ảnh chụp cấu hình đến trễ); kiosk $\rightarrow$ cổng. Mỗi điểm: hậu quả nếu không xử lý.}
+
+\subsection{Giải pháp kiến trúc}\label{subsec:issue1-solution}
+
+\todo{T57: Kiosk xác minh cục bộ + outbox IndexedDB ghi trước khi mở cổng; gửi lô $\le$100 sự kiện, chỉ xóa khi có ack; edge lưu sự kiện + outbox trong 1 giao dịch, relay có publisher confirm; core chống trùng ON CONFLICT (event\_id). Dẫn ADR-05, ADR-07.}
+\placeholderfig{Sequence: quét khi mất kết nối và đồng bộ lại}{fig:issue1-sequence}
+
+\subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue1-why}
+
+\todo{T57: Lập luận "không mất, không trùng" (at-least-once + idempotent theo eventId); dẫn kết quả kiểm thử T48 (0 bản ghi mất, 0 bản ghi trùng).}
+
+\subsection{Tích hợp vào kiến trúc (thay đổi so với M1)}\label{subsec:issue1-where}
+
+\todo{T57: Đề hỏi giải pháp \emph{được đưa vào kiến trúc như thế nào}: ghi rõ component, connector, ADR nào thêm mới hoặc sửa so với M1 (ví dụ ADR-07 thêm chiều core $\rightarrow$ edge), và package/class trong code (attendance, edgesync, kiosk outbox).}
+
+\subsection{Rủi ro còn lại}\label{subsec:issue1-risks}
+
+\todo{T57: Ví dụ: mất điện kiosk trước khi IndexedDB ghi xong; đồng hồ kiosk lệch; thay đổi cấu hình đến trễ khi mất WAN.}
