@@ -1,0 +1,234 @@
+<!--
+  GATE OPTION B: CSS 3D swing / flap barrier
+  Dependency: 0 KB (no library). Fragment itself: ~4.2 KB gz.
+  Dev effort: ~3-5 h. Simplest geometry of the four.
+  GPU / old-laptop risk: LOW. Two translucent planes; no backdrop-filter.
+  Realism: 3/5. Glass flaps read well; cabinets are plain boxes.
+  API: window.GateDemoB.open() | .offline() | .reject(reason?) | .reset()
+  Theme hooks (optional, set on any ancestor): --gate-bg --gate-fg --gate-steel --gate-accent --gate-ok --gate-bad --gate-warn
+  All selectors are scoped under .gb; one instance per page.
+-->
+<section class="gb" data-state="idle" aria-labelledby="gb-title">
+  <style>
+/* ---- shared chrome (prefix gb) ---- */
+.gb{
+  --_bg:var(--gate-bg,#24272a);
+  --_fg:var(--gate-fg,#ebe9e4);
+  --_steel:var(--gate-steel,#a3abb3);
+  --_accent:var(--gate-accent,#f2c200);
+  --_ok:var(--gate-ok,#2fbf5b);
+  --_bad:var(--gate-bad,#e5484d);
+  --_warn:var(--gate-warn,#f5a524);
+  --_ink:#16181a;
+  --_muted:color-mix(in oklab,var(--_fg) 62%,var(--_bg));
+  --_line:color-mix(in oklab,var(--_fg) 16%,transparent);
+  --_stage:color-mix(in oklab,var(--_bg) 62%,#0e1012);
+  --_concrete:color-mix(in oklab,var(--_bg) 55%,#8d8c88);
+  --_steel-d:color-mix(in oklab,var(--_steel) 62%,#1b1d20);
+  --_steel-l:color-mix(in oklab,var(--_steel) 70%,#ffffff);
+  --_state:var(--_muted);
+  --_ease:cubic-bezier(.22,1,.36,1);
+  box-sizing:border-box;position:relative;
+  max-width:560px;margin:0;padding:16px;
+  background:var(--_bg);color:var(--_fg);
+  border:1px solid var(--_line);border-radius:8px;
+  font:inherit;font-size:15px;line-height:1.5;
+}
+@media (prefers-color-scheme:light){
+  .gb{--_bg:var(--gate-bg,#dcdad5);--_fg:var(--gate-fg,#1d1f22);--_stage:color-mix(in oklab,var(--_bg) 52%,#3a3d41)}
+}
+.gb *,.gb *::before,.gb *::after{box-sizing:border-box}
+.gb[data-state="ok"]{--_state:var(--_ok)}
+.gb[data-state="bad"]{--_state:var(--_bad)}
+.gb[data-state="warn"]{--_state:var(--_warn)}
+.gb-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.gb-title{margin:0;font-size:16px;font-weight:650;letter-spacing:0}
+.gb-sub{margin:0;color:var(--_muted);font-size:13px}
+.gb-status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+  padding:4px 10px;border-radius:6px;border:1px solid var(--_line);white-space:nowrap}
+.gb-led{width:12px;height:12px;border-radius:50%;flex:none;background:var(--_state);
+  box-shadow:0 0 0 2px color-mix(in oklab,var(--_state) 30%,transparent),0 0 10px color-mix(in oklab,var(--_state) 70%,transparent);
+  transition:background-color .2s,box-shadow .2s}
+.gb[data-state="idle"] .gb-led{box-shadow:0 0 0 2px var(--_line)}
+.gb-stage{position:relative;height:300px;overflow:hidden;border-radius:6px;container-type:inline-size;
+  background:radial-gradient(120% 90% at 50% 20%,color-mix(in oklab,var(--_stage) 80%,#fff 8%),var(--_stage));
+  perspective:900px;perspective-origin:50% 35%;
+  box-shadow:inset 0 0 0 1px var(--_line);transition:box-shadow .2s}
+.gb[data-state="bad"] .gb-stage{box-shadow:inset 0 0 0 2px var(--_bad),inset 0 0 40px color-mix(in oklab,var(--_bad) 35%,transparent)}
+.gb-x{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;opacity:0;pointer-events:none;z-index:2;
+  border-radius:50%;background:color-mix(in oklab,var(--_bad) 88%,#000);box-shadow:0 6px 24px color-mix(in oklab,var(--_bad) 45%,transparent)}
+.gb-x::before,.gb-x::after{content:"";position:absolute;left:20px;top:38px;width:44px;height:8px;border-radius:4px;background:#fff;transform:rotate(45deg)}
+.gb-x::after{transform:rotate(-45deg)}
+.gb[data-state="bad"] .gb-x{animation:gb-pop 2.2s var(--_ease) both}
+.gb.is-shake .gb-stage{animation:gb-shake .42s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes gb-pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+@keyframes gb-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.gb-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gb-btn{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--_line);cursor:pointer;
+  font:inherit;font-size:14px;font-weight:600;color:var(--_fg);background:color-mix(in oklab,var(--_bg) 85%,var(--_fg) 15%);
+  touch-action:manipulation;transition:transform .12s,background-color .15s}
+.gb-btn:hover{background:color-mix(in oklab,var(--_bg) 75%,var(--_fg) 25%)}
+.gb-btn:active{transform:scale(.97)}
+.gb-btn:focus-visible{outline:3px solid var(--_accent);outline-offset:2px}
+.gb-btn[data-act="open"]{background:var(--_accent);color:var(--_ink);border-color:transparent}
+.gb-btn[data-act="open"]:hover{background:color-mix(in oklab,var(--_accent) 88%,#000)}
+.gb-btn[data-act="reset"]{background:transparent}
+.gb-world{position:absolute;left:50%;top:52%;width:0;height:0;transform-style:preserve-3d}
+@container (max-width:440px){.gb-world{scale:.74}}
+/* 3D box: zero-size anchor at its centre; set --w --h --d */
+.gb-box{position:absolute;transform-style:preserve-3d}
+.gb-box>i{position:absolute;left:0;top:0;display:block}
+.gb-box>.fr,.gb-box>.bk{width:var(--w);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--w)/-2)}
+.gb-box>.fr{transform:translateZ(calc(var(--d)/2));background:linear-gradient(180deg,var(--_steel) ,var(--_steel-d))}
+.gb-box>.bk{transform:rotateY(180deg) translateZ(calc(var(--d)/2));background:var(--_steel-d)}
+.gb-box>.rt,.gb-box>.lt{width:var(--d);height:var(--h);margin:calc(var(--h)/-2) 0 0 calc(var(--d)/-2)}
+.gb-box>.rt{transform:rotateY(90deg) translateZ(calc(var(--w)/2));background:linear-gradient(180deg,var(--_steel-l),var(--_steel) 60%,var(--_steel-d))}
+.gb-box>.lt{transform:rotateY(-90deg) translateZ(calc(var(--w)/2));background:var(--_steel-d)}
+.gb-box>.tp{width:var(--w);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--w)/-2);transform:rotateX(90deg) translateZ(calc(var(--h)/2));
+  background:linear-gradient(90deg,var(--_steel-l),var(--_steel))}
+.gb-floor{position:absolute;left:0;top:0;width:560px;height:380px;margin:-190px 0 0 -280px;
+  background:
+    radial-gradient(60% 60% at 50% 50%,color-mix(in oklab,var(--_concrete) 92%,#fff),transparent 75%),
+    repeating-linear-gradient(0deg,transparent 0 59px,color-mix(in oklab,var(--_concrete) 80%,#000) 59px 60px),
+    var(--_concrete);
+  -webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.gb-hz{position:absolute;top:60px;bottom:60px;width:12px;background:repeating-linear-gradient(45deg,var(--_accent) 0 9px,#1b1b1b 9px 18px)}
+@media (prefers-reduced-motion:reduce){
+  .gb *,.gb *::before,.gb *::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .gb[data-state="bad"] .gb-x{animation:gb-fade 2.2s linear both!important}
+  .gb.is-shake .gb-stage{animation:none!important}
+  @keyframes gb-fade{0%,100%{opacity:0}5%,85%{opacity:1}}
+}
+
+/* ---- scene ---- */
+.gb-world{transform:rotateX(-22deg) rotateY(-26deg)}
+.gb-floor{transform:translateY(80px) rotateX(90deg)}
+.gb-strip{position:absolute;left:0;top:0;width:4px;height:200px;margin:-100px 0 0 -2px;border-radius:2px;background:var(--_state);
+  box-shadow:0 0 10px color-mix(in oklab,var(--_state) 80%,transparent);transition:background-color .2s}
+.gb[data-state="idle"] .gb-strip{background:color-mix(in oklab,var(--_bad) 55%,#222);box-shadow:none}
+.gb-reader{position:absolute;left:0;top:0;width:26px;height:36px;margin:-18px 0 0 -13px;border-radius:4px;background:#0f1113;
+  transform:translate3d(-95px,-16.5px,92px) rotateX(90deg);box-shadow:0 0 0 2px var(--_state),0 0 12px color-mix(in oklab,var(--_state) 60%,transparent)}
+.gb-flap{position:absolute;left:0;top:0;width:77px;height:62px;margin-top:-31px;transform-style:preserve-3d;
+  transform:rotateY(var(--a,0deg));transition:transform .55s var(--_ease)}
+.gb-flap.l{transform-origin:0 50%}
+.gb-flap.r{margin-left:-77px;transform-origin:100% 50%}
+.gb-pane{position:absolute;inset:0;border-radius:3px 14px 14px 3px;
+  background:linear-gradient(115deg,rgba(255,255,255,.42),rgba(190,215,232,.14) 38%,rgba(190,215,232,.08) 70%,rgba(255,255,255,.26));
+  border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 0 12px rgba(255,255,255,.12)}
+.gb-flap.l .gb-pane{transform-origin:0 50%}
+.gb-flap.r .gb-pane{transform-origin:100% 50%;border-radius:14px 3px 3px 14px}
+.gb-pane::after{content:"";position:absolute;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--_state);opacity:.9}
+.gb-flap.l .gb-pane::after{right:6px}
+.gb-flap.r .gb-pane::after{left:6px}
+.gb[data-state="idle"] .gb-pane::after{background:var(--_accent)}
+.gb[data-open] .gb-flap.l{--a:90deg}
+.gb[data-open] .gb-flap.r{--a:-90deg}
+.gb-pane.is-bump{animation:gb-shudder .45s ease-out}
+.gb-flap.r .gb-pane.is-bump{animation-name:gb-shudder-r}
+@keyframes gb-shudder{30%{transform:rotateY(10deg)}65%{transform:rotateY(-4deg)}100%{transform:none}}
+@keyframes gb-shudder-r{30%{transform:rotateY(-10deg)}65%{transform:rotateY(4deg)}100%{transform:none}}
+  </style>
+  <div class="gb-head">
+    <div>
+      <h3 class="gb-title" id="gb-title">Phương án B: Cổng cánh kính</h3>
+      <p class="gb-sub">CSS 3D thuần, không thư viện</p>
+    </div>
+    <div class="gb-status" role="status" aria-live="polite"><span class="gb-led" aria-hidden="true"></span><span data-status-text>Sẵn sàng quét</span></div>
+  </div>
+  <div class="gb-stage" role="img" aria-label="Mô phỏng cổng cánh kính hai bên mở ra theo hướng đi">
+
+    <div class="gb-world">
+      <div class="gb-floor"><span class="gb-hz" style="left:203px;top:299px;bottom:auto;width:154px;height:12px"></span></div>
+      <div class="gb-box" style="--w:36px;--h:96px;--d:230px;transform:translate3d(-95px,32px,0)"><i class="bk"></i><i class="lt"></i><i class="fr"></i><i class="rt"></i><i class="tp"></i></div>
+      <div class="gb-box" style="--w:36px;--h:96px;--d:230px;transform:translate3d(95px,32px,0)"><i class="bk"></i><i class="rt"></i><i class="fr"></i><i class="lt"></i><i class="tp"></i></div>
+      <div class="gb-strip" style="transform:translate3d(-80px,-16.5px,0) rotateX(90deg)"></div>
+      <div class="gb-strip" style="transform:translate3d(80px,-16.5px,0) rotateX(90deg)"></div>
+      <div class="gb-reader"></div>
+      <div class="gb-flap l" style="translate:-77px 22px 0"><div class="gb-pane"></div></div>
+      <div class="gb-flap r" style="translate:77px 22px 0"><div class="gb-pane"></div></div>
+    </div>
+    <div class="gb-x" aria-hidden="true"></div>
+  </div>
+  <div class="gb-controls">
+    <button type="button" class="gb-btn" data-act="open">Quét hợp lệ</button>
+    <button type="button" class="gb-btn" data-act="reject">Mã hết hạn</button>
+    <button type="button" class="gb-btn" data-act="offline">Quét offline</button>
+    <button type="button" class="gb-btn" data-act="reset">Reset</button>
+  </div>
+  <script>
+(function () {
+  var root = document.currentScript ? document.currentScript.closest('section') : null;
+  root = root || document.querySelector('section.gb');
+  if (!root) return;
+  var statusEl = root.querySelector('[data-status-text]');
+  var rm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var timer = 0;
+  var TEXT = {
+    idle: 'Sẵn sàng quét',
+    ok: 'Hợp lệ: cổng mở',
+    warn: 'Offline: đã ghi outbox, mở cổng',
+    bad: 'Từ chối: '
+  };
+  var panes = root.querySelectorAll('.gb-pane');
+  var scene = {
+    open: function () { root.setAttribute('data-open', ''); },
+    close: function () { root.removeAttribute('data-open'); },
+    bump: function (reduce) {
+      if (reduce) return;
+      for (var i = 0; i < panes.length; i++) {
+        panes[i].classList.remove('is-bump'); void panes[i].offsetWidth; panes[i].classList.add('is-bump');
+      }
+    },
+    reset: function () { root.removeAttribute('data-open'); }
+  };
+  function setState(s, text) {
+    root.setAttribute('data-state', s);
+    statusEl.textContent = text;
+  }
+  function idle() {
+    clearTimeout(timer);
+    scene.close();
+    setState('idle', TEXT.idle);
+  }
+  function open(opts) {
+    clearTimeout(timer);
+    var off = !!(opts && opts.offline);
+    setState(off ? 'warn' : 'ok', off ? TEXT.warn : TEXT.ok);
+    scene.open(rm.matches);
+    timer = setTimeout(idle, 3200);
+  }
+  function reject(reason) {
+    clearTimeout(timer);
+    scene.close();
+    setState('bad', TEXT.bad + (reason || 'mã hết hạn'));
+    root.classList.remove('is-shake');
+    void root.offsetWidth; /* restart the shake keyframes */
+    root.classList.add('is-shake');
+    scene.bump(rm.matches);
+    timer = setTimeout(idle, 2600);
+  }
+  function reset() {
+    clearTimeout(timer);
+    root.classList.remove('is-shake');
+    scene.reset();
+    setState('idle', TEXT.idle);
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || !root.contains(b)) return;
+    var a = b.getAttribute('data-act');
+    if (a === 'open') open();
+    else if (a === 'offline') open({ offline: true });
+    else if (a === 'reject') reject('mã hết hạn');
+    else reset();
+  });
+  window.GateDemoB = {
+    open: open,
+    offline: function () { open({ offline: true }); },
+    reject: reject,
+    reset: reset
+  };
+})();
+
+  </script>
+</section>
