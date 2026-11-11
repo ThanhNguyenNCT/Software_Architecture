@@ -4,7 +4,7 @@ Gate app that runs on a phone: scan the QR with the phone camera, verify the Ed2
 
 ## Status
 
-**Not scaffolded.** Only `README.md` exists (it still says "webcam"; the 09/11 decision is phone camera, see CONTEXT.md). There is no `package.json`, so there are no build or test commands yet. Do not invent them.
+**Not scaffolded.** Only `README.md` exists (phone-camera PWA, decided 09/11). There is no `package.json`, so there are no build or test commands yet. Do not invent them.
 
 - Scaffold (Vite React TS, PWA, HTTPS via mkcert): T41, TV4, issue #43.
 - Features: T44, TV2 + TV3, issue #46. Kiosk-side tests: T47, issue #49.

@@ -26,10 +26,10 @@ Hạ tầng dùng chung: PostgreSQL (5432), RabbitMQ (5672, UI 15672).
 ```bash
 cd code/infra
 cp .env.example .env
-docker compose up -d          # hiện chỉ có PostgreSQL + RabbitMQ
+docker compose up -d          # PostgreSQL + RabbitMQ + backend (core,edge, có dữ liệu mẫu)
 ```
 
-Khi từng service có Dockerfile, bỏ comment service tương ứng trong `infra/docker-compose.yml`.
+Thêm edge thứ hai (database riêng): `docker compose --profile edge2 up -d`. `turnstile-mock` và `hr-mock` còn comment trong `infra/docker-compose.yml`, bỏ comment khi có Dockerfile (T41).
 
 Điện thoại cần cùng mạng wifi với laptop để mở web portal hiển thị QR (dùng IP LAN của laptop, không dùng `localhost`).
 

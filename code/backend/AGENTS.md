@@ -34,6 +34,6 @@ Swagger UI: http://localhost:8080/swagger-ui.html. Dev seed (public, not secret)
 - Edge code must not read/write `core.*` tables and vice versa; talk only via RabbitMQ (`tmc.attendance`, `tmc.edge-config`). This is a stated rule, not covered by `ArchitectureTest`, so check it in review.
 - Data owned by a module reaches edge by implementing `EdgeConfigContributor` (core) and `EdgeConfigApplier` (edge); `edgesync` only transports.
 - Event writes use `JdbcClient` with `ON CONFLICT (event_id) DO NOTHING`; dedupe lives in DB constraints.
-- Migrations: the repo states no rule for editing `V1__baseline.sql` vs adding `V2__...`. V1 was amended in place during the PR #74 review. Ask the backend owners before choosing; an edited V1 changes its Flyway checksum, so existing local databases (compose volume `pgdata`) must be recreated.
+- Migrations (team rule, 11/11/2026): `V1__baseline.sql` may be edited in place until milestone G7 (19/11/2026). After G7, every schema change is a new `V2__...` (`V3__...`) file; never edit an applied migration. Editing V1 changes its Flyway checksum, so local databases (compose volume `pgdata`) must be recreated.
 - `TmcApplicationTests` has one intentional `@Disabled` test (`wrongJsonTypeInOneEventIsRejectedNotWholeBatch`): T43 acceptance, enable it there.
 - Change `docs/api/openapi.yaml` first when an endpoint changes.

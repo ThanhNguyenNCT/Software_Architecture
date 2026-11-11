@@ -194,7 +194,7 @@ Khung thư mục đã có sẵn ở [`code/`](code/). Stack dự kiến:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 3, Spring Security, Spring Data JPA |
+| Backend | Java 21, Spring Boot 4.1 (một codebase, hai profile `core`/`edge`), Spring Security, Spring Data JPA + JdbcClient, Flyway, Spring AMQP |
 | Frontend (web portal, kiosk) | React + TypeScript (Vite) |
 | Cơ sở dữ liệu | PostgreSQL |
 | Message broker | RabbitMQ |
@@ -209,7 +209,7 @@ Kiến trúc chọn ở M1 là Service-based Architecture (ADR-01). Module hiệ
 - **Mất kết nối** (đề M2 yêu cầu xử lý): kiosk vẫn mở cổng và lưu sự kiện vào outbox trước khi mở; có mạng lại thì gửi lên, server bỏ qua bản trùng nhờ `eventId`.
 - **On-premise**: mỗi nhà máy 1 edge server + 1 server trung tâm, 2 nhà máy nối qua VPN.
 - **Tích hợp HR**: hệ thống tự đẩy dữ liệu lúc 00:30 ngày 1 hằng tháng (có retry) + API để HR tự lấy lại khi đối soát.
-- **Demo**: 1 laptop; điện thoại cùng wifi hiển thị QR; webcam làm máy quét; Turnstile API và HR API là mock.
+- **Demo** (chốt 09/11): 1 laptop + 2 điện thoại cùng Wi-Fi. Điện thoại A mở web-portal hiện QR; điện thoại B là kiosk (PWA, quét bằng camera điện thoại, HTTPS trong LAN bằng mkcert); laptop chạy backend, Turnstile API và HR API dạng mock, trang cổng 3D. Chi tiết: `docs/design/tech-stack.md`.
 
 Muốn thay đổi giả định nào phải báo cả nhóm trước vì ảnh hưởng nhiều mục của báo cáo.
 
