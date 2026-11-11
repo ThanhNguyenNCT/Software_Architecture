@@ -284,6 +284,9 @@ paths:
 
         Kiosk chờ tối đa **800 ms**. Hết giờ hoặc lỗi mạng thì coi như offline:
         mở cổng theo kết quả xác minh cục bộ, ghi `recordedOffline: true` vào sự kiện.
+        Đây là fail-open có giới hạn (Issue 1): kiosk giữ cache nonce đã dùng 90 s nên không nhận
+        một mã hai lần; dùng lại ở kiosk khác chỉ trong cửa sổ ±1 bước và bị phát hiện khi đồng bộ.
+        Xem `qr-format.md`.
       x-tmc-role: edge
       x-tmc-problems: [validation-failed, kiosk-unauthenticated, kiosk-revoked, code-already-used]
       security:

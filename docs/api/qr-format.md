@@ -56,6 +56,11 @@ Lý do của thứ tự:
 - Bước rẻ trước, bước tốn trước khi tin dữ liệu. Chưa qua bước 3 thì `employeeId` trong payload **chưa được xác thực**, không được dùng để kết luận gì về nhân viên đó.
 - Bước 4 sau bước 3: mã quá hạn nhưng ký đúng thì báo `qr-expired` (lý do thật), không báo `signature-invalid`.
 - Bước 6 cần mạng. Kiosk chờ tối đa 800 ms; hết giờ thì coi như offline, quyết định theo bước 1–5 và ghi `recordedOffline: true`. Mã bị dùng hai lần khi offline được core phát hiện sau, theo `(employeeId, qrTimeStep, nonce)`.
+- Đây là chủ ý mở khi lỗi (fail-open) có giới hạn, vì Issue 1 yêu cầu cổng vẫn chạy khi mất mạng. Rủi ro bị chặn bởi:
+  - Kiosk giữ cache cục bộ các nonce đã dùng trong 3 bước thời gian (90 s). Cùng một kiosk không bao giờ chấp nhận một mã hai lần, kể cả khi offline.
+  - Dùng lại ở kiosk **khác** chỉ làm được trong cửa sổ ±1 bước (tối đa khoảng 90 s, với mã chụp lén từ điện thoại người khác).
+  - Lúc đồng bộ, edge/core phát hiện trùng và tạo cảnh báo (UC-21) để bảo vệ xử lý.
+  - Muốn chặt hơn ở cổng nhạy cảm thì cấu hình kiosk từ chối khi offline. Đây là tùy chọn triển khai, không phải mặc định.
 
 Ghi sự kiện:
 
