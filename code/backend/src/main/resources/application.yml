@@ -1,0 +1,72 @@
+# Cấu hình chung cho mọi vai. Vai chạy chọn bằng SPRING_PROFILES_ACTIVE: core | edge | core,edge (demo).
+# Kết nối DB/RabbitMQ lấy từ biến môi trường chuẩn của Spring (SPRING_DATASOURCE_URL, SPRING_RABBITMQ_HOST, ...)
+# hoặc từ application-dev.yml khi chạy trên máy dev.
+spring:
+  application:
+    name: tmc-backend
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schema do Flyway quản lý, Hibernate chỉ kiểm tra entity khớp bảng
+  flyway:
+    locations: classpath:db/migration
+    # Seed dev (db/dev, chỉ profile dev) là migration repeatable; container không bật dev
+    # vẫn khởi động được trên cùng DB.
+    ignore-migration-patterns: "*:future,repeatable:missing"
+  rabbitmq:
+    listener:
+      simple:
+        default-requeue-rejected: false   # không đẩy lại vô hạn; queue attendance có dead-letter queue, queue cấu hình edge thì log lỗi
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+server:
+  port: 8080
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        name: SESSION
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: TMC attendance backend
+    roles: ${spring.profiles.active:}
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+tmc:
+  qr:
+    # File PKCS#8 chứa khóa riêng Ed25519 (mount qua volume, không commit). Dùng ở T42.
+    private-key-path: ${TMC_QR_PRIVATE_KEY_PATH:}
+    key-version: ${TMC_QR_KEY_VERSION:1}

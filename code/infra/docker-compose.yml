@@ -1,5 +1,14 @@
 # Môi trường demo M2 — chạy: docker compose up -d   (trong code/infra, sau khi cp .env.example .env)
+# Thêm container edge thứ hai (thử chặng edge -> trung tâm): docker compose --profile edge2 up -d
 name: tmc-attendance
+
+x-backend-env: &backend-env
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+  SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
 services:
   postgres:
@@ -25,12 +34,66 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"   # management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
 
-  # Bỏ comment khi service đã có Dockerfile
-  # backend:
-  #   build: ../backend
-  #   ports: ["8080:8080"]
-  #   depends_on: [postgres, rabbitmq]
+  # Một container đóng cả hai vai (báo cáo Mục 7): core + edge, dùng chung PostgreSQL và RabbitMQ.
+  backend:
+    build: ../backend
+    image: tmc-backend:local
+    ports:
+      - "127.0.0.1:8080:8080"   # chỉ máy laptop; điện thoại đi qua proxy cùng origin (T46)
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: core,edge
+      # Dữ liệu mẫu CHỈ cho demo: mật khẩu và API key trong db/dev là công khai. Triển khai thật thì bỏ dòng này.
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Edge thứ hai, cùng image, chỉ bật vai edge. Chỉ chạy khi gọi --profile edge2.
+  backend-edge2:
+    image: tmc-backend:local   # dùng lại image của service backend, không build lần hai
+    profiles: ["edge2"]
+    ports:
+      - "127.0.0.1:8090:8080"
+    environment:
+      <<: *backend-env
+      SPRING_PROFILES_ACTIVE: edge
+      # Mã nhà máy khác edge chính, để có queue cấu hình riêng (edge.LA.config)
+      TMC_EDGE_SITE_ID: LA
+      # Edge thứ hai có database riêng như một nhà máy thật (không chung edge.outbox với edge chính)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-edge2:5432/${POSTGRES_DB}
+    depends_on:
+      backend:
+        condition: service_started
+      postgres-edge2:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Database riêng cho edge thứ hai, chỉ chạy cùng --profile edge2. Không mở port ra ngoài.
+  postgres-edge2:
+    image: postgres:16-alpine
+    profiles: ["edge2"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata-edge2:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+
+  # Bỏ comment khi service đã có Dockerfile (T41)
   # turnstile-mock:
   #   build: ../mocks/turnstile-api
   #   ports: ["8081:8081"]
@@ -40,3 +103,4 @@ services:
 
 volumes:
   pgdata:
+  pgdata-edge2:

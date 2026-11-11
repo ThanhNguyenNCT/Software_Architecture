@@ -1,0 +1,20 @@
+# Chạy trên máy dev, trỏ vào PostgreSQL + RabbitMQ của code/infra/docker-compose.yml.
+# Mặc định lấy theo code/infra/.env.example; đổi bằng biến môi trường cùng tên.
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:tmc_attendance}
+    username: ${POSTGRES_USER:tmc}
+    password: ${POSTGRES_PASSWORD:change-me}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:tmc}
+    password: ${RABBITMQ_PASSWORD:change-me}
+  flyway:
+    # Thêm dữ liệu mẫu cho dev (tài khoản demo, kiosk demo). Không có secret thật.
+    locations: classpath:db/migration,classpath:db/dev
+
+management:
+  endpoint:
+    health:
+      show-details: always
