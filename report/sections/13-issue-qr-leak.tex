@@ -1,0 +1,28 @@
+% =============================================================================
+% MỤC 13 (MỚI M2) — ISSUE 2: QR TĨNH BỊ LỘ
+% Phụ trách: TV5 (T58)  ·  Hạn: 20/11  ·  Bằng chứng: T49 (TV1)  ·  ~3 trang
+% Đề M2 hỏi 3 ý: giải pháp kiến trúc là gì, vì sao khắc phục được, nằm ở đâu
+% trong kiến trúc. Nguồn: ADR-02, ADR-03, docs/api/qr-format.md.
+% =============================================================================
+\section{Issue 2: Mã QR tĩnh bị lộ}\label{sec:issue-qr}
+
+\subsection{Mối đe dọa}\label{subsec:issue2-threat}
+
+\todo{T58: Chụp màn hình/chia sẻ mã, phát lại (replay), giả mạo mã, kiosk bị lấy cắp, cùng mã quét ở 2 kiosk.}
+
+\subsection{Giải pháp kiến trúc}\label{subsec:issue2-solution}
+
+\todo{T58: QR động ký Ed25519 (server giữ private key, kiosk chỉ giữ public key), hạn 30 s $\pm$1 bước, keyVersion, nonce dùng một lần, scan-claim giữa các kiosk, thu hồi kiosk/khóa qua đồng bộ cấu hình. Dẫn ADR-02, ADR-03, docs/api/qr-format.md.}
+\placeholderfig{Luồng sinh mã, quét và kiểm tra 6 bước}{fig:issue2-flow}
+
+\subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue2-why}
+
+\todo{T58: Mỗi mối đe dọa $\rightarrow$ cơ chế chặn; dẫn kết quả T49 (mã hết hạn, replay, chữ ký giả, 2 kiosk, kiosk bị thu hồi).}
+
+\subsection{Vị trí trong kiến trúc}\label{subsec:issue2-where}
+
+\todo{T58: Component, view, ADR và package/class (qr: QrSigner, Ed25519QrSigner; gate: scan-claims; kiosk verify).}
+
+\subsection{Rủi ro còn lại}\label{subsec:issue2-risks}
+
+\todo{T58: Khi kiosk offline, mã chụp lén có thể dùng ở kiosk khác trong khoảng 90 s, phát hiện khi đồng bộ (fail-open có giới hạn); lộ private key ở core.}

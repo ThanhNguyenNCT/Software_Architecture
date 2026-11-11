@@ -17,6 +17,8 @@ tên component chính thức theo bảng tên ở Mục~6.
 SOLID áp dụng ở mức module và lớp trong backend và ứng dụng kiosk.
 Bảng~\ref{tab:solid} ghi mỗi nguyên tắc một ví dụ.
 
+\todo{T60: Viết lại bảng theo lớp/interface thật trong code (QrSigner, EventStore, EventPublisher, TurnstileGateway, EdgeConfigContributor/Applier), mỗi nguyên tắc $\ge$1 ví dụ, trích đoạn mã và link file GitHub; bỏ HMAC.}
+
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
   \caption{Áp dụng SOLID trong hệ thống TMC}\label{tab:solid}\\
   \hline
@@ -43,6 +45,8 @@ Bảng~\ref{tab:solid} ghi mỗi nguyên tắc một ví dụ.
 \end{xltabular}
 
 \subsection{Security by design}
+
+\todo{T60: Đổi HMAC sang Ed25519 (kiosk chỉ giữ public key).}
 
 Bảo mật được tính từ lúc thiết kế, không thêm vào sau. Nhóm áp dụng bốn
 nguyên tắc:
@@ -120,3 +124,7 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
     (BR-03) hay anti-passback giữa các kiosk (BR-06), được server phát
     hiện sau khi nhận đủ sự kiện.
 \end{itemize}
+
+\subsection{Reflection về áp dụng SOLID}\label{subsec:solid-reflection}
+
+\todo{T61: Đủ 3 ý của Task 1.4: (1) SOLID đã cải thiện thiết kế ra sao; (2) khó khăn khi áp dụng; (3) vì sao hệ thống modular, maintainable, extensible hơn. Dẫn ví dụ từ code và ArchitectureTest.}
