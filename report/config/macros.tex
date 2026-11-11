@@ -3,9 +3,11 @@
 %  thêm vào đây để cả nhóm dùng chung.
 % =============================================================================
 
-% --- Đánh dấu việc chưa làm. Đổi \showtodostrue -> \showtodostrue trước khi nộp.
+% --- Đánh dấu việc chưa làm. Đổi \showtodostrue -> \showtodosfalse trước khi nộp.
+% Trước khi nộp (T67) còn phải: xóa mọi \placeholderfig còn lại (không tự ẩn) và
+% các subsection chỉ có \todo (tắt todo sẽ thành tiêu đề rỗng).
 \newif\ifshowtodos
-\showtodosfalse
+\showtodostrue
 \newcommand{\todo}[1]{\ifshowtodos{\color{red}\textbf{[TODO]} #1}\fi}
 
 % --- Ô giữ chỗ cho hình chưa vẽ: \placeholderfig{Tên hình}{label}

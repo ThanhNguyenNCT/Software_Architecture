@@ -19,9 +19,9 @@
 
 \todo{T58: Mỗi mối đe dọa $\rightarrow$ cơ chế chặn; dẫn kết quả T49 (mã hết hạn, replay, chữ ký giả, 2 kiosk, kiosk bị thu hồi).}
 
-\subsection{Vị trí trong kiến trúc}\label{subsec:issue2-where}
+\subsection{Tích hợp vào kiến trúc (thay đổi so với M1)}\label{subsec:issue2-where}
 
-\todo{T58: Component, view, ADR và package/class (qr: QrSigner, Ed25519QrSigner; gate: scan-claims; kiosk verify).}
+\todo{T58: Đề hỏi giải pháp \emph{được đưa vào kiến trúc như thế nào}: ghi rõ thay đổi so với M1 (HMAC $\rightarrow$ Ed25519 ở ADR-02/03, scan-claim ở edge), và package/class (qr: QrSigner, Ed25519QrSigner; gate: scan-claims; kiosk verify). Các mục khác còn ghi HMAC (Mục 1, 2, 3, 4, 6, 7, 8) do T51--T56 sửa; mục này phải khớp với chúng.}
 
 \subsection{Rủi ro còn lại}\label{subsec:issue2-risks}
 
