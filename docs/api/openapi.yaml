@@ -1,0 +1,884 @@
+openapi: 3.1.0
+info:
+  title: TMC Attendance API
+  version: 1.0.0
+  summary: Hợp đồng API của backend TMC (vai core và edge).
+  description: |
+    Hợp đồng contract-first cho module ghi nhận sự kiện chấm công (M2).
+    Backend, kiosk và web portal cùng dùng file này.
+
+    **Hai vai, một codebase.** Mỗi operation có `x-tmc-role`:
+    - `core`: đăng nhập, ký QR, quản trị. Bật bằng Spring profile `core`.
+    - `edge`: Device API cho kiosk. Bật bằng Spring profile `edge`.
+    Demo mặc định chạy `SPRING_PROFILES_ACTIVE=core,edge` trong một container.
+
+    **Xác thực.**
+    - Web portal: session cookie HttpOnly, SameSite=Lax, lấy từ `POST /api/auth/login`.
+    - Kiosk: API key theo thiết bị trong header `X-Kiosk-Key`. Server suy ra
+      `kioskId` từ key, không bao giờ tin `kioskId` trong body.
+
+    **CSRF.** Mọi request đổi trạng thái (POST/PUT/PATCH/DELETE) đi bằng session
+    phải gửi header `X-XSRF-TOKEN` bằng giá trị cookie `XSRF-TOKEN`
+    (Spring `CookieCsrfTokenRepository`). Cookie này được set ở response của bất kỳ
+    request nào tới `/api/**`, kể cả `GET /api/me` trả 401. Nhánh `/api/kiosk/**`
+    miễn CSRF vì xác thực bằng header.
+
+    **Lỗi.** Mọi lỗi trả `application/problem+json` theo RFC 9457.
+    `type` = `https://tmc.example/problems/<slug>`. Mỗi operation liệt kê các slug
+    có thể trả trong `x-tmc-problems`. Client phân nhánh theo `type`, không theo `title`.
+
+    Định dạng mã QR: xem `docs/api/qr-format.md`.
+  contact:
+    name: Nhóm KTPM HK261 — TV1
+servers:
+  - url: http://localhost:8080
+    description: Backend chạy trực tiếp (demo, core + edge).
+  - url: https://{lanHost}
+    description: Qua reverse proxy cùng origin (kiosk, web portal trên điện thoại).
+    variables:
+      lanHost:
+        default: 192.168.1.10
+        description: IP LAN của laptop demo (cert mkcert).
+tags:
+  - name: auth
+    description: Đăng nhập, phiên làm việc của nhân viên (core).
+  - name: qr
+    description: Lấy mã QR động đã ký (core).
+  - name: kiosk
+    description: Device API cho kiosk tại cổng (edge).
+  - name: admin
+    description: Quản trị thiết bị (core).
+
+paths:
+  /api/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Đăng nhập bằng mã nhân viên và mật khẩu
+      description: |
+        Thành công trả 204 và set cookie phiên (HttpOnly, SameSite=Lax).
+        Cần header `X-XSRF-TOKEN` (xem mục CSRF ở đầu file).
+        Sai mã hoặc mật khẩu đều trả cùng một lỗi `unauthenticated` để không lộ mã nào tồn tại.
+      x-tmc-role: core
+      x-tmc-problems: [validation-failed, unauthenticated, employee-revoked, forbidden]
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              employeeCode: NV100042
+              password: demo-password
+      responses:
+        '204':
+          description: Đăng nhập thành công.
+          headers:
+            Set-Cookie:
+              description: Cookie phiên, HttpOnly, SameSite=Lax.
+              schema:
+                type: string
+              example: SESSION=YTVkNmM3...; Path=/; HttpOnly; SameSite=Lax
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Thiếu/sai CSRF token (`forbidden`) hoặc tài khoản đã bị thu hồi (`employee-revoked`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                employeeRevoked:
+                  $ref: '#/components/examples/EmployeeRevokedProblem'
+                forbidden:
+                  $ref: '#/components/examples/ForbiddenProblem'
+
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Đăng xuất, hủy phiên
+      x-tmc-role: core
+      x-tmc-problems: [unauthenticated, forbidden]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        '204':
+          description: Đã hủy phiên.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      summary: Thông tin người đang đăng nhập
+      x-tmc-role: core
+      x-tmc-problems: [unauthenticated]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Người dùng hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              example:
+                employeeId: 100042
+                employeeCode: NV100042
+                fullName: Nguyễn Văn An
+                roles: [EMPLOYEE]
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /api/qr/current:
+    get:
+      tags: [qr]
+      operationId: getCurrentQr
+      summary: Lấy mã QR động đã ký cho nhân viên hiện tại
+      description: |
+        Trả mã cho timeStep hiện tại của server (`floor(unixSeconds/30)`).
+        Web portal hiển thị `code` và gọi lại khi tới `expiresAt`
+        (đầu chu kỳ kế tiếp). Dùng `serverTime` để bù lệch đồng hồ điện thoại.
+        Mỗi lần gọi có thể trả mã khác (nonce mới); mỗi mã chỉ dùng được một lần.
+        Response có `Cache-Control: no-store`.
+      x-tmc-role: core
+      x-tmc-problems: [unauthenticated, forbidden, employee-revoked]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Mã QR hiện tại.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrCode'
+              example:
+                code: v1.AAGGygOQqHgAAbZW-2NKRf3T.jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDA
+                timeStep: 59811960
+                expiresAt: '2026-11-11T01:00:30Z'
+                keyVersion: 1
+                serverTime: '2026-11-11T01:00:07.412Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: Không có vai trò `EMPLOYEE` (`forbidden`) hoặc nhân viên đã bị thu hồi (`employee-revoked`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                forbidden:
+                  $ref: '#/components/examples/ForbiddenProblem'
+                employeeRevoked:
+                  $ref: '#/components/examples/EmployeeRevokedProblem'
+
+  /api/kiosk/keys:
+    get:
+      tags: [kiosk]
+      operationId: getKioskKeys
+      summary: Tập public key để kiosk xác minh chữ ký QR
+      description: |
+        Kiosk lưu keyset cục bộ và xác minh QR offline.
+        Gửi `If-None-Match` với ETag lần trước; không đổi thì nhận 304, không có body.
+        Kiosk chỉ dùng khóa `ACTIVE`, hoặc `RETIRED` khi thời điểm quét ≤ `notAfter`.
+        Khóa `REVOKED` coi như không tồn tại (`key-unknown`).
+      x-tmc-role: edge
+      x-tmc-problems: [kiosk-unauthenticated, kiosk-revoked]
+      security:
+        - kioskApiKey: []
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag của keyset kiosk đang giữ.
+          schema:
+            type: string
+          example: '"ks-3"'
+      responses:
+        '200':
+          description: Keyset hiện tại.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeySet'
+              example:
+                keys:
+                  - keyVersion: 1
+                    alg: Ed25519
+                    publicKey: ZA94wMdYBwrC0BhEcsbXEFZFmnc1qQTfPEUSa_rBBmM
+                    notBefore: '2026-11-01T00:00:00Z'
+                    notAfter: '2027-11-01T00:00:00Z'
+                    status: ACTIVE
+                  - keyVersion: 2
+                    alg: Ed25519
+                    publicKey: IrcErQjhvhKS6Bw9mvGfRXvcnnudmeMrdUNSDh91UMo
+                    notBefore: '2026-11-01T00:00:00Z'
+                    notAfter: '2027-11-01T00:00:00Z'
+                    status: REVOKED
+        '304':
+          description: Keyset không đổi so với `If-None-Match`.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/KioskUnauthenticated'
+        '403':
+          $ref: '#/components/responses/KioskRevoked'
+
+  /api/kiosk/revocations:
+    get:
+      tags: [kiosk]
+      operationId: getKioskRevocations
+      summary: Danh sách thu hồi (nhân viên, phiên bản khóa)
+      description: |
+        Kiosk tải định kỳ và lưu cục bộ. `version` tăng mỗi khi danh sách đổi;
+        kiosk ghi version đang dùng vào log để đối chiếu.
+      x-tmc-role: edge
+      x-tmc-problems: [kiosk-unauthenticated, kiosk-revoked]
+      security:
+        - kioskApiKey: []
+      responses:
+        '200':
+          description: Danh sách thu hồi hiện tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Revocations'
+              example:
+                version: 7
+                revokedEmployeeIds: [100099]
+                revokedKeyVersions: [2]
+        '401':
+          $ref: '#/components/responses/KioskUnauthenticated'
+        '403':
+          $ref: '#/components/responses/KioskRevoked'
+
+  /api/kiosk/scan-claims:
+    post:
+      tags: [kiosk]
+      operationId: claimScan
+      summary: Giữ chỗ mã QR trước khi mở cổng (chống dùng lại giữa các kiosk)
+      description: |
+        Gọi sau khi kiosk đã xác minh chữ ký, thời gian và thu hồi ở máy.
+        Edge ghi claim với khóa duy nhất `(employeeId, timeStep, nonce)`.
+        - Claim mới → 201.
+        - Cùng kiosk gửi lại cùng claim (retry) → 201, trả claim gốc.
+        - Kiosk khác đã claim → 409 `code-already-used`, kèm kiosk và thời điểm claim đầu.
+
+        Kiosk chờ tối đa **800 ms**. Hết giờ hoặc lỗi mạng thì coi như offline:
+        mở cổng theo kết quả xác minh cục bộ, ghi `recordedOffline: true` vào sự kiện.
+      x-tmc-role: edge
+      x-tmc-problems: [validation-failed, kiosk-unauthenticated, kiosk-revoked, code-already-used]
+      security:
+        - kioskApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanClaimRequest'
+            example:
+              employeeId: 100042
+              timeStep: 59811960
+              keyVersion: 1
+              nonce: tlb7Y0pF_dM
+              gateId: BD-G01
+      responses:
+        '201':
+          description: Claim thành công, kiosk được mở cổng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanClaim'
+              example:
+                kioskId: BD-K01
+                gateId: BD-G01
+                claimedAt: '2026-11-11T01:00:07.512Z'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/KioskUnauthenticated'
+        '403':
+          $ref: '#/components/responses/KioskRevoked'
+        '409':
+          description: Mã đã được kiosk khác dùng. Kiosk từ chối, gọi `/gates/{gateId}/reject`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/CodeAlreadyUsedProblem'
+              example:
+                type: https://tmc.example/problems/code-already-used
+                title: Mã QR đã được sử dụng
+                status: 409
+                detail: Mã đã được dùng tại kiosk BD-K02 lúc 01:00:05.
+                firstKioskId: BD-K02
+                firstClaimedAt: '2026-11-11T01:00:05.104Z'
+
+  /api/kiosk/events:batch:
+    post:
+      tags: [kiosk]
+      operationId: ingestEventBatch
+      summary: Gửi lô sự kiện chấm công từ outbox của kiosk
+      description: |
+        Theo ADR-07 và UC-23. Lô có 1–100 sự kiện, lấy theo thứ tự ghi outbox.
+        Edge ghi `edge.edge_event` và `edge.outbox` trong một giao dịch,
+        idempotent theo `eventId` (`ON CONFLICT (event_id) DO NOTHING`).
+
+        Kết quả theo từng sự kiện:
+        - `accepted`: mới ghi.
+        - `duplicates`: `eventId` đã có, không ghi thêm.
+        - `rejected`: sai dữ liệu, không ghi; `type` là URI problem (thường `validation-failed`).
+
+        Kiosk xóa `accepted ∪ duplicates` khỏi outbox. Sự kiện `rejected` không gửi lại;
+        kiosk chuyển sang trạng thái lỗi để kiểm tra. Lỗi cả lô (4xx/5xx, timeout)
+        thì giữ nguyên lô và gửi lại sau.
+      x-tmc-role: edge
+      x-tmc-problems: [batch-too-large, validation-failed, kiosk-unauthenticated, kiosk-revoked]
+      security:
+        - kioskApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatch'
+            example:
+              events:
+                - eventId: 0b8f3c2e-6a1d-4e7b-9f10-2c5d8a7e4b31
+                  gateId: BD-G01
+                  employeeId: 100042
+                  direction: IN
+                  scannedAt: '2026-11-11T01:00:07.300+07:00'
+                  qrTimeStep: 59811960
+                  keyVersion: 1
+                  nonce: tlb7Y0pF_dM
+                  result: GRANTED
+                  denyReason: null
+                  recordedOffline: false
+                - eventId: 5e2a9d14-0c7f-4b38-a6e2-91d0f3b7c845
+                  gateId: BD-G01
+                  employeeId: 100099
+                  direction: IN
+                  scannedAt: '2026-11-11T01:01:12.050+07:00'
+                  qrTimeStep: 59811962
+                  keyVersion: 1
+                  nonce: q3Lr0Xb8Yk4
+                  result: DENIED
+                  denyReason: employee-revoked
+                  recordedOffline: true
+      responses:
+        '200':
+          description: Kết quả xử lý từng sự kiện.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResult'
+              example:
+                accepted: [0b8f3c2e-6a1d-4e7b-9f10-2c5d8a7e4b31]
+                duplicates: [5e2a9d14-0c7f-4b38-a6e2-91d0f3b7c845]
+                rejected: []
+        '400':
+          description: Lô rỗng/sai cấu trúc (`validation-failed`) hoặc quá 100 sự kiện (`batch-too-large`). Cả lô không được ghi.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                batchTooLarge:
+                  $ref: '#/components/examples/BatchTooLargeProblem'
+                validationFailed:
+                  $ref: '#/components/examples/ValidationFailedProblem'
+        '401':
+          $ref: '#/components/responses/KioskUnauthenticated'
+        '403':
+          $ref: '#/components/responses/KioskRevoked'
+
+  /api/admin/kiosks/{kioskId}/revoke:
+    post:
+      tags: [admin]
+      operationId: revokeKiosk
+      summary: Thu hồi API key của một kiosk
+      description: |
+        Dùng cho kịch bản "kiosk bị thu hồi" (T49). Sau khi thu hồi, mọi request của
+        kiosk này tới `/api/kiosk/**` nhận 403 `kiosk-revoked`. Gọi lại với kiosk đã thu hồi
+        vẫn trả 204. Ghi audit log.
+      x-tmc-role: core
+      x-tmc-problems: [unauthenticated, forbidden]
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      parameters:
+        - name: kioskId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/KioskId'
+      responses:
+        '204':
+          description: Đã thu hồi.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Không có kiosk này. Problem `type` = `about:blank` (danh sách slug không có `not-found`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Not Found
+                status: 404
+                detail: Không có kiosk BD-K99.
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
+      description: |
+        Cookie phiên Spring Security (HttpOnly, SameSite=Lax). Tên cookie phụ thuộc cấu hình
+        backend (`SESSION` hoặc `JSESSIONID`); client không đọc cookie này.
+    kioskApiKey:
+      type: apiKey
+      in: header
+      name: X-Kiosk-Key
+      description: API key riêng của từng kiosk. Server tra key → `kioskId`. Key thu hồi được.
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: |
+        Giá trị cookie `XSRF-TOKEN` (không HttpOnly). Bắt buộc cho request đổi trạng thái đi bằng session.
+        Không dùng cho `/api/kiosk/**`.
+
+  headers:
+    ETag:
+      description: Phiên bản keyset, dùng cho `If-None-Match`.
+      schema:
+        type: string
+      example: '"ks-3"'
+
+  schemas:
+    EmployeeId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 4294967295
+      description: Mã số nội bộ của nhân viên. Trong QR v1 lưu dạng u32 nên tối đa 2^32 − 1.
+      examples: [100042]
+    KioskId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9_-]+$'
+      examples: [BD-K01]
+    GateId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[A-Za-z0-9_-]+$'
+      examples: [BD-G01]
+    TimeStep:
+      type: integer
+      format: int64
+      minimum: 0
+      maximum: 4294967295
+      description: '`floor(unixSeconds / 30)`.'
+      examples: [59811960]
+    KeyVersion:
+      type: integer
+      minimum: 0
+      maximum: 65535
+      examples: [1]
+    Nonce:
+      type: string
+      description: 8 byte ngẫu nhiên, base64url không padding (11 ký tự).
+      pattern: '^[A-Za-z0-9_-]{11}$'
+      examples: [tlb7Y0pF_dM]
+    ProblemSlug:
+      type: string
+      description: Phần cuối của `type` trong Problem (`https://tmc.example/problems/<slug>`).
+      enum:
+        - qr-malformed
+        - qr-expired
+        - signature-invalid
+        - key-unknown
+        - code-already-used
+        - employee-revoked
+        - kiosk-revoked
+        - kiosk-unauthenticated
+        - batch-too-large
+        - validation-failed
+        - unauthenticated
+        - forbidden
+    Role:
+      type: string
+      enum: [EMPLOYEE, GUARD, ADMIN]
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [employeeCode, password]
+      properties:
+        employeeCode:
+          type: string
+          minLength: 1
+          maxLength: 32
+          examples: [NV100042]
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+    Me:
+      type: object
+      required: [employeeId, employeeCode, fullName, roles]
+      properties:
+        employeeId:
+          $ref: '#/components/schemas/EmployeeId'
+        employeeCode:
+          type: string
+        fullName:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    QrCode:
+      type: object
+      required: [code, timeStep, expiresAt, keyVersion, serverTime]
+      properties:
+        code:
+          type: string
+          description: 'Chuỗi QR v1: `v1.<base64url(payload)>.<base64url(signature)>`, 114 ký tự.'
+          pattern: '^v1\.[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{86}$'
+        timeStep:
+          $ref: '#/components/schemas/TimeStep'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Đầu chu kỳ kế tiếp `(timeStep + 1) * 30`. Web portal lấy mã mới lúc này.
+        keyVersion:
+          $ref: '#/components/schemas/KeyVersion'
+        serverTime:
+          type: string
+          format: date-time
+          description: Giờ server lúc tạo response.
+
+    KeySet:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicKey'
+    PublicKey:
+      type: object
+      required: [keyVersion, alg, publicKey, notBefore, notAfter, status]
+      properties:
+        keyVersion:
+          $ref: '#/components/schemas/KeyVersion'
+        alg:
+          type: string
+          const: Ed25519
+        publicKey:
+          type: string
+          description: Public key Ed25519 thô 32 byte, base64url không padding (43 ký tự).
+          pattern: '^[A-Za-z0-9_-]{43}$'
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [ACTIVE, RETIRED, REVOKED]
+          description: |
+            `ACTIVE`: đang ký. `RETIRED`: thôi ký, vẫn xác minh tới `notAfter`.
+            `REVOKED`: không tin nữa, mã ký bằng khóa này trả `key-unknown`.
+    Revocations:
+      type: object
+      required: [version, revokedEmployeeIds, revokedKeyVersions]
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+        revokedEmployeeIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeId'
+        revokedKeyVersions:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeyVersion'
+
+    ScanClaimRequest:
+      type: object
+      additionalProperties: false
+      required: [employeeId, timeStep, keyVersion, nonce, gateId]
+      properties:
+        employeeId:
+          $ref: '#/components/schemas/EmployeeId'
+        timeStep:
+          $ref: '#/components/schemas/TimeStep'
+        keyVersion:
+          $ref: '#/components/schemas/KeyVersion'
+        nonce:
+          $ref: '#/components/schemas/Nonce'
+        gateId:
+          $ref: '#/components/schemas/GateId'
+    ScanClaim:
+      type: object
+      required: [kioskId, gateId, claimedAt]
+      properties:
+        kioskId:
+          $ref: '#/components/schemas/KioskId'
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        claimedAt:
+          type: string
+          format: date-time
+          description: Giờ edge ghi claim.
+
+    AttendanceEvent:
+      type: object
+      additionalProperties: false
+      description: Sự kiện quét tại cổng, do kiosk tạo và ghi outbox trước khi mở cổng.
+      required: [eventId, gateId, employeeId, direction, scannedAt, qrTimeStep, keyVersion, nonce, result, denyReason, recordedOffline]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: UUID do kiosk sinh; khóa chống trùng ở edge và core.
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        employeeId:
+          $ref: '#/components/schemas/EmployeeId'
+        direction:
+          type: string
+          enum: [IN, OUT]
+        scannedAt:
+          type: string
+          format: date-time
+          description: RFC 3339, theo đồng hồ kiosk.
+        qrTimeStep:
+          $ref: '#/components/schemas/TimeStep'
+        keyVersion:
+          $ref: '#/components/schemas/KeyVersion'
+        nonce:
+          $ref: '#/components/schemas/Nonce'
+        result:
+          type: string
+          enum: [GRANTED, DENIED]
+        denyReason:
+          description: '`null` khi GRANTED; slug problem khi DENIED.'
+          oneOf:
+            - $ref: '#/components/schemas/ProblemSlug'
+            - type: 'null'
+        recordedOffline:
+          type: boolean
+          description: '`true` nếu kiosk quyết định khi không gọi được scan-claims.'
+    EventBatch:
+      type: object
+      additionalProperties: false
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/AttendanceEvent'
+    BatchResult:
+      type: object
+      required: [accepted, duplicates, rejected]
+      properties:
+        accepted:
+          type: array
+          description: eventId mới ghi.
+          items:
+            type: string
+            format: uuid
+        duplicates:
+          type: array
+          description: eventId đã có từ trước.
+          items:
+            type: string
+            format: uuid
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/RejectedEvent'
+    RejectedEvent:
+      type: object
+      required: [eventId, type, detail]
+      properties:
+        eventId:
+          type: string
+          description: eventId như kiosk gửi (có thể không phải UUID hợp lệ).
+        type:
+          type: string
+          format: uri
+          description: URI problem, ví dụ `https://tmc.example/problems/validation-failed`.
+        detail:
+          type: string
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: '`https://tmc.example/problems/<slug>` hoặc `about:blank`.'
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: Chỉ có ở `validation-failed`.
+          items:
+            $ref: '#/components/schemas/FieldError'
+      additionalProperties: true
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          examples: ['events[3].direction']
+        message:
+          type: string
+    CodeAlreadyUsedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [firstKioskId, firstClaimedAt]
+          properties:
+            firstKioskId:
+              $ref: '#/components/schemas/KioskId'
+            firstClaimedAt:
+              type: string
+              format: date-time
+
+  examples:
+    ValidationFailedProblem:
+      value:
+        type: https://tmc.example/problems/validation-failed
+        title: Dữ liệu không hợp lệ
+        status: 400
+        detail: Có 1 trường sai.
+        errors:
+          - field: events[0].direction
+            message: phải là IN hoặc OUT
+    BatchTooLargeProblem:
+      value:
+        type: https://tmc.example/problems/batch-too-large
+        title: Lô quá lớn
+        status: 400
+        detail: Lô có 150 sự kiện, tối đa 100.
+    UnauthenticatedProblem:
+      value:
+        type: https://tmc.example/problems/unauthenticated
+        title: Chưa đăng nhập
+        status: 401
+    ForbiddenProblem:
+      value:
+        type: https://tmc.example/problems/forbidden
+        title: Không có quyền
+        status: 403
+    EmployeeRevokedProblem:
+      value:
+        type: https://tmc.example/problems/employee-revoked
+        title: Nhân viên đã bị thu hồi quyền
+        status: 403
+    KioskUnauthenticatedProblem:
+      value:
+        type: https://tmc.example/problems/kiosk-unauthenticated
+        title: Kiosk chưa xác thực
+        status: 401
+        detail: Thiếu hoặc sai header X-Kiosk-Key.
+    KioskRevokedProblem:
+      value:
+        type: https://tmc.example/problems/kiosk-revoked
+        title: Kiosk đã bị thu hồi
+        status: 403
+
+  responses:
+    ValidationFailed:
+      description: Dữ liệu vào sai (`validation-failed`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            validationFailed:
+              $ref: '#/components/examples/ValidationFailedProblem'
+    Unauthenticated:
+      description: Chưa đăng nhập, phiên hết hạn hoặc sai thông tin đăng nhập (`unauthenticated`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            unauthenticated:
+              $ref: '#/components/examples/UnauthenticatedProblem'
+    Forbidden:
+      description: Không đủ vai trò hoặc thiếu/sai CSRF token (`forbidden`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            forbidden:
+              $ref: '#/components/examples/ForbiddenProblem'
+    KioskUnauthenticated:
+      description: Thiếu hoặc sai `X-Kiosk-Key` (`kiosk-unauthenticated`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            kioskUnauthenticated:
+              $ref: '#/components/examples/KioskUnauthenticatedProblem'
+    KioskRevoked:
+      description: Key hợp lệ nhưng kiosk đã bị thu hồi (`kiosk-revoked`).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            kioskRevoked:
+              $ref: '#/components/examples/KioskRevokedProblem'
