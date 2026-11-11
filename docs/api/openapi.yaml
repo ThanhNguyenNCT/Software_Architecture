@@ -304,19 +304,24 @@ paths:
         - `abs(timeStep − nowStep) ≤ 1` theo đồng hồ edge (`qr-expired`).
         Sai ở bước nào thì trả 400 với slug tương ứng, không ghi claim.
 
-        Khóa claim là `(employeeId, timeStep, nonce)`. Edge lưu kèm `eventId` trong `edge.scan_claim`.
+        Khóa claim là `(employeeId, timeStep, nonce)`. Edge lưu kèm `kioskId` (suy ra từ `X-Kiosk-Key`)
+        và `eventId` trong `edge.scan_claim`.
         - Claim mới → 201.
-        - Cùng khóa claim, cùng `eventId` (kiosk gửi lại) → 201, trả claim gốc.
-        - Cùng khóa claim, `eventId` khác → 409 `code-already-used`, **kể cả từ cùng kiosk**.
+        - Cùng khóa claim, cùng `kioskId` **và** cùng `eventId` với claim gốc (kiosk gửi lại) → 201, trả claim gốc.
+        - Cùng khóa claim, khác `kioskId` hoặc khác `eventId` → 409 `code-already-used`, kể cả từ cùng kiosk.
+
+        Edge phải trả 409 cho mọi xung đột claim, kể cả khi hai request đồng thời gây lỗi
+        unique violation ở DB. Không bao giờ trả 5xx cho xung đột claim, vì kiosk coi 502/503/504 là offline.
 
         **Quy tắc fail-open ở kiosk.** Kiosk chờ tối đa **800 ms**. Chỉ coi là offline khi:
-        hết 800 ms, lỗi mạng/kết nối, hoặc HTTP 5xx. Khi offline, kiosk quyết định theo
-        kết quả xác minh cục bộ và ghi `recordedOffline: true` vào sự kiện.
+        hết 800 ms, lỗi kết nối không nhận được phản hồi nào, hoặc HTTP 502/503/504.
+        Khi offline, kiosk quyết định theo kết quả xác minh cục bộ và ghi `recordedOffline: true` vào sự kiện.
         Mọi phản hồi khác 201 đều là từ chối, không phải offline:
         - 400 (`validation-failed`, `key-unknown`, `signature-invalid`, `qr-expired`) → từ chối lượt quét.
         - 401 `kiosk-unauthenticated` → từ chối lượt quét.
         - 403 `kiosk-revoked` → từ chối, kiosk ngừng quét và hiện "kiosk đã bị thu hồi".
         - 409 `code-already-used` → từ chối lượt quét.
+        - 500 và mọi status khác → từ chối lượt quét.
 
         Rủi ro của fail-open được chặn bởi cache nonce cục bộ, cửa sổ ±1 bước, phát hiện trùng
         khi đồng bộ và giới hạn `maxConfigAge`. Xem `qr-format.md`.
@@ -336,7 +341,7 @@ paths:
               gateId: BD-G01
       responses:
         '201':
-          description: Claim thành công (hoặc kiosk gửi lại cùng `eventId`), kiosk được mở cổng.
+          description: Claim thành công (hoặc cùng kiosk gửi lại cùng `eventId`), kiosk được mở cổng.
           content:
             application/json:
               schema:
@@ -366,7 +371,8 @@ paths:
           $ref: '#/components/responses/KioskRevoked'
         '409':
           description: |
-            Mã đã được claim với `eventId` khác (ở kiosk khác hoặc chính kiosk này).
+            Mã đã được claim bởi kiosk khác, hoặc với `eventId` khác (kể cả ở chính kiosk này).
+            Cũng dùng khi hai request đồng thời tranh cùng khóa claim.
             Kiosk từ chối, gọi `/gates/{gateId}/reject`.
           content:
             application/problem+json:
@@ -390,14 +396,18 @@ paths:
         Edge ghi `edge.edge_event` và `edge.outbox` trong một giao dịch,
         idempotent theo `eventId` (`ON CONFLICT (event_id) DO NOTHING`).
 
-        **Xác minh lại từng sự kiện.** Edge xác minh chữ ký của `code` bằng public key đã đồng bộ
-        (`edge.public_key`), rồi so `employeeId`, `qrTimeStep`, `keyVersion`, `nonce` trong sự kiện
-        với giá trị giải từ `code`.
+        **Xác minh lại sự kiện `GRANTED`.** Chỉ áp dụng cho sự kiện có `result = GRANTED`.
+        Edge xác minh chữ ký của `code` bằng public key đã đồng bộ (`edge.public_key`), rồi so
+        `employeeId`, `qrTimeStep`, `keyVersion`, `nonce` trong sự kiện với giá trị giải từ `code`.
         - Chữ ký sai → sự kiện vào `rejected[]`, `type` = `signature-invalid`.
         - Một trong bốn trường lệch → sự kiện vào `rejected[]`, `type` = `validation-failed`.
         Nhờ vậy, lộ `X-Kiosk-Key` thôi thì không giả được sự kiện `GRANTED`.
-        Lưu ý: sự kiện `DENIED` có `denyReason` là `key-unknown` hoặc `signature-invalid` cũng không qua
-        bước này nên cũng vào `rejected[]`; kiosk chỉ giữ chúng trong log cục bộ.
+
+        **Sự kiện `DENIED` không bị xác minh lại.** Chúng vào `accepted` (hoặc `duplicates`) kể cả khi
+        `code` không qua xác minh. Core lưu chúng làm bản ghi kiểm toán các lượt quét bị từ chối:
+        `employeeId` coi là chưa xác thực và không bao giờ tính vào chấm công. Lý do: sự kiện `DENIED`
+        không mở được cổng, còn giữ lại thì có bằng chứng về các lần thử tấn công (Issue 2).
+        Sai schema (ví dụ `direction` lạ) thì vẫn vào `rejected[]` như mọi sự kiện khác.
 
         **Lỗi theo từng sự kiện → 200.** Mọi vấn đề của một sự kiện, kể cả sai schema
         (ví dụ `direction` lạ, thiếu `code`), chỉ đưa sự kiện đó vào `rejected[]`. Các sự kiện khác vẫn được xử lý.
@@ -742,7 +752,7 @@ components:
         eventId:
           type: string
           format: uuid
-          description: '`eventId` của `AttendanceEvent` sẽ ghi cho lượt quét này. Gửi lại cùng giá trị khi retry.'
+          description: '`eventId` của `AttendanceEvent` sẽ ghi cho lượt quét này. Khi retry, cùng kiosk gửi lại đúng giá trị này.'
         code:
           $ref: '#/components/schemas/QrCodeString'
         gateId:
@@ -785,8 +795,9 @@ components:
           allOf:
             - $ref: '#/components/schemas/QrCodeString'
           description: |
-            Chuỗi QR đã quét, nguyên văn. Edge xác minh lại chữ ký và so `employeeId`, `qrTimeStep`,
-            `keyVersion`, `nonce` với giá trị giải từ `code`. Lượt quét lỗi `qr-malformed` không tạo sự kiện.
+            Chuỗi QR đã quét, nguyên văn. Với sự kiện `GRANTED`, edge xác minh lại chữ ký và so `employeeId`,
+            `qrTimeStep`, `keyVersion`, `nonce` với giá trị giải từ `code`. Với sự kiện `DENIED`, edge không
+            xác minh lại; `code` được lưu làm bằng chứng kiểm toán. Lượt quét lỗi `qr-malformed` không tạo sự kiện.
         qrTimeStep:
           $ref: '#/components/schemas/TimeStep'
         keyVersion:
@@ -797,13 +808,15 @@ components:
           type: string
           enum: [GRANTED, DENIED]
         denyReason:
-          description: '`null` khi GRANTED; slug problem khi DENIED.'
+          description: |
+            `null` khi GRANTED; slug problem khi DENIED. Sự kiện DENIED được edge nhận mà không xác minh lại
+            `code`; core lưu làm bản ghi kiểm toán, `employeeId` coi là chưa xác thực và không tính vào chấm công.
           oneOf:
             - $ref: '#/components/schemas/ProblemSlug'
             - type: 'null'
         recordedOffline:
           type: boolean
-          description: '`true` nếu kiosk quyết định offline: scan-claims hết 800 ms, lỗi mạng hoặc trả 5xx.'
+          description: '`true` nếu kiosk quyết định offline: scan-claims hết 800 ms, lỗi kết nối không có phản hồi, hoặc trả 502/503/504.'
     EventBatch:
       type: object
       additionalProperties: false

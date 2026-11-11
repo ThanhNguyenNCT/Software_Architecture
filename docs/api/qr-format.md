@@ -58,7 +58,7 @@ Lý do của thứ tự:
 
 - Bước rẻ trước, bước tốn trước khi tin dữ liệu. Chưa qua bước 3 thì `employeeId` trong payload **chưa được xác thực**, không được dùng để kết luận gì về nhân viên đó.
 - Bước 4 sau bước 3: mã quá hạn nhưng ký đúng thì báo `qr-expired` (lý do thật), không báo `signature-invalid`.
-- Bước 6 cần mạng. Kiosk sinh `eventId` rồi gửi `{eventId, code, gateId}`. Edge tự giải các trường từ `code`, xác minh lại khóa, chữ ký và cửa sổ ±1 bước theo đồng hồ edge, rồi mới claim. Gửi lại cùng `eventId` (retry) nhận 201 với claim gốc; `eventId` khác thì 409, kể cả từ cùng kiosk.
+- Bước 6 cần mạng. Kiosk sinh `eventId` rồi gửi `{eventId, code, gateId}`. Edge tự giải các trường từ `code`, xác minh lại khóa, chữ ký và cửa sổ ±1 bước theo đồng hồ edge, rồi mới claim. Cùng kiosk gửi lại cùng `eventId` (retry) nhận 201 với claim gốc. Khác kiosk hoặc khác `eventId` thì 409, kể cả từ cùng kiosk. Edge trả 409 cho mọi xung đột claim, kể cả unique violation khi hai request đồng thời; không bao giờ trả 5xx cho xung đột.
 - Mã bị dùng hai lần khi offline được core phát hiện sau, theo `(employeeId, qrTimeStep, nonce)`.
 
 ### Quy tắc fail-open
@@ -68,8 +68,8 @@ Kiosk mở khi lỗi (fail-open) có giới hạn, vì Issue 1 yêu cầu cổng
 Kiosk **chỉ** coi là offline khi gọi `POST /api/kiosk/scan-claims`:
 
 - hết 800 ms chưa có phản hồi, hoặc
-- lỗi mạng/kết nối, hoặc
-- nhận HTTP 5xx.
+- lỗi kết nối, không nhận được phản hồi nào, hoặc
+- nhận HTTP 502, 503 hoặc 504.
 
 Khi offline, kiosk quyết định theo bước 1–5 và ghi `recordedOffline: true`. Mọi phản hồi khác 201 là từ chối, không phải offline:
 
@@ -79,6 +79,7 @@ Khi offline, kiosk quyết định theo bước 1–5 và ghi `recordedOffline: 
 | 401 `kiosk-unauthenticated` | Từ chối lượt quét |
 | 403 `kiosk-revoked` | Từ chối, ngừng quét, hiện "kiosk đã bị thu hồi" |
 | 409 `code-already-used` | Từ chối lượt quét |
+| 500 và mọi status khác | Từ chối lượt quét |
 
 Rủi ro của fail-open bị chặn bởi:
 
@@ -91,9 +92,10 @@ Rủi ro của fail-open bị chặn bởi:
 ### Ghi sự kiện
 
 - Lỗi ở bước 1: không có payload, kiosk chỉ gọi `POST /gates/{gateId}/reject` (không có `eventId`), không tạo `AttendanceEvent`.
-- Lỗi từ bước 2 trở đi: tạo `AttendanceEvent` với `result = DENIED`, `denyReason = <slug>`. Với `key-unknown` và `signature-invalid`, `employeeId` trong sự kiện là giá trị chưa xác thực; core không tính nó vào chấm công.
+- Lỗi từ bước 2 trở đi: tạo `AttendanceEvent` với `result = DENIED`, `denyReason = <slug>`. `employeeId` trong sự kiện `DENIED` coi là chưa xác thực; core lưu sự kiện làm bản ghi kiểm toán và không bao giờ tính vào chấm công.
 - Đạt cả 6 bước (hoặc 1–5 khi offline): `result = GRANTED`, ghi outbox **trước** khi gọi `POST /gates/{gateId}/open`.
-- Mọi `AttendanceEvent` mang `code` nguyên văn. Khi nhận `POST /api/kiosk/events:batch`, edge xác minh lại chữ ký bằng public key đã đồng bộ (`edge.public_key`) và so `employeeId`, `qrTimeStep`, `keyVersion`, `nonce` với giá trị giải từ `code`. Chữ ký sai → `rejected[]` với `signature-invalid`; trường lệch → `rejected[]` với `validation-failed`. Như vậy lộ `X-Kiosk-Key` thôi thì không giả được sự kiện `GRANTED`. Hệ quả: sự kiện `DENIED` vì `key-unknown` hoặc `signature-invalid` cũng vào `rejected[]` và chỉ còn trong log của kiosk.
+- Mọi `AttendanceEvent` mang `code` nguyên văn. Khi nhận sự kiện `GRANTED` qua `POST /api/kiosk/events:batch`, edge xác minh lại chữ ký bằng public key đã đồng bộ (`edge.public_key`) và so `employeeId`, `qrTimeStep`, `keyVersion`, `nonce` với giá trị giải từ `code`. Chữ ký sai → `rejected[]` với `signature-invalid`; trường lệch → `rejected[]` với `validation-failed`. Như vậy lộ `X-Kiosk-Key` thôi thì không giả được sự kiện `GRANTED`.
+- Bước xác minh lại ở edge **chỉ áp dụng cho sự kiện `GRANTED`**. Sự kiện `DENIED` vào `accepted` kể cả khi `code` không qua xác minh (ví dụ `denyReason` là `key-unknown` hay `signature-invalid`). Sự kiện `DENIED` không mở được cổng, còn giữ lại thì có bằng chứng về các lần thử tấn công (Issue 2).
 
 ## 5. Vì sao không dùng JWT
 
