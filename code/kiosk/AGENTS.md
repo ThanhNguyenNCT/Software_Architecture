@@ -4,7 +4,9 @@ Gate app that runs on a phone: scan the QR with the phone camera, verify the Ed2
 
 ## Status
 
-**Not scaffolded.** Only `README.md` exists (phone-camera PWA, decided 09/11). There is no `package.json`, so there are no build or test commands yet. Do not invent them.
+**Not scaffolded as an app yet** (no Vite/React/PWA; phone-camera PWA decided 09/11). A minimal `package.json` exists only for Vitest + `tsc`: `npm ci && npm test && npm run typecheck`. T41 replaces it with the Vite scaffold and must keep these scripts.
+
+- `src/qr/`: QR v1 parse + verification steps 1–5 (`verifyQr`), plain TypeScript, no React. Ed25519 via WebCrypto, fallback `@noble/ed25519` (`zip215: false`). `verifyQr.test.ts` runs every case of `docs/api/test-vectors/qr-v1.json` with both verifiers. Step 6 (scan-claim) and fail-open belong to the caller.
 
 - Scaffold (Vite React TS, PWA, HTTPS via mkcert): T41, TV4, issue #43.
 - Features: T44, TV2 + TV3, issue #46. Kiosk-side tests: T47, issue #49.
