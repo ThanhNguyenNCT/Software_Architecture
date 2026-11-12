@@ -1,6 +1,7 @@
 % =============================================================================
 % MỤC 1 — BỐI CẢNH HỆ THỐNG                         Phụ trách: TV1
 % Task: T05, T06, T07  ·  Hạn nháp: 14/10/2026 (mốc G1)  ·  ~5 trang
+% M2: T51 (cập nhật cho M2, GT-01/03/04/08, rủi ro, mục tiêu M2, lộ trình đọc)
 % =============================================================================
 \section{Bối cảnh hệ thống}
 
@@ -31,13 +32,26 @@ Hệ thống còn xử lý dữ liệu cá nhân của khoảng 1.400 nhân viê
 phân quyền theo vai trò, ghi audit và tuân thủ quy định về bảo vệ dữ
 liệu cá nhân.
 
-Đề bài chia dự án thành hai milestone. M1, nội dung của báo cáo này,
-gồm phân tích yêu cầu và thiết kế kiến trúc. M2 hoàn thiện thiết kế,
-hiện thực và kiểm thử hệ thống. Các mục tiếp theo của Mục~1 nêu mục
-tiêu, phạm vi, các bên liên quan, hệ thống bên ngoài, giả định và ràng
-buộc, và sơ đồ ngữ cảnh.
-
-\todo{T51: Cập nhật đoạn này cho M2 (báo cáo giờ gồm cả M2) và lộ trình đọc: Mục 11 các view kiến trúc (module, C\&C, allocation), Mục 12--13 hai Issue của đề M2, Mục 14 hiện thực và kiểm thử; giải thích các mục mới đặt sau Mục 10 để giữ số mục cũ.}
+Đề bài chia dự án thành hai milestone. M1 gồm phân tích yêu cầu và
+thiết kế kiến trúc. M2 hoàn thiện thiết kế, hiện thực ít nhất một
+module và kiểm thử. Báo cáo này là bản M2: các Mục~1--10 giữ cấu trúc
+của M1 và được sửa lại theo thiết kế mới, các mục mới của M2 đặt sau
+Mục~10 để số mục cũ không đổi. Người đọc đã biết bản M1 có thể đọc theo
+lộ trình sau:
+\begin{itemize}
+  \item Mục~1--10: yêu cầu và kiến trúc. Thay đổi lớn nhất so với M1 là
+    mã QR ký bằng Ed25519 thay cho HMAC (GT-01, GT-03) và việc xử lý mất
+    kết nối trở thành yêu cầu bắt buộc (GT-04).
+  \item Mục~\ref{sec:views}: các view kiến trúc (module, component and
+    connector, allocation) của hệ thống đã hiện thực.
+  \item Mục~\ref{sec:issue-connection} và Mục~\ref{sec:issue-qr}: giải
+    pháp cho hai Issue của đề M2, mất kết nối khi đang xử lý giao dịch và
+    mã QR bị lộ.
+  \item Mục~\ref{sec:implementation}: phạm vi module đã hiện thực, cách
+    chạy và kết quả kiểm thử.
+\end{itemize}
+Các mục tiếp theo của Mục~1 nêu mục tiêu, phạm vi, các bên liên quan,
+hệ thống bên ngoài, giả định và ràng buộc, và sơ đồ ngữ cảnh.
 
 \subsection{Mục tiêu dự án}
 \label{subsec:goals}
@@ -71,6 +85,28 @@ khi nghiệm thu. Cột ``Nguồn'' ghi rõ mục tiêu lấy từ đề bài ha
 Đề bài còn yêu cầu bảo vệ dữ liệu cá nhân của nhân viên. Mục~1 không
 đặt chỉ số riêng cho yêu cầu này. Văn bản pháp lý áp dụng đang được
 kiểm tra; chỉ tiêu cụ thể nằm ở Mục~3.
+
+\subsubsection{Mục tiêu của M2}
+
+M2 không đổi năm mục tiêu trên. Đề M2 thêm bốn việc cụ thể, mỗi việc
+được kiểm chứng ở một mục của báo cáo:
+\begin{itemize}
+  \item Hiện thực module ghi nhận sự kiện chấm công: điện thoại hiển thị
+    mã QR có chữ ký, kiosk kiểm tra mã ngay tại cổng, gọi API cổng xoay
+    (mock) và đồng bộ sự kiện về server. Module này phục vụ MT1, MT2 và
+    MT3. Kết quả ở Mục~\ref{sec:implementation}.
+  \item Giải quyết Issue 1 (mất kết nối khi đang xử lý giao dịch): không
+    mất và không ghi trùng sự kiện khi mạng đứt ở bất kỳ bước nào, đo
+    bằng kiểm thử ngắt kết nối tại từng điểm đứt
+    (Mục~\ref{sec:issue-connection}).
+  \item Giải quyết Issue 2 (mã QR bị lộ): kiosk không giữ khóa ký, mã bị
+    chụp lại hoặc giả chữ ký đều bị từ chối, kiosk bị mất có thể thu hồi
+    (Mục~\ref{sec:issue-qr}).
+  \item Bổ sung các view kiến trúc và chứng minh code tuân theo SOLID
+    (Mục~\ref{sec:views} và Mục~\ref{sec:design-principles}).
+\end{itemize}
+Các chức năng còn lại trong phạm vi (gửi dữ liệu HR, báo cáo, quản trị)
+vẫn thuộc thiết kế nhưng ở M2 chỉ được mô tả, không hiện thực.
 
 \subsection{Phạm vi}
 \label{subsec:scope}
@@ -245,17 +281,17 @@ chấm công thủ công. Thuật ngữ viết tắt
   \rowcolor{gray!20}\textbf{Mã} & \textbf{Chủ đề} & \textbf{Giả định} & \textbf{Lý do} \\ \hline
   \endhead
   GT-01 & Mã QR động &
-    Mã gồm \texttt{employeeId}, thời điểm và chữ ký HMAC. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
-    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. \\ \hline
+    Mã gồm \texttt{employeeId}, chu kỳ thời gian, phiên bản khóa (\texttt{keyVersion}), một số ngẫu nhiên (nonce) và chữ ký Ed25519 do server trung tâm tạo bằng khóa riêng. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
+    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. Khóa riêng chỉ nằm ở server trung tâm nên không ai khác tạo được mã hợp lệ (M2 đổi từ HMAC sang Ed25519). \\ \hline
   GT-02 & Mã QR tạm &
     Chỉ in QR tạm tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không cấp mã qua email. Mã hết hạn sau 24 giờ. &
     Xác minh đúng nhân viên có mặt tại trạm; việc cấp mã không thay cho thao tác quét chấm công. \\ \hline
   GT-03 & Kiểm tra mã tại cổng &
-    Kiosk tự kiểm tra mã bằng secret lưu sẵn. Kiosk không gọi server khi quét. &
-    Đường quét không phụ thuộc mạng và server, để đạt thời gian phản hồi $\le$ 2 giây. \\ \hline
+    Kiosk tự kiểm tra chữ ký bằng khóa công khai nhận từ server, không giữ khóa riêng. Khi LAN tới edge server còn hoạt động, kiosk hỏi edge để chặn một mã dùng ở hai kiosk; nếu edge không trả lời trong 800~ms, kiosk chỉ dựa vào kiểm tra cục bộ. &
+    Đường quét vẫn chạy khi mất mạng và đạt thời gian phản hồi $\le$ 2 giây. Mất một kiosk không làm lộ khả năng tạo mã. \\ \hline
   GT-04 & Mất kết nối &
-    Kiosk vẫn kiểm tra mã và mở cổng. Sự kiện được ghi vào outbox và gửi lên khi có mạng lại. Mỗi sự kiện có \texttt{eventId} để server không ghi trùng. Không đồng bộ hai chiều. &
-    Đề bài không bắt buộc chạy offline. Nhóm chỉ xử lý mức tối thiểu để không mất bản ghi khi rớt mạng ngắn. \\ \hline
+    Kiosk vẫn kiểm tra mã và mở cổng. Sự kiện được ghi vào outbox trước khi mở cổng và gửi lên khi có mạng lại; edge server cũng dùng outbox khi gửi về server trung tâm. Mỗi sự kiện có \texttt{eventId} để server không ghi trùng. Chiều ngược lại, server trung tâm chỉ gửi xuống cấu hình (khóa công khai, danh sách kiosk, nhân viên bị khóa). &
+    Đề M2 bắt buộc giải quyết mất kết nối khi đang xử lý giao dịch (Issue 1). Giải pháp chi tiết ở Mục~\ref{sec:issue-connection}. \\ \hline
   GT-05 & Hạ tầng &
     Triển khai on-premise. Mỗi nhà máy có một edge server; công ty có một server trung tâm. Hai nhà máy nối với nhau qua VPN. &
     Cổng xoay và kiosk nằm trong LAN nhà máy nên độ trễ thấp. Dữ liệu cá nhân nằm trong hạ tầng của công ty. \\ \hline
@@ -266,7 +302,7 @@ chấm công thủ công. Thuật ngữ viết tắt
     API cổng xoay nhận lệnh mở cho từng lượt và trả kết quả trong LAN. API của HR/Payroll nhận dữ liệu chấm công theo lô. Đề bài chưa mô tả định dạng. Nhóm tự định nghĩa và dùng mock. &
     Đề bài chỉ nói hai hệ thống có API, không đưa đặc tả. \\ \hline
   GT-08 & Demo M2 &
-    Toàn bộ chạy trên một laptop. Điện thoại cùng mạng Wi-Fi hiển thị QR, webcam làm máy quét. API cổng xoay và API HR/Payroll là mock. &
+    Backend, cơ sở dữ liệu, message broker và mock chạy trên một laptop bằng Docker Compose. Hai điện thoại cùng mạng Wi-Fi: một máy hiển thị QR trên web portal, một máy làm kiosk (ứng dụng web cài như app, quét bằng camera). API cổng xoay và API HR/Payroll là mock. &
     Nhóm không có ngân sách thuê máy chủ. Báo cáo tách view triển khai demo khỏi kiến trúc vật lý thật (Mục~7). \\ \hline
 \end{xltabular}
 
@@ -296,9 +332,11 @@ chấm công thủ công. Thuật ngữ viết tắt
 Các giả định trên có một số rủi ro đã biết. Cách xử lý từng rủi ro
 được trình bày ở các mục sau:
 \begin{itemize}
-  \item GT-03: secret nằm trên mọi kiosk. Mất một kiosk có thể làm lộ khóa. Cách quản lý và thay khóa trình bày ở Mục~3 và ADR ở Mục~8.
-  \item GT-01 và GT-03: mỗi kiosk tự nhớ mã đã dùng. Cùng một mã có thể được quét ở hai kiosk khác nhau trong cửa sổ hiệu lực 90 giây. Anti-passback và đối soát phát hiện trường hợp này sau khi xảy ra.
-  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7.
+  \item GT-01: khóa riêng ở server trung tâm là điểm cần bảo vệ nhất. Mỗi mã ghi \texttt{keyVersion} để thay khóa mà không làm hỏng mã đang lưu hành; khóa bị lộ thì thu hồi phiên bản đó (Mục~\ref{sec:issue-qr}).
+  \item GT-03: mất một kiosk chỉ làm lộ khóa công khai và khóa thiết bị của kiosk đó. Quản trị viên thu hồi kiosk; edge từ chối mọi yêu cầu của kiosk đã thu hồi.
+  \item GT-01 và GT-03: khi LAN còn hoạt động, edge chặn một mã dùng ở hai kiosk. Khi LAN mất, mỗi kiosk chỉ tự nhớ mã đã dùng nên cùng một mã vẫn có thể qua hai kiosk trong cửa sổ 90 giây. Server phát hiện trường hợp này khi đồng bộ sự kiện và ghi vào audit.
+  \item GT-03 và GT-04: kiosk mở cổng theo kiểm tra cục bộ khi mất kết nối, nên cấu hình cũ (nhân viên đã bị khóa, khóa đã thu hồi) vẫn có thể được chấp nhận. Kiosk từ chối mọi lượt quét khi cấu hình chưa được cập nhật quá 24 giờ.
+  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7 và Mục~\ref{sec:issue-connection}.
   \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả use case gửi dữ liệu HR ở Mục~2.
 \end{itemize}
 
