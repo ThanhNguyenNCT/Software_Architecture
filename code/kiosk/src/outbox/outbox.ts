@@ -43,7 +43,7 @@ export class Outbox {
    * (kể cả trùng eventId). Mọi trường hợp ném → không mở cổng.
    *
    * Bắt `NonceAlreadyUsedError` thì caller KHÔNG được bỏ qua lượt quét: phải ghi tiếp một sự kiện
-   * `DENIED` với `denyReason: 'code-already-used'` (eventId mới, cùng `code`) để edge/core có bằng
+   * `DENIED` với `denyReason: 'code-already-used'` (cùng `code`; nếu đã gọi scan-claims thì dùng lại eventId đã gửi) để edge/core có bằng
    * chứng mã bị dùng lại (qr-format.md "Ghi sự kiện"), ví dụ
    * `await outbox.enqueue(buildEvent(verification, ctx, 'code-already-used')!)`.
    */
