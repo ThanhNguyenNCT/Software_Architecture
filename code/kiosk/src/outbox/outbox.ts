@@ -41,6 +41,11 @@ export class Outbox {
    * Ghi sự kiện vào outbox. Resolve nghĩa là sự kiện đã nằm bền trong IndexedDB.
    * Ném `NonceAlreadyUsedError` nếu GRANTED với mã đã dùng; ném lỗi IndexedDB nếu ghi hỏng
    * (kể cả trùng eventId). Mọi trường hợp ném → không mở cổng.
+   *
+   * Bắt `NonceAlreadyUsedError` thì caller KHÔNG được bỏ qua lượt quét: phải ghi tiếp một sự kiện
+   * `DENIED` với `denyReason: 'code-already-used'` (eventId mới, cùng `code`) để edge/core có bằng
+   * chứng mã bị dùng lại (qr-format.md "Ghi sự kiện"), ví dụ
+   * `await outbox.enqueue(buildEvent(verification, ctx, 'code-already-used')!)`.
    */
   async enqueue(event: AttendanceEvent): Promise<void> {
     const tx = this.db.transaction(['outbox', 'nonces'], 'readwrite', { durability: 'strict' });

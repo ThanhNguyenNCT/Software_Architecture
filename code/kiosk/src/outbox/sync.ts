@@ -1,6 +1,8 @@
 // Đồng bộ outbox lên edge qua POST /api/kiosk/events:batch.
-// Lỗi cả lô (4xx/5xx, timeout, mất mạng) → giữ nguyên lô, lần sau gửi lại.
-// 403 kiosk-revoked → báo cho lớp trên để ngừng quét.
+// - 5xx, 408, 429, timeout, mất mạng, 200 có body sai dạng → giữ nguyên lô, lần sau gửi lại.
+// - 4xx còn lại (400 validation-failed/batch-too-large, 401, 403 khác kiosk-revoked, 404...) → `fatal`:
+//   gửi lại lô y hệt vẫn lỗi, nên dừng và báo lên UI thay vì thử mãi làm kẹt cả outbox.
+// - 403 kiosk-revoked → báo cho lớp trên để ngừng quét.
 
 import type { Outbox } from './outbox';
 import { PROBLEM_BASE, type AttendanceEvent, type BatchResult } from './types';
@@ -8,8 +10,10 @@ import { PROBLEM_BASE, type AttendanceEvent, type BatchResult } from './types';
 export type SendOutcome =
   | { kind: 'ok'; result: BatchResult }
   | { kind: 'kiosk-revoked' }
-  /** Lỗi cả lô hoặc mất mạng: giữ lô, thử lại sau. */
-  | { kind: 'retry'; reason: string };
+  /** Lỗi tạm thời (mạng, 5xx): giữ lô, thử lại sau. */
+  | { kind: 'retry'; reason: string }
+  /** Lỗi không tự hết khi gửi lại (4xx): giữ lô, ngừng đồng bộ, UI báo quản trị. */
+  | { kind: 'fatal'; status: number; problemType?: string; detail?: string };
 
 export type BatchSender = (events: AttendanceEvent[]) => Promise<SendOutcome>;
 
@@ -37,24 +41,48 @@ export function createHttpBatchSender(opts: HttpSenderOptions): BatchSender {
       return { kind: 'retry', reason: `network: ${(err as Error).name}` };
     }
     if (res.status === 200) {
-      try {
-        return { kind: 'ok', result: (await res.json()) as BatchResult };
-      } catch {
-        return { kind: 'retry', reason: 'invalid json' };
-      }
+      const body: unknown = await res.json().catch(() => undefined);
+      return isBatchResult(body) ? { kind: 'ok', result: body } : { kind: 'retry', reason: 'invalid body' };
     }
-    if (res.status === 403) {
-      const type = await res.json().then((p: { type?: string }) => p.type, () => undefined);
-      if (type === `${PROBLEM_BASE}kiosk-revoked`) return { kind: 'kiosk-revoked' };
+    if (res.status >= 400 && res.status < 500 && !RETRYABLE_4XX.has(res.status)) {
+      const problem: { type?: unknown; detail?: unknown } = await res.json().catch(() => ({}));
+      const problemType = typeof problem?.type === 'string' ? problem.type : undefined;
+      if (res.status === 403 && problemType === `${PROBLEM_BASE}kiosk-revoked`) return { kind: 'kiosk-revoked' };
+      const detail = typeof problem?.detail === 'string' ? problem.detail : undefined;
+      console.error('[outbox] edge từ chối cả lô, ngừng đồng bộ', res.status, problemType, detail);
+      return { kind: 'fatal', status: res.status, problemType, detail };
     }
     return { kind: 'retry', reason: `http ${res.status}` };
   };
 }
 
+/** 408 Request Timeout và 429 Too Many Requests: thử lại sau là đúng. */
+const RETRYABLE_4XX = new Set([408, 429]);
+
+const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** Body 200 phải đúng schema BatchResult; sai dạng thì không đụng tới outbox. */
+export function isBatchResult(v: unknown): v is BatchResult {
+  if (typeof v !== 'object' || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return (
+    isStringArray(r.accepted) &&
+    isStringArray(r.duplicates) &&
+    Array.isArray(r.rejected) &&
+    r.rejected.every((x: unknown) => {
+      if (typeof x !== 'object' || x === null) return false;
+      const rej = x as Record<string, unknown>;
+      return typeof rej.eventId === 'string' && typeof rej.type === 'string';
+    })
+  );
+}
+
 export type SyncResult =
   | { status: 'drained'; sent: number }
   | { status: 'kiosk-revoked'; sent: number }
-  | { status: 'retry-later'; sent: number; reason: string };
+  | { status: 'retry-later'; sent: number; reason: string }
+  /** Lô đầu outbox bị edge từ chối cả lô (4xx). Đồng bộ dừng tới khi quản trị xử lý; UI phải hiện lỗi. */
+  | { status: 'fatal'; sent: number; httpStatus: number; problemType?: string; detail?: string };
 
 /** Gửi lần lượt từng lô cho tới khi outbox rỗng hoặc gặp lỗi. */
 export async function syncOutbox(outbox: Outbox, send: BatchSender): Promise<SyncResult> {
@@ -66,6 +94,9 @@ export async function syncOutbox(outbox: Outbox, send: BatchSender): Promise<Syn
     const outcome = await send(batch.map((r) => r.event));
     if (outcome.kind === 'kiosk-revoked') return { status: 'kiosk-revoked', sent };
     if (outcome.kind === 'retry') return { status: 'retry-later', sent, reason: outcome.reason };
+    if (outcome.kind === 'fatal') {
+      return { status: 'fatal', sent, httpStatus: outcome.status, problemType: outcome.problemType, detail: outcome.detail };
+    }
 
     const { removed } = await outbox.acknowledge(outcome.result);
     sent += removed;

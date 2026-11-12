@@ -3,6 +3,7 @@ export { buildEvent, type ScanContext } from './event';
 export { NonceAlreadyUsedError, nonceKeyOf, Outbox, type AckSummary } from './outbox';
 export {
   createHttpBatchSender,
+  isBatchResult,
   singleFlight,
   syncOutbox,
   type BatchSender,
