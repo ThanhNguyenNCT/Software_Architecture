@@ -12,10 +12,10 @@
 \end{itemize}}
 \ucfield{Dependencies}{UC-01, UC-02 (nguồn mã); UC-10, UC-13 (cấu hình kiosk); UC-21; UC-22.}
 \ucflow{Luồng chính}
-\ucstep{1}{Kiosk đọc mã và tách \texttt{employeeId}, \texttt{timeStep}, \texttt{keyVersion}, chữ ký.}
-\ucstep{2}{Kiosk kiểm tra chữ ký HMAC bằng khóa có \texttt{keyVersion} tương ứng (BR-01).}
+\ucstep{1}{Kiosk đọc mã dạng \texttt{v1.<payload>.<chữ ký>} và tách \texttt{employeeId}, \texttt{timeStep}, \texttt{keyVersion}, \texttt{nonce}, chữ ký.}
+\ucstep{2}{Kiosk kiểm tra chữ ký Ed25519 bằng public key có \texttt{keyVersion} tương ứng (BR-01).}
 \ucstep{3}{Kiosk kiểm tra thời hạn: mã động theo BR-02, mã tạm theo BR-04.}
-\ucstep{4}{Kiosk kiểm tra mã chưa được chấp nhận trước đó (BR-03) và \texttt{employeeId} không có trong danh sách thu hồi (BR-16).}
+\ucstep{4}{Kiosk kiểm tra \texttt{employeeId} không có trong danh sách thu hồi (BR-16) và mã chưa được chấp nhận trước đó (BR-03): tra cache \texttt{nonce} cục bộ, rồi khi LAN còn hoạt động thì claim mã tại edge server để chặn dùng cùng mã ở kiosk khác. Edge không trả lời trong 800\,ms hoặc lỗi kết nối thì kiosk vẫn chấp nhận và đánh dấu sự kiện ghi khi offline.}
 \ucstep{5}{Kiosk lấy hướng từ làn của mình (BR-05) và gọi UC-21 để kiểm tra anti-passback.}
 \ucstep{6}{Kiosk tạo sự kiện gồm \texttt{eventId}, \texttt{employeeId}, \texttt{kioskId}, hướng, thời điểm, loại mã, và ghi vào outbox trên đĩa (BR-08, BR-09).}
 \ucstep{7}{Kiosk gửi lệnh mở cổng tới Turnstile Control System.}
@@ -27,7 +27,7 @@
 \ucflow{Ngoại lệ}
 \ucbranch{E1 tại bước 2}{Chữ ký sai hoặc \texttt{keyVersion} không có trên kiosk: từ chối, hiển thị ``Mã không hợp lệ'', ghi sự kiện bảo mật vào outbox để gửi lên server.}
 \ucbranch{E2 tại bước 3}{Mã hết hạn: từ chối, hiển thị ``Mã đã hết hạn, vui lòng mở lại ứng dụng''.}
-\ucbranch{E3 tại bước 4}{Mã đã dùng hoặc chứng danh bị thu hồi: từ chối, ghi sự kiện bảo mật, hiển thị hướng dẫn liên hệ bảo vệ.}
+\ucbranch{E3 tại bước 4}{Mã đã dùng (cache cục bộ hoặc edge báo đã claim) hoặc chứng danh bị thu hồi: từ chối, ghi sự kiện bảo mật, hiển thị hướng dẫn liên hệ bảo vệ.}
 \ucbranch{E4 tại bước 5}{UC-21 báo vi phạm anti-passback: từ chối, hiển thị ``Vui lòng liên hệ bảo vệ''; bảo vệ xử lý qua UC-12.}
 \ucbranch{E5 tại bước 6}{Không ghi được outbox (lỗi đĩa): không mở cổng, hiển thị ``Kiosk lỗi, vui lòng dùng cổng khác'' và báo lỗi qua UC-11. Không mở cổng khi chưa ghi được sự kiện để không mất bản ghi (RB-02).}
 \ucbranch{E6 tại bước 7}{Cổng xoay không phản hồi trong 1 giây: sự kiện đã ghi được gắn kết quả ``cổng lỗi'', kiosk hiển thị ``Cổng không mở, vui lòng gặp bảo vệ'' và báo lỗi qua UC-11.}
