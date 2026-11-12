@@ -110,9 +110,10 @@ describe('createScanner', () => {
     ['400 qr-expired (đồng hồ edge)', 400, 'qr-expired'],
     ['401 kiosk-unauthenticated', 401, 'kiosk-unauthenticated'],
   ] as const)('claim %s → từ chối, ghi DENIED, không mở cổng', async (_n, status, slug) => {
-    const { scan } = scanner({ kind: 'denied', status, problem: slug });
+    const { scan, claimFn } = scanner({ kind: 'denied', status, problem: slug });
     const r = await scan(VALID);
     expect(r).toMatchObject({ outcome: 'denied', reason: slug, event: { result: 'DENIED', denyReason: slug } });
+    expect((r as { event: { eventId: string } }).event.eventId).toBe(claimFn.mock.calls[0][0].eventId);
     expect(turnstile.open).not.toHaveBeenCalled();
     expect(turnstile.reject).toHaveBeenCalledWith({ gateId: 'BD-G01', eventId: (r as { event: { eventId: string } }).event.eventId, reason: slug });
     expect(await outbox.count()).toBe(1);
@@ -186,6 +187,19 @@ describe('createScanner', () => {
     const { scan } = scanner({ kind: 'claimed' });
     expect(await scan(VALID)).toMatchObject({ outcome: 'granted', gateOpened: false });
     expect(await outbox.count()).toBe(1);
+  });
+
+  it('claim được nhưng outbox báo nonce đã dùng → DENIED cùng eventId với claim', async () => {
+    const { NonceAlreadyUsedError } = await import('../outbox');
+    const real = outbox.enqueue.bind(outbox);
+    vi.spyOn(outbox, 'enqueue')
+      .mockRejectedValueOnce(new NonceAlreadyUsedError('k'))
+      .mockImplementation(real);
+    const { scan, claimFn } = scanner({ kind: 'claimed' });
+    const r = await scan(VALID);
+    expect(r).toMatchObject({ outcome: 'denied', reason: 'code-already-used', event: { result: 'DENIED' } });
+    expect((r as { event: { eventId: string } }).event.eventId).toBe(claimFn.mock.calls[0][0].eventId);
+    expect(turnstile.open).not.toHaveBeenCalled();
   });
 
   it('gọi onEnqueued sau khi ghi outbox', async () => {
@@ -323,6 +337,21 @@ describe('ConfigStore', () => {
     now += 60_000;
     expect(await store.refresh()).toBe('failed');
     expect(store.snapshot.refreshedAt).toBe(at);
+  });
+
+  it('keyset mới + revocations lỗi → lưu keyset và ETag mới, giữ refreshedAt', async () => {
+    const rotated: KeySet = { keys: [...keySet.keys].reverse() };
+    let round = 0;
+    const store = await load(fetchWith({
+      keys: () => (round === 0 ? json(200, keySet, { ETag: '"ks-1"' }) : json(200, rotated, { ETag: '"ks-2"' })),
+      revocations: () => (round === 0 ? json(200, revBody) : new Response('', { status: 503 })),
+    }));
+    await store.refresh();
+    const at = store.snapshot.refreshedAt;
+    round = 1;
+    now += 60_000;
+    expect(await store.refresh()).toBe('failed');
+    expect(store.snapshot).toMatchObject({ keySet: rotated, keysEtag: '"ks-2"', refreshedAt: at });
   });
 
   it('cũ hơn 24 giờ → config-stale; đúng 24 giờ vẫn dùng được', async () => {

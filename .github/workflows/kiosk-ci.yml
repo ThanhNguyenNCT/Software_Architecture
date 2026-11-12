@@ -1,0 +1,44 @@
+name: kiosk-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/kiosk/**"
+      - "docs/api/test-vectors/**"
+      - ".github/workflows/kiosk-ci.yml"
+  pull_request:
+    paths:
+      - "code/kiosk/**"
+      - "docs/api/test-vectors/**"
+      - ".github/workflows/kiosk-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiosk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: code/kiosk
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 24 đi kèm npm 11, cùng bản đã sinh package-lock.json.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: code/kiosk/package-lock.json
+
+      - run: npm ci
+      # Test đọc vector dùng chung ở docs/api/test-vectors/qr-v1.json.
+      - run: npm test
+      - run: npm run typecheck
+      # Khi T41 dựng khung Vite, thêm: npm run build

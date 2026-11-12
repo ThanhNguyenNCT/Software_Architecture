@@ -104,9 +104,13 @@ export class ConfigStore {
       return 'failed';
     }
 
-    if (revRes?.status !== 200) return 'failed';
-    const revocations = await revRes.json().catch(() => null);
-    if (!isRevocations(revocations)) return 'failed';
+    const revocations = revRes?.status === 200 ? await revRes.json().catch(() => null) : null;
+    if (!isRevocations(revocations)) {
+      // Keyset mới vẫn lưu (xoay key không phải chờ lần sau), nhưng KHÔNG cập nhật refreshedAt:
+      // danh sách thu hồi chưa mới thì tuổi cấu hình vẫn tính từ lần làm mới đủ cả hai.
+      if (keySet !== this.current.keySet) await this.save({ ...this.current, keySet, keysEtag });
+      return 'failed';
+    }
 
     // Làm mới thành công thì bỏ cờ thu hồi: chỉ xảy ra khi admin cấp lại key cho kiosk.
     await this.save({ id: 'current', keySet, keysEtag, revocations, refreshedAt: this.now(), kioskRevoked: false });

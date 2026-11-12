@@ -27,7 +27,7 @@ Orientation for coding agents. Read this, then [`CONTEXT.md`](CONTEXT.md) (Vietn
 | `docs/design/` | Tech-stack decisions, UI tokens, mockups | [`docs/design/AGENTS.md`](docs/design/AGENTS.md) |
 | `report/` | LaTeX report (the graded deliverable) | [`report/AGENTS.md`](report/AGENTS.md) |
 | `tools/` | Apps Script for GitHub → Google Sheet sync | [`tools/AGENTS.md`](tools/AGENTS.md) |
-| `.github/` | `backend-ci.yml` (`./mvnw -B verify`), `sync-sheet.yml` + `scripts/sheet-sync*.sh` | [`tools/AGENTS.md`](tools/AGENTS.md) |
+| `.github/` | `backend-ci.yml` (`./mvnw -B verify`), `kiosk-ci.yml` (`npm ci && npm test && npm run typecheck`), `sync-sheet.yml` + `scripts/sheet-sync*.sh` | [`tools/AGENTS.md`](tools/AGENTS.md) |
 
 ## Sources of truth
 

@@ -33,4 +33,4 @@ npx openapi-typescript ../../docs/api/openapi.yaml -o src/api/schema.d.ts
 npx openapi-typescript ../../docs/api/turnstile-mock.yaml -o src/api/gates.d.ts
 ```
 
-Commit the generated files; add a `gen:api` script when scaffolding. CI plan: `npm ci && npm test && npm run build` (not yet in `.github/workflows/`). Port 5174.
+Commit the generated files; add a `gen:api` script when scaffolding. CI: `.github/workflows/kiosk-ci.yml` runs `npm ci && npm test && npm run typecheck`; add `npm run build` after scaffolding. Port 5174.

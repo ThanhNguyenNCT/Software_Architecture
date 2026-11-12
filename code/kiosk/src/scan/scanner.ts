@@ -34,13 +34,18 @@ export function createScanner(deps: ScannerDeps) {
   const now = deps.now ?? Date.now;
   const newEventId = deps.newEventId ?? (() => crypto.randomUUID());
 
+  /**
+   * Ghi DENIED rồi báo cổng. Sau bước 6 phải truyền `eventId` đã gửi lên scan-claims: openapi.yaml
+   * yêu cầu dùng đúng id đó cho AttendanceEvent của lượt quét, để audit ghép được claim và sự kiện.
+   */
   async function deny(
     reason: ProblemSlug,
     payloadCtx: { code: string; payload: QrPayload; scannedAt: Date; recordedOffline: boolean },
+    eventId: string = newEventId(),
   ): Promise<ScanOutcome> {
     const event = buildEvent(
       { valid: true, payload: payloadCtx.payload },
-      { code: payloadCtx.code, gateId: deps.gateId, direction: deps.direction, eventId: newEventId(),
+      { code: payloadCtx.code, gateId: deps.gateId, direction: deps.direction, eventId,
         scannedAt: payloadCtx.scannedAt, recordedOffline: payloadCtx.recordedOffline },
       reason,
     )!;
@@ -98,7 +103,7 @@ export function createScanner(deps: ScannerDeps) {
       return { outcome: 'unavailable', reason: 'kiosk-revoked' };
     }
     if (claim.kind === 'denied') {
-      if (claim.problem) return deny(claim.problem, base);
+      if (claim.problem) return deny(claim.problem, base, eventId);
       // Status không có slug (500, ...): từ chối, không có denyReason hợp lệ để ghi sự kiện.
       const reason = `http-${claim.status}`;
       await deps.turnstile.reject({ gateId: deps.gateId, reason });
@@ -113,7 +118,7 @@ export function createScanner(deps: ScannerDeps) {
     try {
       await deps.outbox.enqueue(event);
     } catch (err) {
-      if (err instanceof NonceAlreadyUsedError) return deny('code-already-used', { ...base, recordedOffline });
+      if (err instanceof NonceAlreadyUsedError) return deny('code-already-used', { ...base, recordedOffline }, eventId);
       console.error('[scan] không ghi được outbox, không mở cổng', err);
       await deps.turnstile.reject({ gateId: deps.gateId, eventId, reason: 'outbox-unavailable' });
       return { outcome: 'unavailable', reason: 'outbox-unavailable' };
