@@ -7,5 +7,5 @@ package vn.edu.hcmut.tmc.attendance.domain;
 public interface AttendanceLedger {
 
     /** @return true nếu ghi mới, false nếu đã có (message bị gửi lại). */
-    boolean record(AttendanceEvent event);
+    boolean record(RecordedEvent recorded);
 }
