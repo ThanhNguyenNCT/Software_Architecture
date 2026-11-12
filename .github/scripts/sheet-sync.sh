@@ -26,9 +26,14 @@ task_id() { grep -oE '^T[0-9]{2,3}\b' <<<"$1" || true; }
 is_plan_issue() { jq -e '[.[].name] | map(test("^gd[5-8]-")) | any' <<<"$1" >/dev/null; }
 owner_from_labels() { # in: JSON mảng label → TVx | Cả nhóm | Chờ chốt | ""
   jq -r '[.[].name] as $n
-    | if   ($n|map(test("^tv[1-6]$"))|any) then ($n|map(select(test("^tv[1-6]$")))|first|ascii_upcase)
+    | if   ($n|map(test("^tv[1-6]$"))|any) then ($n|map(select(test("^tv[1-6]$")))|sort|first|ascii_upcase)
       elif ($n|index("ca-nhom")) then "Cả nhóm"
       elif ($n|index("cho-chot")) then "Chờ chốt" else "" end' <<<"$1"
+}
+# Cột Người làm chỉ nhận 1 người (TVx nhỏ nhất); người làm cùng ghi vào Ghi chú: "Cùng TV6".
+co_owner_note() { # in: JSON mảng label → "Cùng TVx, TVy" | ""
+  jq -r '[.[].name | select(test("^tv[1-6]$")) | ascii_upcase] | sort | .[1:]
+    | if length > 0 then "Cùng " + join(", ") else "" end' <<<"$1"
 }
 
 case "$event" in
@@ -45,8 +50,9 @@ case "$event" in
       reopened)  add "$tid" "Đang làm" "" "" ;;
       assigned)  add "$tid" "Đang làm" "" "" "Chưa bắt đầu" ;;
       labeled|unlabeled|opened|edited)
-        ow=$(owner_from_labels "$(jq -c .issue.labels "$ev")")
-        [ -n "$ow" ] && add "$tid" "" "$ow" "" ;;
+        labels=$(jq -c .issue.labels "$ev")
+        ow=$(owner_from_labels "$labels")
+        [ -n "$ow" ] && add "$tid" "" "$ow" "$(co_owner_note "$labels")" ;;
     esac ;;
 
   pull_request)
@@ -82,11 +88,13 @@ case "$event" in
     while IFS= read -r row; do
       tid=$(task_id "$(jq -r .title <<<"$row")"); [ -z "$tid" ] && continue
       is_plan_issue "$(jq -c .labels <<<"$row")" || continue
-      ow=$(owner_from_labels "$(jq -c .labels <<<"$row")")
+      labels=$(jq -c .labels <<<"$row")
+      ow=$(owner_from_labels "$labels")
+      co=$(co_owner_note "$labels")
       if [ "$(jq -r .state <<<"$row")" = "CLOSED" ] && [ "$(jq -r .stateReason <<<"$row")" = "COMPLETED" ]; then
-        add "$tid" "Xong" "$ow" ""
+        add "$tid" "Xong" "$ow" "$co"
       else
-        add "$tid" "" "$ow" ""
+        add "$tid" "" "$ow" "$co"
       fi
     done < <(gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 \
                --json number,title,state,stateReason,labels | jq -c '.[]')

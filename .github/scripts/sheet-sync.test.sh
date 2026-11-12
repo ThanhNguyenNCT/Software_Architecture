@@ -21,6 +21,9 @@ check "đóng issue not planned → bỏ qua" issues \
 check "gắn label tv3 → người làm" issues \
   '{"action":"labeled","issue":{"number":44,"title":"T42 Backend qr","labels":[{"name":"gd6-code"},{"name":"tv3"}]}}' \
   '[{"id":"T42","owner":"TV3"}]'
+check "2 label tv → người đầu ở Người làm, người còn lại ở Ghi chú" issues \
+  '{"action":"labeled","issue":{"number":43,"title":"T41 Khởi tạo kiosk","labels":[{"name":"gd6-code"},{"name":"tv6"},{"name":"tv4"}]}}' \
+  '[{"id":"T41","owner":"TV4","note":"Cùng TV6"}]'
 check "assign → Đang làm nếu chưa bắt đầu" issues \
   '{"action":"assigned","issue":{"number":44,"title":"T42 Backend qr","labels":[{"name":"gd6-code"}]}}' \
   '[{"id":"T42","status":"Đang làm","onlyIfStatus":"Chưa bắt đầu"}]'
