@@ -154,6 +154,25 @@ describe('syncOutbox', () => {
     expect(await outbox.count()).toBe(1);
   });
 
+  it('lỗi 4xx của cả lô thì dừng ngay, giữ outbox, không gửi lại lô đó', async () => {
+    for (let i = 0; i < 3; i++) await outbox.enqueue(event());
+    const send = vi.fn<BatchSender>(async () => ({
+      kind: 'fatal',
+      status: 401,
+      problemType: `${PROBLEM_BASE}kiosk-unauthenticated`,
+    }));
+
+    expect(await syncOutbox(outbox, send)).toEqual({
+      status: 'fatal',
+      sent: 0,
+      httpStatus: 401,
+      problemType: `${PROBLEM_BASE}kiosk-unauthenticated`,
+      detail: undefined,
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await outbox.count()).toBe(3);
+  });
+
   it('ack rỗng thì dừng, không lặp vô hạn', async () => {
     await outbox.enqueue(event());
     const send = vi.fn<BatchSender>(async () => ({ kind: 'ok', result: ack({}) }));
@@ -194,13 +213,32 @@ describe('createHttpBatchSender', () => {
 
   it.each([
     ['403 kiosk-revoked', json(403, { type: `${PROBLEM_BASE}kiosk-revoked` }), 'kiosk-revoked'],
-    ['403 khác', json(403, { type: `${PROBLEM_BASE}forbidden` }), 'retry'],
-    ['400 batch-too-large', json(400, { type: `${PROBLEM_BASE}batch-too-large` }), 'retry'],
-    ['401', json(401, { type: `${PROBLEM_BASE}kiosk-unauthenticated` }), 'retry'],
+    ['403 khác', json(403, { type: `${PROBLEM_BASE}forbidden` }), 'fatal'],
+    ['400 batch-too-large', json(400, { type: `${PROBLEM_BASE}batch-too-large` }), 'fatal'],
+    ['400 validation-failed', json(400, { type: `${PROBLEM_BASE}validation-failed` }), 'fatal'],
+    ['401', json(401, { type: `${PROBLEM_BASE}kiosk-unauthenticated` }), 'fatal'],
+    ['400 không có body', new Response('', { status: 400 }), 'fatal'],
+    ['408', new Response('', { status: 408 }), 'retry'],
+    ['429', new Response('', { status: 429 }), 'retry'],
     ['503', new Response('', { status: 503 }), 'retry'],
+    ['200 body không phải JSON', new Response('oops', { status: 200 }), 'retry'],
+    ['200 thiếu rejected', json(200, { accepted: [], duplicates: [] }), 'retry'],
+    ['200 accepted không phải mảng', json(200, { accepted: 'a', duplicates: [], rejected: [] }), 'retry'],
+    ['200 rejected thiếu eventId', json(200, { accepted: [], duplicates: [], rejected: [{ type: 't' }] }), 'retry'],
   ])('%s', async (_n, response, kind) => {
     const send = createHttpBatchSender({ baseUrl: '', kioskKey: 'k', fetch: (async () => response) as typeof fetch });
     expect((await send([event()])).kind).toBe(kind);
+  });
+
+  it('400 trả kèm status, type và detail để UI báo lỗi', async () => {
+    const response = json(400, { type: `${PROBLEM_BASE}validation-failed`, detail: 'events thiếu' });
+    const send = createHttpBatchSender({ baseUrl: '', kioskKey: 'k', fetch: (async () => response) as typeof fetch });
+    expect(await send([event()])).toEqual({
+      kind: 'fatal',
+      status: 400,
+      problemType: `${PROBLEM_BASE}validation-failed`,
+      detail: 'events thiếu',
+    });
   });
 
   it('mất mạng thì retry', async () => {
