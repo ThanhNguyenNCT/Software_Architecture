@@ -1,49 +1,110 @@
 package vn.edu.hcmut.tmc.gate;
 
+import java.sql.Timestamp;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import vn.edu.hcmut.tmc.qr.QrCheck;
+import vn.edu.hcmut.tmc.qr.QrCodeVerifier;
 import vn.edu.hcmut.tmc.shared.Profiles;
+import vn.edu.hcmut.tmc.shared.problem.ProblemException;
+import vn.edu.hcmut.tmc.shared.problem.ProblemTypes;
 import vn.edu.hcmut.tmc.shared.security.KioskPrincipal;
 
 /**
- * Chống dùng lại một mã QR (T43). Hợp đồng (docs/api/openapi.yaml, scan-claims):
+ * Chống dùng lại một mã QR giữa các kiosk (T43). Hợp đồng: docs/api/openapi.yaml, scan-claims.
  * <ol>
- *   <li>Giải {@code request.code()} ra employeeId, timeStep, keyVersion, nonce (không tin trường nào
- *       khác của kiosk). Kiểm chữ ký bằng {@code edge.public_key} (khóa dùng được khi status ACTIVE hoặc
- *       RETIRED và notBefore ≤ timeStep × 30 s ≤ notAfter) và cửa sổ thời gian ±1 bước so với đồng hồ
- *       server, trước khi claim. {@code code} không khớp regex QR v1 -> 400 validation-failed (Bean
- *       Validation, trước khi vào đây). Qua regex nhưng không qua kiểm tra -> {@code ProblemException} 400
- *       với đúng slug: qr-malformed (kể cả base64url không chuẩn, tức mã hóa lại ra chuỗi khác),
- *       key-unknown, signature-invalid, qr-expired. Nhân viên bị thu hồi -> 403 employee-revoked: kiosk
- *       từ chối lần quét này nhưng vẫn quét tiếp. Khác với 403 kiosk-revoked (từ bộ lọc X-Kiosk-Key):
- *       kiosk ngừng quét hẳn.</li>
- *   <li>{@code INSERT INTO edge.scan_claim (event_id, kiosk_id, employee_id, time_step, nonce, ...) ...
- *       ON CONFLICT (employee_id, time_step, nonce) DO NOTHING}.</li>
- *   <li>Đã có claim với cùng khóa: 201 trả lại claim gốc CHỈ KHI cả {@code kiosk_id} và {@code event_id}
- *       khớp claim đã lưu (kiosk thử lại sau timeout). Lệch một trong hai -> 409 code-already-used kèm
- *       {@code firstKioskId}, {@code firstClaimedAt}, kể cả khi cùng kiosk.</li>
+ *   <li>{@code gateId} phải là cổng của kiosk (lấy từ X-Kiosk-Key) → không thì 400 validation-failed.</li>
+ *   <li>Xác minh {@code code} bước 1–4 bằng {@code edge.public_key} và đồng hồ edge: lỗi → 400 với đúng slug
+ *       (qr-malformed, key-unknown, signature-invalid, qr-expired). Chỉ dùng các trường giải từ {@code code},
+ *       không tin trường nào khác của kiosk.</li>
+ *   <li>Nhân viên trong {@code edge.revoked_employee} → 403 employee-revoked (kiosk từ chối nhưng vẫn quét
+ *       tiếp; khác 403 kiosk-revoked của bộ lọc X-Kiosk-Key).</li>
+ *   <li>{@code INSERT ... ON CONFLICT (employee_id, time_step, nonce) DO NOTHING RETURNING}. Đã có claim:
+ *       201 trả claim gốc CHỈ KHI cùng {@code kiosk_id} và cùng {@code event_id} (kiosk thử lại sau timeout);
+ *       lệch một trong hai → 409 code-already-used kèm {@code firstKioskId}, {@code firstClaimedAt}.</li>
  * </ol>
- * TODO(T43): vi phạm UNIQUE {@code scan_claim_once} khi hai claim chạy đồng thời (DuplicateKeyException,
- * nếu không dùng ON CONFLICT) phải đổi thành 409 code-already-used, không bao giờ để lọt thành 500.
- *
- * <p>Kiosk chỉ coi là offline (fail-open) khi timeout 800 ms, lỗi kết nối hoặc 502/503/504; mọi mã khác,
- * kể cả 500, là từ chối (403 kiosk-revoked thì kiosk ngừng quét).
- * Fail-open còn bị giới hạn bởi {@code maxConfigAge} (C8): kiosk không làm mới được key/revocations quá
- * 24 giờ thì từ chối mọi lần quét.
+ * Hai claim cùng mã chạy đồng thời: ON CONFLICT làm request sau chờ request trước commit rồi đọc claim đã có,
+ * nên xung đột luôn ra 409, không bao giờ thành 500 (kiosk coi 502/503/504 là offline và sẽ mở cổng).
  */
 @Service
 @Profile(Profiles.EDGE)
 class ScanClaimService {
 
     private final JdbcClient jdbc;
+    private final QrCodeVerifier verifier;
 
-    ScanClaimService(JdbcClient jdbc) {
+    ScanClaimService(JdbcClient jdbc, QrCodeVerifier verifier) {
         this.jdbc = jdbc;
+        this.verifier = verifier;
     }
 
     ScanClaim claim(ScanClaimRequest request, KioskPrincipal kiosk) {
-        throw new UnsupportedOperationException("T43");
+        if (!request.gateId().equals(kiosk.gateId())) {
+            throw new ProblemException(ProblemTypes.VALIDATION_FAILED,
+                    "gateId " + request.gateId() + " không phải cổng của kiosk " + kiosk.kioskId() + ".");
+        }
+        QrCheck qr = verifier.verify(request.code());
+        if (!qr.valid()) {
+            throw new ProblemException(qr.problem(), ProblemTypes.title(qr.problem()) + ".");
+        }
+        if (isRevoked(qr.employeeId())) {
+            throw new ProblemException(ProblemTypes.EMPLOYEE_REVOKED,
+                    "Nhân viên " + qr.employeeId() + " đã bị thu hồi quyền ra vào.");
+        }
+
+        Optional<ScanClaim> created = jdbc.sql("""
+                INSERT INTO edge.scan_claim (event_id, employee_id, time_step, nonce, key_version, kiosk_id, gate_id)
+                VALUES (:eventId, :employeeId, :timeStep, :nonce, :keyVersion, :kioskId, :gateId)
+                ON CONFLICT (employee_id, time_step, nonce) DO NOTHING
+                RETURNING kiosk_id, gate_id, claimed_at
+                """)
+                .param("eventId", request.eventId())
+                .param("employeeId", qr.employeeId())
+                .param("timeStep", qr.timeStep())
+                .param("nonce", qr.nonce())
+                .param("keyVersion", qr.keyVersion())
+                .param("kioskId", kiosk.kioskId())
+                .param("gateId", kiosk.gateId())
+                .query((rs, n) -> new ScanClaim(rs.getString("kiosk_id"), rs.getString("gate_id"),
+                        rs.getObject("claimed_at", Timestamp.class).toInstant()))
+                .optional();
+        if (created.isPresent()) {
+            return created.get();
+        }
+
+        ExistingClaim first = jdbc.sql("""
+                SELECT event_id, kiosk_id, gate_id, claimed_at FROM edge.scan_claim
+                WHERE employee_id = :employeeId AND time_step = :timeStep AND nonce = :nonce
+                """)
+                .param("employeeId", qr.employeeId())
+                .param("timeStep", qr.timeStep())
+                .param("nonce", qr.nonce())
+                .query((rs, n) -> new ExistingClaim(rs.getObject("event_id", UUID.class),
+                        new ScanClaim(rs.getString("kiosk_id"), rs.getString("gate_id"),
+                                rs.getObject("claimed_at", Timestamp.class).toInstant())))
+                .single();
+        if (first.eventId().equals(request.eventId()) && first.claim().kioskId().equals(kiosk.kioskId())) {
+            return first.claim();
+        }
+        throw new ProblemException(ProblemTypes.CODE_ALREADY_USED,
+                "Mã đã được dùng tại kiosk " + first.claim().kioskId() + ".",
+                Map.of("firstKioskId", first.claim().kioskId(),
+                        "firstClaimedAt", first.claim().claimedAt().toString()));
+    }
+
+    private boolean isRevoked(long employeeId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM edge.revoked_employee WHERE employee_id = :id)")
+                .param("id", employeeId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    private record ExistingClaim(UUID eventId, ScanClaim claim) {
     }
 }

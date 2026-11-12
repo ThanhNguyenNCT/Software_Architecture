@@ -1,6 +1,7 @@
 % =============================================================================
 % MỤC 9 — DESIGN PRINCIPLES                          Phụ trách: TV1
 % Task: T19  ·  Hạn: 17/10 (G2)  ·  Mỗi nguyên tắc kèm ví dụ áp dụng cho TMC.  ·  ~2 trang
+% M2: T60 (bảng SOLID theo lớp thật, đoạn mã, link GitHub; bỏ HMAC), T61 (reflection)
 % =============================================================================
 \section{Nguyên tắc thiết kế}
 \label{sec:design-principles}
@@ -8,45 +9,175 @@
 Mục này nêu các nguyên tắc nhóm dùng khi chia component ở Mục~6 và khi
 viết mã ở M2. Mỗi nguyên tắc kèm một chỗ áp dụng cụ thể trong hệ thống
 TMC, dẫn chiếu tới giả định (GT), ràng buộc (RB), quy tắc nghiệp vụ (BR),
-use case hoặc quyết định kiến trúc (ADR, Mục~\ref{sec:adr}) liên quan. Tên interface trong mục
-này dùng để minh họa;
-tên component chính thức theo bảng tên ở Mục~6.
+use case hoặc quyết định kiến trúc (ADR, Mục~\ref{sec:adr}) liên quan.
+Tên lớp và interface trong mục này là tên thật trong mã nguồn M2; tên
+component chính thức theo bảng tên ở Mục~6.
 
-\subsection{Nguyên tắc SOLID}
+\subsection{Nguyên tắc SOLID}\label{subsec:solid}
 
-SOLID áp dụng ở mức module và lớp trong backend và ứng dụng kiosk.
-Bảng~\ref{tab:solid} ghi mỗi nguyên tắc một ví dụ.
+SOLID áp dụng ở mức module và lớp của backend (Spring Boot, Mục~\ref{sec:implementation}).
+Bảng~\ref{tab:solid} ghi mỗi nguyên tắc ít nhất một chỗ áp dụng trong mã đã
+hiện thực ở M2, kèm link tới file trên GitHub. Các đoạn mã bên dưới bảng là
+trích rút gọn (bỏ Javadoc và import); bản đầy đủ theo link.
 
-\todo{T60: Viết lại bảng theo lớp/interface thật trong code (QrSigner, EventStore, EventPublisher, TurnstileGateway, EdgeConfigContributor/Applier), mỗi nguyên tắc $\ge$1 ví dụ, trích đoạn mã và link file GitHub; bỏ HMAC.}
+Backend chia theo module nghiệp vụ (\texttt{qr}, \texttt{attendance},
+\texttt{gate}, \texttt{identity}, \texttt{edgesync}, \texttt{audit}). Hai
+module chính \texttt{qr} và \texttt{attendance} chia tiếp thành bốn lớp:
+\texttt{api} (nhận HTTP), \texttt{application} (use case),
+\texttt{domain} (quy tắc nghiệp vụ, Java thuần) và \texttt{infrastructure}
+(PostgreSQL, RabbitMQ, khóa ký). Lớp \texttt{domain} khai báo interface
+(port); lớp \texttt{infrastructure} cài interface đó (adapter).
 
-\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
-  \caption{Áp dụng SOLID trong hệ thống TMC}\label{tab:solid}\\
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.1cm}|>{\footnotesize\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Áp dụng SOLID trong mã nguồn TMC}\label{tab:solid}\\
   \hline
-  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Nội dung} & \textbf{Áp dụng trong TMC} \\ \hline
+  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Lớp / interface} & \textbf{Áp dụng} \\ \hline
   \endfirsthead
   \hline
-  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Nội dung} & \textbf{Áp dụng trong TMC} \\ \hline
+  \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Lớp / interface} & \textbf{Áp dụng} \\ \hline
   \endhead
-  Single Responsibility (S) &
-    Mỗi module chỉ có một lý do để thay đổi. &
-    Việc kiểm tra mã QR ở kiosk tách thành các bước riêng: kiểm chữ ký HMAC, kiểm thời hạn, kiểm mã đã dùng và danh sách thu hồi, kiểm anti-passback (UC-20 bước 2--5). Đổi chu kỳ 30 giây (BR-02) chỉ sửa phần kiểm thời hạn, không đụng phần kiểm chữ ký. \\ \hline
-  Open/Closed (O) &
-    Mở rộng được mà không sửa mã đang chạy. &
-    Kiosk chấp nhận hai loại mã: mã động (BR-01, BR-02) và mã tạm (BR-04). Mỗi loại là một cách kiểm thời hạn riêng cài cùng một interface \texttt{CredentialPolicy}. Thêm loại mã mới, ví dụ mã cho nhà thầu, là thêm một lớp, không sửa luồng quét. \\ \hline
-  Liskov Substitution (L) &
-    Lớp con thay được lớp cha mà không làm sai hành vi. &
-    Bản thật và bản mock của API cổng xoay cùng cài \texttt{TurnstileGateway}. Cả hai phải trả lời trong 1 giây hoặc báo timeout như nhau (UC-20, E6). Nhờ vậy kết quả kiểm thử với mock ở M2 (GT-08) còn đúng khi nối cổng xoay thật. \\ \hline
-  Interface Segregation (I) &
-    Không bắt client phụ thuộc vào hàm nó không dùng. &
-    Kiosk chỉ cần đọc khóa theo \texttt{keyVersion} và danh sách thu hồi. Màn hình quản trị cần thêm hàm tạo khóa và thu hồi chứng danh. Hai nhóm hàm nằm ở hai interface riêng, nên mã kiosk không có hàm nào làm thay đổi chứng danh. \\ \hline
-  Dependency Inversion (D) &
-    Module nghiệp vụ phụ thuộc vào abstraction, không phụ thuộc chi tiết hạ tầng. &
-    Nghiệp vụ gửi dữ liệu tháng (UC-33) gọi \texttt{HrPayrollClient} như ADR-08, không gọi thẳng HTTP client. Interface này thuộc HR API adapter trong sơ đồ component. Đề bài chưa cho đặc tả API của HR/Payroll (GT-07); khi có, chỉ phải viết lại adapter. Tương tự, nghiệp vụ phát sự kiện chỉ biết interface gửi tin, không biết bên dưới là RabbitMQ (RB-08, ADR-07). \\ \hline
+  Single Responsibility (S): mỗi lớp chỉ có một lý do để thay đổi. &
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrCodec.java}{QrCodec},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrVerifier.java}{QrVerifier},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/TimeStep.java}{TimeStep} &
+    Xác minh mã QR tách thành ba lớp. \texttt{QrCodec} chỉ biết định dạng
+    chuỗi \texttt{v1.<payload>.<chữ ký>} (base64url chuẩn tắc, 18 byte
+    payload). \texttt{QrVerifier} chỉ biết thứ tự bốn bước xác minh (định
+    dạng, tra khóa, chữ ký Ed25519, thời hạn). \texttt{TimeStep} chỉ biết chu
+    kỳ 30 giây và dung sai $\pm$1 chu kỳ (BR-02). Đổi chu kỳ chỉ sửa
+    \texttt{TimeStep}; đổi định dạng sang \texttt{v2} chỉ sửa \texttt{QrCodec}. \\
+  & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/api/EventParser.java}{EventParser},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatch.java}{IngestEventBatch},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcEventStore.java}{JdbcEventStore} &
+    Nhận lô sự kiện từ kiosk chia ba việc: đọc JSON theo hợp đồng API
+    (\texttt{EventParser}), quy tắc chấp nhận sự kiện như xác minh lại mã
+    của sự kiện \texttt{GRANTED} (\texttt{IngestEventBatch}), và ghi
+    \texttt{edge\_event} cùng \texttt{outbox} trong một giao dịch
+    (\texttt{JdbcEventStore}). Đổi hợp đồng JSON không đụng quy tắc nghiệp
+    vụ, đổi cơ sở dữ liệu không đụng cả hai. \\ \hline
+  Open/Closed (O): mở rộng được mà không sửa mã đang chạy. &
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigContributor.java}{EdgeConfigContributor},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigApplier.java}{EdgeConfigApplier},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigPublisher.java}{EdgeConfigPublisher} &
+    Core gửi xuống edge một ảnh chụp cấu hình (public key, danh sách kiosk,
+    nhân viên bị thu hồi). \texttt{EdgeConfigPublisher} nhận
+    \emph{danh sách} mọi bean \texttt{EdgeConfigContributor} và gọi lần lượt
+    (Đoạn mã~\ref{lst:ocp}); ở edge, \texttt{EdgeConfigListener} làm tương
+    tự với \texttt{EdgeConfigApplier}. Ba module \texttt{qr}, \texttt{gate},
+    \texttt{identity} mỗi module góp phần của mình. Thêm một loại cấu hình
+    mới, ví dụ lịch ca làm việc, là thêm một cặp contributor/applier trong
+    module sở hữu dữ liệu, không sửa \texttt{edgesync}. \\ \hline
+  Liskov Substitution (L): bản cài nào của interface cũng thay được cho nhau mà không làm sai hành vi. &
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/KeySet.java}{KeySet},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/domain/EventStore.java}{EventStore} &
+    \texttt{KeySet} có hai bản cài: \texttt{EdgePublicKeySet} đọc bảng
+    \texttt{edge.public\_key}, và keyset dựng từ file vector kiểm thử trong
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/domain/QrVectorsTest.java}{QrVectorsTest}.
+    \texttt{QrVerifier} cho cùng kết quả với cả hai, nên 22 vector chạy trên
+    keyset trong bộ nhớ cũng là bằng chứng cho edge thật.
+    \texttt{EventStore} có bản JDBC và bản trong bộ nhớ ở
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatchTest.java}{IngestEventBatchTest}.
+    Cả hai giữ cùng hợp đồng: trả \texttt{false} khi \texttt{eventId} đã có,
+    trả các dòng outbox theo thứ tự ghi. Test tích hợp xác nhận bản JDBC
+    giữ đúng hợp đồng đó trên PostgreSQL thật. \\ \hline
+  Interface Segregation (I): không bắt client phụ thuộc vào hàm nó không dùng. &
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/QrCodeVerifier.java}{QrCodeVerifier},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/KeyDirectory.java}{KeyDirectory},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrSigner.java}{QrSigner} &
+    Module \texttt{qr} lộ ra ngoài ba interface nhỏ thay vì một service lớn.
+    Module \texttt{attendance} và \texttt{gate} ở edge chỉ thấy
+    \texttt{QrCodeVerifier.verify(code)}. API danh sách thu hồi chỉ cần
+    \texttt{revokedKeyVersions()} của \texttt{KeyDirectory}. Hàm ký
+    \texttt{QrSigner.sign} chỉ có ở core (\texttt{@Profile("core")}), nên
+    mã chạy ở edge không có đường nào chạm tới khóa riêng (ADR-02). Tương tự,
+    \texttt{EdgeConfigContributor} (chỉ core) và \texttt{EdgeConfigApplier}
+    (chỉ edge) là hai interface riêng thay vì một interface hai hàm. \\ \hline
+  Dependency Inversion (D): nghiệp vụ phụ thuộc vào abstraction, không phụ thuộc hạ tầng. &
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/domain/EventStore.java}{EventStore},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/domain/EventPublisher.java}{EventPublisher},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/domain/AttendanceLedger.java}{AttendanceLedger},
+    \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrSigner.java}{QrSigner} &
+    Use case \texttt{RelayOutbox} đẩy outbox lên trung tâm chỉ qua hai
+    interface của lớp \texttt{domain} (Đoạn mã~\ref{lst:dip}); nó không biết
+    bên dưới là PostgreSQL và RabbitMQ (ADR-07). Bản cài
+    \texttt{RabbitEventPublisher} nằm ở \texttt{infrastructure}. Đổi
+    RabbitMQ sang kênh khác chỉ phải viết lại adapter. \texttt{QrSigner}
+    tương tự: use case phát mã không biết khóa riêng nằm trong file PKCS\#8
+    hay trong HSM. Quy tắc ``\texttt{domain} không import Spring, JPA'' được
+    kiểm tự động (Đoạn mã~\ref{lst:archtest}). \\ \hline
 \end{xltabular}
 
-\subsection{Security by design}
+\begin{lstlisting}[language=Java,caption={OCP: core gom ảnh chụp từ mọi contributor (rút gọn từ \texttt{EdgeConfigPublisher})},label={lst:ocp}]
+EdgeConfigPublisher(List<EdgeConfigContributor> contributors, ...) {
+    // Spring injects every contributor bean: qr, gate, identity
+    this.contributors = contributors;
+    ...
+}
 
-\todo{T60: Đổi HMAC sang Ed25519 (kiosk chỉ giữ public key).}
+public synchronized EdgeConfigSnapshot publishNow() {
+    EdgeConfigSnapshot snapshot = readSnapshot.execute(status -> {
+        ...
+        var builder = new EdgeConfigSnapshot.Builder();
+        // no module is named here: each one adds its own part
+        contributors.forEach(c -> c.contribute(builder));
+        return builder.build(epoch, version, clock.instant());
+    });
+    ...
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Java,caption={DIP: port ở \texttt{attendance.domain} và use case chỉ dùng port},label={lst:dip}]
+// attendance.domain: plain Java, no Spring import
+public interface EventStore {
+    boolean appendWithOutbox(RecordedEvent recorded);
+    List<PendingOutbox> pendingOutbox(int limit);
+    void markPublished(long outboxId);
+}
+public interface EventPublisher {
+    void publish(RecordedEvent recorded);   // returns after broker confirm
+}
+
+// attendance.application
+public int relay(int batchSize) {
+    int published = 0;
+    for (EventStore.PendingOutbox row : store.pendingOutbox(batchSize)) {
+        try {
+            publisher.publish(row.recorded());
+        } catch (RuntimeException e) {
+            break;                           // keep order, retry next round
+        }
+        store.markPublished(row.id());       // only after confirm
+        published++;
+    }
+    return published;
+}
+\end{lstlisting}
+
+Nguyên tắc chỉ có giá trị khi không bị phá dần theo thời gian.
+\ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java}{ArchitectureTest} biến các
+ranh giới trên thành test chạy trong CI: Spring Modulith kiểm module khác
+chỉ được dùng package gốc (API) của một module, không có vòng phụ thuộc;
+ArchUnit kiểm lớp \texttt{domain} không phụ thuộc framework và
+\texttt{attendance} không gọi vào bên trong \texttt{qr}. Vi phạm thì
+\texttt{./mvnw verify} đỏ và PR không merge được.
+
+\begin{lstlisting}[language=Java,caption={Ranh giới DIP được kiểm bằng test (rút gọn từ \texttt{ArchitectureTest})},label={lst:archtest}]
+@Test
+void domainDoesNotDependOnFrameworks() {
+    noClasses()
+        .that().resideInAnyPackage(ROOT + ".qr.domain..", ROOT + ".attendance.domain..")
+        .should().dependOnClassesThat()
+        .resideInAnyPackage("org.springframework..", "jakarta.persistence..", "org.hibernate..")
+        .check(CLASSES);
+}
+
+@Test
+void modulesRespectBoundaries() {
+    ApplicationModules.of(TmcApplication.class).verify();
+}
+\end{lstlisting}
+
+\subsection{Security by design}
 
 Bảo mật được tính từ lúc thiết kế, không thêm vào sau. Nhóm áp dụng bốn
 nguyên tắc:
@@ -54,23 +185,27 @@ nguyên tắc:
   \item \textbf{Đặc quyền tối thiểu.} Mỗi vai trò chỉ có quyền nó cần,
     giới hạn thêm theo phạm vi dữ liệu (Bảng~\ref{tab:actors}). Quản trị
     hệ thống không mặc nhiên sửa được dữ liệu chấm công. Kiosk chỉ giữ
-    khóa kiểm tra mã và danh sách thu hồi; nó gửi sự kiện lên nhưng không
-    đọc hay sửa được dữ liệu chấm công trên server.
+    public key và danh sách thu hồi; nó gửi sự kiện lên và hỏi edge mã đã
+    dùng chưa, nhưng không đọc hay sửa được dữ liệu chấm công trên server.
+    Khóa riêng để ký mã chỉ nằm ở core.
   \item \textbf{Thu thập tối thiểu.} Theo ADR-02 và ADR-10, mã QR chỉ
     gồm mã nhân viên (\texttt{employeeId}), chu kỳ (\texttt{timeStep}),
-    phiên bản khóa (\texttt{keyVersion}) và chữ ký, không chứa họ tên
-    hay thông tin liên lạc (BR-01). Việc này giảm dữ liệu bị lộ khi mã
-    bị chụp lại; mã nhân viên vẫn có thể liên kết với một cá nhân nên
-    payload QR vẫn cần được bảo vệ theo RB-07. HMAC xác thực nội dung,
-    không mã hóa payload.
-  \item \textbf{Giả định thiết bị biên có thể bị mất.} Vì kiosk giữ
-    secret (GT-03), khóa có \texttt{keyVersion} để thay định kỳ hoặc thay
-    ngay khi mất kiosk. Mỗi kiosk có chứng chỉ riêng; chứng chỉ bị thu hồi
-    thì server từ chối dữ liệu từ kiosk đó (UC-23, E2). Rủi ro này được
-    chấp nhận và ghi trong ADR-03.
+    phiên bản khóa (\texttt{keyVersion}), một số ngẫu nhiên (nonce) và chữ
+    ký, không chứa họ tên hay thông tin liên lạc (BR-01). Việc này giảm dữ
+    liệu bị lộ khi mã bị chụp lại; mã nhân viên vẫn có thể liên kết với một
+    cá nhân nên payload QR vẫn cần được bảo vệ theo RB-07. Chữ ký Ed25519
+    xác thực nội dung, không mã hóa payload.
+  \item \textbf{Giả định thiết bị biên có thể bị mất.} Kiosk chỉ giữ public
+    key (GT-03), nên mất một kiosk không làm lộ khả năng tạo mã. Mỗi kiosk
+    có khóa API riêng (\texttt{X-Kiosk-Key}, server chỉ lưu SHA-256); quản
+    trị viên thu hồi kiosk thì edge từ chối mọi yêu cầu của kiosk đó. Edge
+    xác minh lại chữ ký của mọi sự kiện \texttt{GRANTED}, nên lộ khóa API
+    thôi cũng không giả được lượt qua cổng (Mục~\ref{sec:issue-qr}).
   \item \textbf{Mọi thao tác ghi đều truy vết được.} Audit log chỉ được
     ghi thêm (BR-15). Không cấp quyền sửa giờ hoặc nhập bù chấm công;
-    quyền cấp/in QR tạm tại điểm quét được gán riêng và có audit (BR-04, BR-10, ADR-09).
+    quyền cấp/in QR tạm tại điểm quét được gán riêng và có audit (BR-04,
+    BR-10, ADR-09). Thu hồi kiosk và việc một mã mở cổng hai lần đều được
+    ghi audit.
 \end{itemize}
 
 \subsection{Fail-safe và idempotency}
@@ -81,7 +216,9 @@ tùy phần nào hỏng:
 \begin{itemize}
   \item Mất kết nối tới server: kiosk vẫn kiểm tra mã và mở cổng, sự
     kiện nằm trong outbox (GT-04, UC-22, ADR-05). Nhân viên không bị kẹt ngoài
-    cổng chỉ vì WAN lỗi.
+    cổng chỉ vì WAN lỗi. Kiosk chỉ coi là mất kết nối khi edge không trả
+    lời trong 800~ms hoặc trả 502/503/504; mọi lỗi khác là từ chối. Vì thế
+    edge phải trả 409 cho mọi xung đột claim, không bao giờ để lọt thành 5xx.
   \item Không ghi được outbox: kiosk \emph{không} mở cổng (UC-20, E5).
     Mở cổng mà không lưu được sự kiện sẽ làm mất bản ghi, vi phạm RB-02.
   \item Cổng xoay không phản hồi: kiosk chờ tối đa 1 giây rồi báo lỗi
@@ -94,7 +231,14 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
 \begin{itemize}
   \item Kiosk gửi sự kiện kèm \texttt{eventId} do kiosk sinh. Server bỏ
     qua \texttt{eventId} đã có và vẫn trả xác nhận (BR-08, UC-23). Mất
-    kết nối giữa chừng thì kiosk gửi lại cả lô mà không tạo trùng.
+    kết nối giữa chừng thì kiosk gửi lại cả lô mà không tạo trùng. Trong
+    mã: \texttt{INSERT ... ON CONFLICT (event\_id) DO NOTHING} ở cả edge
+    (\ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcEventStore.java}{JdbcEventStore})
+    và core
+    (\ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcAttendanceLedger.java}{JdbcAttendanceLedger}).
+  \item Edge đẩy outbox lên core theo kiểu at-least-once: chỉ đánh dấu đã
+    gửi sau khi RabbitMQ xác nhận (publisher confirm). Mất xác nhận thì gửi
+    lại, core bỏ bản trùng theo \texttt{eventId}.
   \item Sự kiện chỉ bị xóa khỏi outbox sau khi server xác nhận đã lưu
     (BR-09). Thứ tự ``lưu trước, xác nhận sau'' bảo đảm không mất bản ghi.
   \item Lô gửi HR/Payroll có \texttt{batchId} cố định theo kỳ, nhà máy
@@ -113,18 +257,116 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
     (UC-20 bước 1--8) không gọi mạng ngoài LAN (ADR-03, ADR-04). Báo cáo, đồng bộ và gửi
     HR chạy ở nền hoặc trên server. Tải báo cáo cuối tháng không làm chậm
     cổng lúc đổi ca (RB-01).
-  \item \textbf{Giữ đơn giản (KISS, YAGNI).} Nhóm chỉ làm offline một
-    chiều: kiosk đẩy sự kiện lên, không đồng bộ hai chiều (GT-04). Cấu
-    hình và danh sách thu hồi đi từ server xuống theo phiên bản (UC-04).
-    Cách này đủ cho quy mô 1.400 nhân viên và tránh phải xử lý xung đột
-    dữ liệu.
+  \item \textbf{Giữ đơn giản (KISS, YAGNI).} Mỗi loại dữ liệu chỉ đi một
+    chiều: sự kiện chấm công đi từ kiosk lên edge rồi lên core; cấu hình
+    (public key, kiosk, nhân viên bị thu hồi) đi từ core xuống edge dưới dạng
+    ảnh chụp đầy đủ có phiên bản (GT-04, UC-04). Không có dữ liệu nào được
+    sửa ở hai nơi, nên không phải xử lý xung đột. Cách này đủ cho quy mô
+    1.400 nhân viên.
   \item \textbf{Một nguồn sự thật.} Server trung tâm là nơi lưu chính thức
-    sự kiện quét đã đồng bộ. Outbox ở kiosk chỉ là vùng đệm tạm. Các vi
-    phạm mà một kiosk không thấy được, như một mã bị quét ở hai kiosk
-    (BR-03) hay anti-passback giữa các kiosk (BR-06), được server phát
-    hiện sau khi nhận đủ sự kiện.
+    sự kiện quét đã đồng bộ. Outbox ở kiosk và ở edge chỉ là vùng đệm tạm.
+    Khi LAN còn hoạt động, edge chặn một mã dùng ở hai kiosk ngay lúc quét.
+    Khi kiosk mất kết nối, vi phạm một kiosk không thấy được, như một mã bị
+    quét ở hai kiosk (BR-03) hay anti-passback giữa các kiosk (BR-06), được
+    core phát hiện sau khi nhận đủ sự kiện; trường hợp một mã mở cổng hai
+    lần được ghi audit \texttt{ATTENDANCE\_CODE\_REUSED}.
 \end{itemize}
 
 \subsection{Reflection về áp dụng SOLID}\label{subsec:solid-reflection}
 
-\todo{T61: Đủ 3 ý của Task 1.4: (1) SOLID đã cải thiện thiết kế ra sao; (2) khó khăn khi áp dụng; (3) vì sao hệ thống modular, maintainable, extensible hơn. Dẫn ví dụ từ code và ArchitectureTest.}
+Phần này nhìn lại việc áp dụng SOLID sau khi hiện thực module ghi nhận
+sự kiện chấm công ở M2, theo ba câu hỏi: SOLID cải thiện thiết kế ở đâu,
+khó khăn gặp phải là gì, và vì sao hệ thống dễ chia module, dễ bảo trì,
+dễ mở rộng hơn.
+
+\subsubsection{SOLID đã cải thiện thiết kế như thế nào}
+
+\begin{itemize}
+  \item \textbf{Kiểm thử nghiệp vụ không cần hạ tầng.} Vì
+    \texttt{IngestEventBatch} và \texttt{RelayOutbox} chỉ phụ thuộc port
+    \texttt{EventStore}, \texttt{EventPublisher} và
+    \texttt{QrCodeVerifier} (DIP), các quy tắc khó nhất của Issue~1 được
+    kiểm bằng bản cài trong bộ nhớ:
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatchTest.java}{IngestEventBatchTest}
+    chạy 9 trường hợp (gửi lại lô, sự kiện offline tới muộn, chữ ký giả,
+    trường lệch với mã, sai cổng, relay dừng ở lỗi đầu tiên) trong khoảng
+    0,1 giây. Test tích hợp với PostgreSQL và RabbitMQ thật vẫn có, nhưng chỉ
+    cần kiểm phần adapter và đường đi đầu cuối, không phải lặp lại từng quy
+    tắc.
+  \item \textbf{Một quy tắc nằm ở một chỗ.} Thứ tự xác minh mã QR chỉ viết
+    một lần trong \texttt{QrVerifier} (SRP). Edge dùng nó ở hai nơi: xác minh
+    lại sự kiện \texttt{GRANTED} của \texttt{events:batch} và kiểm mã trước
+    khi claim ở \texttt{scan-claims}. Cả 22 vector kiểm thử của hợp đồng
+    chạy trên đúng lớp đó, nên hai nơi dùng không thể lệch nhau.
+  \item \textbf{Thêm dữ liệu đồng bộ mà không sửa phần đồng bộ.} Ảnh chụp
+    cấu hình core gửi xuống edge gồm ba phần (public key, danh sách kiosk,
+    nhân viên bị thu hồi), do ba contributor ở ba module \texttt{qr},
+    \texttt{gate}, \texttt{identity} góp vào. \texttt{EdgeConfigPublisher}
+    không nhắc tên module nào, nên module \texttt{edgesync} không phải biết
+    dữ liệu của ai và thêm phần thứ tư không phải sửa nó (OCP).
+  \item \textbf{Giới hạn được thiệt hại khi lộ thông tin.} Tách
+    \texttt{QrSigner} (chỉ core) khỏi \texttt{QrCodeVerifier} (edge) là một
+    quyết định ISP nhưng cũng là quyết định bảo mật: mã chạy ở edge và kiosk
+    không có hàm nào tạo được chữ ký, đúng với Issue~2.
+\end{itemize}
+
+\subsubsection{Khó khăn khi áp dụng}
+
+\begin{itemize}
+  \item \textbf{Nhiều file và nhiều lớp chuyển đổi hơn.} Module
+    \texttt{attendance} có 20 file Java cho một luồng nghiệp vụ, module
+    \texttt{qr} có 27. Mỗi port cần một interface, một adapter và thường một
+    bản giả để test. Ranh giới module còn tạo thêm kiểu dữ liệu: API công
+    khai của \texttt{qr} trả \texttt{QrCheck}, trong khi lớp
+    \texttt{domain} dùng \texttt{QrVerifier.Result}, nên phải có một lớp
+    chuyển giữa hai kiểu. Với một nhóm sáu người trong vài tuần, đây là chi
+    phí thật.
+  \item \textbf{Chọn mức chia interface.} Chia quá nhỏ thì khó đọc, chia quá
+    to thì vi phạm ISP. Nhóm chọn theo người dùng interface: module nào cần
+    hàm nào thì có interface đó (\texttt{KeyDirectory} được thêm khi API
+    danh sách thu hồi cần nó, không thêm trước). Ngược lại,
+    \texttt{TurnstileGateway} được khai báo từ khung backend nhưng tới nay
+    chưa có bản cài, vì đường quét đi thẳng từ kiosk tới cổng; interface
+    khai báo trước khi có người dùng là chỗ nhóm chưa theo đúng YAGNI.
+  \item \textbf{LSP không được trình biên dịch kiểm.} Hai bản cài
+    \texttt{EventStore} cùng biên dịch được nhưng vẫn có thể khác hành vi,
+    ví dụ một bản ném lỗi khi trùng \texttt{eventId} còn bản kia trả
+    \texttt{false}. Cách nhóm giữ LSP là viết hợp đồng thành lời trong
+    Javadoc của interface và kiểm cả hai bản bằng test: bản trong bộ nhớ ở
+    unit test, bản JDBC ở test tích hợp. Với xác minh mã, hợp đồng là file
+    vector dùng chung cho backend (JUnit) và kiosk (Vitest).
+  \item \textbf{Ranh giới module gắn với phân công.} Phần giải mã và xác
+    minh mã QR ban đầu thuộc task của một thành viên (T42), nhưng phần nhận
+    sự kiện ở edge (T43) cần nó trước. Nhóm giải quyết bằng cách chốt
+    interface trước (\texttt{QrCodeVerifier}, \texttt{QrCheck} và hợp đồng
+    trong \texttt{docs/api}), rồi chia ai cài phần nào. DIP vì thế không chỉ
+    là kỹ thuật viết mã mà còn là cách để hai người làm song song.
+\end{itemize}
+
+\subsubsection{Vì sao hệ thống modular, maintainable, extensible hơn}
+
+\begin{itemize}
+  \item \textbf{Modular.} Mỗi module sở hữu dữ liệu và bảng của mình, chỉ lộ
+    ra package gốc làm API. Quy tắc này không phải quy ước:
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java}{ArchitectureTest} kiểm nó
+    trong CI (Đoạn mã~\ref{lst:archtest}), nên một PR gọi thẳng vào bên trong
+    module khác sẽ không merge được. Một codebase chạy hai vai \texttt{core}
+    và \texttt{edge} bằng profile; ranh giới giữa hai vai cũng được kiểm bằng
+    test khởi động từng vai riêng.
+  \item \textbf{Maintainable.} Lý do thay đổi nào cũng có một chỗ sửa rõ ràng:
+    đổi chu kỳ mã sửa \texttt{TimeStep}, đổi định dạng JSON sửa
+    \texttt{EventParser}, đổi cơ sở dữ liệu sửa adapter trong
+    \texttt{infrastructure}. Lớp \texttt{domain} là Java thuần nên đọc và
+    test được mà không cần hiểu Spring.
+  \item \textbf{Extensible.} Các hướng mở rộng đã biết đều đi qua một
+    interface có sẵn: thay RabbitMQ bằng kênh khác (viết lại
+    \texttt{EventPublisher}), giữ khóa riêng trong HSM (viết lại
+    \texttt{QrSigner}), thêm định dạng mã \texttt{v2} (thêm nhánh trong
+    \texttt{QrCodec}, giữ \texttt{v1} cho mã đang lưu hành), đồng bộ thêm
+    lịch ca xuống edge (thêm một cặp contributor/applier), hay nối API cổng
+    xoay thật (cài \texttt{TurnstileGateway}).
+\end{itemize}
+
+Đổi lại, nhóm chấp nhận nhiều file hơn và phải viết test cho hợp đồng của
+từng interface. Với hệ thống chấm công, nơi một lỗi ghi trùng hay mất bản
+ghi ảnh hưởng trực tiếp tới lương, nhóm cho rằng chi phí này đáng bỏ ra.

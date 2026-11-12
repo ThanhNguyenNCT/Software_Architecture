@@ -38,6 +38,33 @@
   \end{landscape}
   \clearpage}
 
+% --- Mã nguồn: link tới file trên GitHub và đoạn trích mã.
+%     \ghsrc{đường dẫn từ gốc repo}{nhãn hiển thị}, ví dụ
+%     \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrSigner.java}{QrSigner.java}.
+%     Đường dẫn không được chứa dấu _ (đã có sẵn trong tên repo).
+%     Đoạn trích: \begin{lstlisting}[language=Java,caption={...},label={lst:...}] ... \end{lstlisting}.
+%     Chỉ dùng ký tự ASCII trong đoạn trích (listings không xử lý UTF-8 nhiều byte).
+\edef\tmcrepo{https://github.com/ThanhNguyenNCT/Software\string_Architecture}
+\newcommand{\ghsrc}[2]{\href{\tmcrepo/blob/main/#1}{\texttt{#2}}}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{teal},
+  frame=single,
+  framerule=0.3pt,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=0.6em,
+  belowskip=0.6em,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  captionpos=b
+}
+
 % --- Mẫu ADR: \begin{adr}{ADR-01}{Tiêu đề}{Chấp nhận} ... \end{adr}
 %     Bên trong dùng \adrfield{Bối cảnh}{...}. Đủ 6 trường theo thứ tự:
 %     Bối cảnh, Quyết định, Phương án đã cân nhắc, Hệ quả, Kiểm chứng, Liên quan.

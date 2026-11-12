@@ -45,8 +45,8 @@ Task code M2 (chốt 11/11/2026, chi tiết trong từng issue):
 
 | Người | Task code | Mục báo cáo mới |
 |---|---|---|
-| TV1 | T39 hợp đồng API, T40 khung backend, T47 test, T48 mất kết nối, T49 bảo mật QR | T62 Hiện thực và kiểm thử |
-| TV6 | T43 backend `attendance`, T46 compose/proxy/mkcert, T41 phần turnstile-mock, T50 đo tải k6, phần Docker/CI của T40 | T57 Issue 1 mất kết nối |
+| TV1 | T39 hợp đồng API, T40 khung backend, T43 backend `attendance`, T46 compose/proxy/mkcert, T47 test, T48 mất kết nối, T49 bảo mật QR | T62 Hiện thực và kiểm thử |
+| TV6 | T41 phần turnstile-mock, T50 đo tải k6, phần Docker/CI của T40 | T57 Issue 1 mất kết nối |
 | TV5 | T42 backend `qr` | T58 Issue 2 lộ QR, T59 Module view |
 | TV2, TV3 | T44 kiosk PWA | — |
 | TV4 | T41 khung kiosk và web-portal, T45 web-portal | — |
@@ -123,6 +123,12 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 - Gửi HR: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
 
 ## Trạng thái hiện tại
+
+**M2 — 12/11/2026**
+
+- T36 kickoff đã xong (#38 đóng). T51 đã merge (PR #81).
+- Chuyển T43 (backend `attendance`) và T46 (compose, seed, README demo) từ TV6 sang TV1 để giảm tải TV6 và gỡ nghẽn cho T47–T49, T60, T62. TV6 giữ T41 (cùng TV4), T50, T56, T57.
+- Sheet: cột Người làm chỉ nhận 1 người; task 2 người (T40, T41, T44) ghi người còn lại ở cột Ghi chú ("Cùng TVx"), do script đồng bộ tự ghi.
 
 **M2 — 11/11/2026**
 

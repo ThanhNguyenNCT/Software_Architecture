@@ -38,3 +38,18 @@ jobs:
       # Gồm test kiến trúc (Spring Modulith + ArchUnit) và test Testcontainers (Docker có sẵn trên runner).
       - name: Verify
         run: chmod +x mvnw && ./mvnw -B verify
+
+      # Coverage JaCoCo (T47): bảng theo module trong job summary, báo cáo HTML tải ở artifact.
+      - name: Coverage summary
+        if: always() && hashFiles('code/backend/target/site/jacoco/jacoco.csv') != ''
+        run: |
+          echo "## Backend coverage (JaCoCo)" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/coverage_summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: always() && hashFiles('code/backend/target/site/jacoco/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: code/backend/target/site/jacoco/
+          retention-days: 30
