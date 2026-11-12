@@ -274,4 +274,99 @@ kết quả như gửi một lần. Mọi đường gửi có retry đều phả
 
 \subsection{Reflection về áp dụng SOLID}\label{subsec:solid-reflection}
 
-\todo{T61: Đủ 3 ý của Task 1.4: (1) SOLID đã cải thiện thiết kế ra sao; (2) khó khăn khi áp dụng; (3) vì sao hệ thống modular, maintainable, extensible hơn. Dẫn ví dụ từ code và ArchitectureTest.}
+Phần này nhìn lại việc áp dụng SOLID sau khi hiện thực module ghi nhận
+sự kiện chấm công ở M2, theo ba câu hỏi: SOLID cải thiện thiết kế ở đâu,
+khó khăn gặp phải là gì, và vì sao hệ thống dễ chia module, dễ bảo trì,
+dễ mở rộng hơn.
+
+\subsubsection{SOLID đã cải thiện thiết kế như thế nào}
+
+\begin{itemize}
+  \item \textbf{Kiểm thử nghiệp vụ không cần hạ tầng.} Vì
+    \texttt{IngestEventBatch} và \texttt{RelayOutbox} chỉ phụ thuộc port
+    \texttt{EventStore}, \texttt{EventPublisher} và
+    \texttt{QrCodeVerifier} (DIP), các quy tắc khó nhất của Issue~1 được
+    kiểm bằng bản cài trong bộ nhớ:
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatchTest.java}{IngestEventBatchTest}
+    chạy 9 trường hợp (gửi lại lô, sự kiện offline tới muộn, chữ ký giả,
+    trường lệch với mã, sai cổng, relay dừng ở lỗi đầu tiên) trong khoảng
+    0,1 giây. Test tích hợp với PostgreSQL và RabbitMQ thật vẫn có, nhưng chỉ
+    cần kiểm phần adapter và đường đi đầu cuối, không phải lặp lại từng quy
+    tắc.
+  \item \textbf{Một quy tắc nằm ở một chỗ.} Thứ tự xác minh mã QR chỉ viết
+    một lần trong \texttt{QrVerifier} (SRP). Edge dùng nó ở hai nơi: xác minh
+    lại sự kiện \texttt{GRANTED} của \texttt{events:batch} và kiểm mã trước
+    khi claim ở \texttt{scan-claims}. Cả 22 vector kiểm thử của hợp đồng
+    chạy trên đúng lớp đó, nên hai nơi dùng không thể lệch nhau.
+  \item \textbf{Thêm dữ liệu đồng bộ mà không sửa phần đồng bộ.} Ảnh chụp
+    cấu hình core gửi xuống edge gồm ba phần (public key, danh sách kiosk,
+    nhân viên bị thu hồi), do ba contributor ở ba module \texttt{qr},
+    \texttt{gate}, \texttt{identity} góp vào. \texttt{EdgeConfigPublisher}
+    không nhắc tên module nào, nên module \texttt{edgesync} không phải biết
+    dữ liệu của ai và thêm phần thứ tư không phải sửa nó (OCP).
+  \item \textbf{Giới hạn được thiệt hại khi lộ thông tin.} Tách
+    \texttt{QrSigner} (chỉ core) khỏi \texttt{QrCodeVerifier} (edge) là một
+    quyết định ISP nhưng cũng là quyết định bảo mật: mã chạy ở edge và kiosk
+    không có hàm nào tạo được chữ ký, đúng với Issue~2.
+\end{itemize}
+
+\subsubsection{Khó khăn khi áp dụng}
+
+\begin{itemize}
+  \item \textbf{Nhiều file và nhiều lớp chuyển đổi hơn.} Module
+    \texttt{attendance} có 20 file Java cho một luồng nghiệp vụ, module
+    \texttt{qr} có 27. Mỗi port cần một interface, một adapter và thường một
+    bản giả để test. Ranh giới module còn tạo thêm kiểu dữ liệu: API công
+    khai của \texttt{qr} trả \texttt{QrCheck}, trong khi lớp
+    \texttt{domain} dùng \texttt{QrVerifier.Result}, nên phải có một lớp
+    chuyển giữa hai kiểu. Với một nhóm sáu người trong vài tuần, đây là chi
+    phí thật.
+  \item \textbf{Chọn mức chia interface.} Chia quá nhỏ thì khó đọc, chia quá
+    to thì vi phạm ISP. Nhóm chọn theo người dùng interface: module nào cần
+    hàm nào thì có interface đó (\texttt{KeyDirectory} được thêm khi API
+    danh sách thu hồi cần nó, không thêm trước). Ngược lại,
+    \texttt{TurnstileGateway} được khai báo từ khung backend nhưng tới nay
+    chưa có bản cài, vì đường quét đi thẳng từ kiosk tới cổng; interface
+    khai báo trước khi có người dùng là chỗ nhóm chưa theo đúng YAGNI.
+  \item \textbf{LSP không được trình biên dịch kiểm.} Hai bản cài
+    \texttt{EventStore} cùng biên dịch được nhưng vẫn có thể khác hành vi,
+    ví dụ một bản ném lỗi khi trùng \texttt{eventId} còn bản kia trả
+    \texttt{false}. Cách nhóm giữ LSP là viết hợp đồng thành lời trong
+    Javadoc của interface và kiểm cả hai bản bằng test: bản trong bộ nhớ ở
+    unit test, bản JDBC ở test tích hợp. Với xác minh mã, hợp đồng là file
+    vector dùng chung cho backend (JUnit) và kiosk (Vitest).
+  \item \textbf{Ranh giới module gắn với phân công.} Phần giải mã và xác
+    minh mã QR ban đầu thuộc task của một thành viên (T42), nhưng phần nhận
+    sự kiện ở edge (T43) cần nó trước. Nhóm giải quyết bằng cách chốt
+    interface trước (\texttt{QrCodeVerifier}, \texttt{QrCheck} và hợp đồng
+    trong \texttt{docs/api}), rồi chia ai cài phần nào. DIP vì thế không chỉ
+    là kỹ thuật viết mã mà còn là cách để hai người làm song song.
+\end{itemize}
+
+\subsubsection{Vì sao hệ thống modular, maintainable, extensible hơn}
+
+\begin{itemize}
+  \item \textbf{Modular.} Mỗi module sở hữu dữ liệu và bảng của mình, chỉ lộ
+    ra package gốc làm API. Quy tắc này không phải quy ước:
+    \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java}{ArchitectureTest} kiểm nó
+    trong CI (Đoạn mã~\ref{lst:archtest}), nên một PR gọi thẳng vào bên trong
+    module khác sẽ không merge được. Một codebase chạy hai vai \texttt{core}
+    và \texttt{edge} bằng profile; ranh giới giữa hai vai cũng được kiểm bằng
+    test khởi động từng vai riêng.
+  \item \textbf{Maintainable.} Lý do thay đổi nào cũng có một chỗ sửa rõ ràng:
+    đổi chu kỳ mã sửa \texttt{TimeStep}, đổi định dạng JSON sửa
+    \texttt{EventParser}, đổi cơ sở dữ liệu sửa adapter trong
+    \texttt{infrastructure}. Lớp \texttt{domain} là Java thuần nên đọc và
+    test được mà không cần hiểu Spring.
+  \item \textbf{Extensible.} Các hướng mở rộng đã biết đều đi qua một
+    interface có sẵn: thay RabbitMQ bằng kênh khác (viết lại
+    \texttt{EventPublisher}), giữ khóa riêng trong HSM (viết lại
+    \texttt{QrSigner}), thêm định dạng mã \texttt{v2} (thêm nhánh trong
+    \texttt{QrCodec}, giữ \texttt{v1} cho mã đang lưu hành), đồng bộ thêm
+    lịch ca xuống edge (thêm một cặp contributor/applier), hay nối API cổng
+    xoay thật (cài \texttt{TurnstileGateway}).
+\end{itemize}
+
+Đổi lại, nhóm chấp nhận nhiều file hơn và phải viết test cho hợp đồng của
+từng interface. Với hệ thống chấm công, nơi một lỗi ghi trùng hay mất bản
+ghi ảnh hưởng trực tiếp tới lương, nhóm cho rằng chi phí này đáng bỏ ra.
