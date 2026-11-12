@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import vn.edu.hcmut.tmc.attendance.application.RecordAttendance;
-import vn.edu.hcmut.tmc.attendance.domain.AttendanceEvent;
+import vn.edu.hcmut.tmc.attendance.domain.RecordedEvent;
 import vn.edu.hcmut.tmc.shared.Profiles;
 
 /**
@@ -23,7 +23,7 @@ class AttendanceEventListener {
     }
 
     @RabbitListener(queues = AttendanceMessaging.QUEUE)
-    void onEvent(AttendanceEvent event) {
-        recordAttendance.record(event);
+    void onEvent(RecordedEvent recorded) {
+        recordAttendance.record(recorded);
     }
 }

@@ -14,9 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -39,7 +39,7 @@ import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
 
 /**
  * Khởi động đủ hai vai (core,edge) trên PostgreSQL + RabbitMQ thật (Testcontainers), Flyway chạy
- * V1, và chuỗi security chặn đúng chỗ. Logic nghiệp vụ (T42–T44) chưa có nên endpoint trả 501.
+ * V1, và chuỗi security chặn đúng chỗ. Endpoint chưa hiện thực (T42) trả 501.
  */
 @SpringBootTest(properties = "tmc.edge-config.republish-interval=1h")
 @ActiveProfiles({"core", "edge"})
@@ -54,6 +54,11 @@ class TmcApplicationTests {
     // Vector valid-current-step trong docs/api/test-vectors/qr-v1.json
     private static final String VALID_CODE = "v1.AAGGygOQqHgAAbZW-2NKRf3T."
             + "jJsFG-qjfT1ONbZkr_CUFUNaNkjkpuCtUF6K6FOwUu1BZxeBFjWkxZf4WGb6ujG_g7Q9cFhpeJhrAmvbacMcDA";
+    // Vector tampered-payload: employeeId đổi 100042 -> 100043 sau khi ký
+    private static final String TAMPERED_CODE = "v1.AAGGywOQqHgAAaKggOHW5abe."
+            + "L8rkV1eP2GuudYSIE3THqZgKrOFgJqxRzTRkTBC9k-tvumAnIC__Rok7EhX6SJ-XUNTrMcFHifJ_QkTgrk7nDw";
+    // Public key của keyVersion 1 trong file vector (TEST ONLY)
+    private static final String TEST_PUBLIC_KEY = "ZA94wMdYBwrC0BhEcsbXEFZFmnc1qQTfPEUSa_rBBmM";
 
     @Autowired
     WebApplicationContext context;
@@ -81,6 +86,14 @@ class TmcApplicationTests {
                     .param("toRevoke", TO_REVOKE_KEY)
                     .update();
         }
+        // Khóa test của file vector, để edge xác minh lại được sự kiện GRANTED (đi qua ảnh chụp như thật).
+        jdbc.sql("""
+                INSERT INTO core.signing_key (key_version, public_key, status, not_before, not_after)
+                VALUES (1, :pk, 'ACTIVE', '2026-11-01T00:00:00Z', '2027-11-01T00:00:00Z')
+                ON CONFLICT (key_version) DO NOTHING
+                """)
+                .param("pk", java.util.Base64.getUrlDecoder().decode(TEST_PUBLIC_KEY))
+                .update();
         // Chờ edge áp một ảnh chụp chứa các kiosk trên. Nếu không, ảnh chụp cũ còn trên đường đi (gửi lúc
         // context khởi động, khi core.kiosk còn trống) có thể tới sau và chuyển T-K01 sang REVOKED.
         long version = publisher.publishNow().version();
@@ -180,12 +193,15 @@ class TmcApplicationTests {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.type").value(PROBLEM + "validation-failed"));
         }
-        // Lỗi của từng sự kiện (rỗng, direction lạ, thiếu code) không làm hỏng cả lô: tới use case (T43 -> 501).
+        // Lỗi của từng sự kiện (rỗng, direction lạ, thiếu code) không làm hỏng cả lô: 200, vào rejected[].
         mvc.perform(kioskPost("/api/kiosk/events:batch", "{\"events\":[{}]}"))
-                .andExpect(status().isNotImplemented());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rejected[0].eventId").value(""))
+                .andExpect(jsonPath("$.rejected[0].type").value(PROBLEM + "validation-failed"));
         mvc.perform(kioskPost("/api/kiosk/events:batch",
                         "{\"events\":[{\"eventId\":\"x\",\"direction\":\"SIDEWAYS\"}]}"))
-                .andExpect(status().isNotImplemented());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rejected[0].eventId").value("x"));
     }
 
     @Test
@@ -217,7 +233,6 @@ class TmcApplicationTests {
 
     /** Nghiệm thu T43 (C4): sai kiểu JSON ở một sự kiện chỉ đưa sự kiện đó vào rejected[]. */
     @Test
-    @Disabled("T43: EventBatchRequest phải nhận phần tử JsonNode; hiện Jackson trả 400 cho cả lô")
     void wrongJsonTypeInOneEventIsRejectedNotWholeBatch() throws Exception {
         mvc.perform(kioskPost("/api/kiosk/events:batch",
                         "{\"events\":[{\"eventId\":\"0b7f7c8e-6a59-4c55-9d43-8a2f0c3e1d12\",\"employeeId\":\"abc\"}]}"))
@@ -297,6 +312,91 @@ class TmcApplicationTests {
                 .isEqualTo("ACTIVE");
         mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", key))
                 .andExpect(status().isNotImplemented());   // xác thực được, là kiosk mới
+    }
+
+    /**
+     * T43 nghiệm thu: lô hỗn hợp xử lý từng sự kiện; gửi lại cùng lô không tạo trùng ở edge lẫn core;
+     * relay outbox đưa sự kiện lên core.attendance_event kèm kiosk_id lấy từ API key.
+     */
+    @Test
+    void eventBatchIsIdempotentAndReachesCore() throws Exception {
+        String granted = UUID.randomUUID().toString();
+        String deniedTampered = UUID.randomUUID().toString();
+        String grantedTampered = UUID.randomUUID().toString();
+        String forgedFields = UUID.randomUUID().toString();
+        String otherGate = UUID.randomUUID().toString();
+        String batch = "{\"events\":["
+                + event(granted, "T-G01", 100042, VALID_CODE, "GRANTED", null) + ","
+                + event(deniedTampered, "T-G01", 100043, TAMPERED_CODE, "DENIED", "signature-invalid") + ","
+                + event(grantedTampered, "T-G01", 100043, TAMPERED_CODE, "GRANTED", null) + ","
+                + event(forgedFields, "T-G01", 100099, VALID_CODE, "GRANTED", null) + ","
+                + event(otherGate, "X-G99", 100042, VALID_CODE, "GRANTED", null) + "]}";
+
+        mvc.perform(kioskPost("/api/kiosk/events:batch", batch))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted.length()").value(2))
+                .andExpect(jsonPath("$.accepted[0]").value(granted))
+                .andExpect(jsonPath("$.accepted[1]").value(deniedTampered))
+                .andExpect(jsonPath("$.duplicates.length()").value(0))
+                .andExpect(jsonPath("$.rejected.length()").value(3))
+                .andExpect(jsonPath("$.rejected[0].eventId").value(grantedTampered))
+                .andExpect(jsonPath("$.rejected[0].type").value(PROBLEM + "signature-invalid"))
+                .andExpect(jsonPath("$.rejected[1].eventId").value(forgedFields))
+                .andExpect(jsonPath("$.rejected[1].type").value(PROBLEM + "validation-failed"))
+                .andExpect(jsonPath("$.rejected[2].eventId").value(otherGate))
+                .andExpect(jsonPath("$.rejected[2].type").value(PROBLEM + "validation-failed"));
+
+        // Gửi lại y hệt (kiosk mất response): hai sự kiện đã nhận thành duplicates, không ghi thêm.
+        mvc.perform(kioskPost("/api/kiosk/events:batch", batch))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted.length()").value(0))
+                .andExpect(jsonPath("$.duplicates.length()").value(2));
+
+        assertThat(countWhere("edge.edge_event", granted, deniedTampered)).isEqualTo(2);
+        assertThat(countWhere("edge.outbox", granted, deniedTampered)).isEqualTo(2);
+        await().atMost(Duration.ofSeconds(20)).until(() -> countWhere("core.attendance_event", granted, deniedTampered) == 2);
+        await().atMost(Duration.ofSeconds(10)).until(() -> jdbc.sql(
+                        "SELECT count(*) FROM edge.outbox WHERE event_id IN (CAST(:a AS uuid), CAST(:b AS uuid)) AND published_at IS NULL")
+                .param("a", granted).param("b", deniedTampered).query(Integer.class).single() == 0);
+        assertThat(jdbc.sql("SELECT kiosk_id || '/' || result FROM core.attendance_event WHERE event_id = CAST(:id AS uuid)")
+                .param("id", granted).query(String.class).single()).isEqualTo("T-K01/GRANTED");
+    }
+
+    /** Relay gửi lại (mất confirm, edge khởi động lại) thì core vẫn chỉ có một dòng. */
+    @Test
+    void republishedOutboxRowIsNotDuplicatedAtCore() throws Exception {
+        String id = UUID.randomUUID().toString();
+        mvc.perform(kioskPost("/api/kiosk/events:batch",
+                        "{\"events\":[" + event(id, "T-G01", 100042, VALID_CODE, "GRANTED", null) + "]}"))
+                .andExpect(jsonPath("$.accepted[0]").value(id));
+        await().atMost(Duration.ofSeconds(20)).until(() -> countWhere("core.attendance_event", id, id) == 1);
+
+        jdbc.sql("UPDATE edge.outbox SET published_at = NULL WHERE event_id = CAST(:id AS uuid)").param("id", id).update();
+        await().atMost(Duration.ofSeconds(20)).until(() -> jdbc.sql(
+                        "SELECT count(*) FROM edge.outbox WHERE event_id = CAST(:id AS uuid) AND published_at IS NOT NULL")
+                .param("id", id).query(Integer.class).single() == 1);
+        assertThat(countWhere("core.attendance_event", id, id)).isEqualTo(1);
+    }
+
+    private int countWhere(String table, String id1, String id2) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE event_id IN (CAST(:a AS uuid), CAST(:b AS uuid))")
+                .param("a", id1).param("b", id2).query(Integer.class).single();
+    }
+
+    private static String event(String eventId, String gateId, long employeeId, String code, String result,
+            String denyReason) {
+        return "{\"eventId\":\"" + eventId + "\",\"gateId\":\"" + gateId + "\",\"employeeId\":" + employeeId
+                + ",\"direction\":\"IN\",\"scannedAt\":\"2026-11-11T08:00:07.300+07:00\",\"code\":\"" + code
+                + "\",\"qrTimeStep\":59811960,\"keyVersion\":1,\"nonce\":\"" + nonceOf(code)
+                + "\",\"result\":\"" + result + "\",\"denyReason\":"
+                + (denyReason == null ? "null" : "\"" + denyReason + "\"") + ",\"recordedOffline\":true}";
+    }
+
+    /** nonce = base64url của byte 10..17 trong payload. */
+    private static String nonceOf(String code) {
+        byte[] payload = java.util.Base64.getUrlDecoder().decode(code.split("\\.")[1]);
+        return java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(java.util.Arrays.copyOfRange(payload, 10, 18));
     }
 
     private static MockHttpServletRequestBuilder kioskPost(String path, String body) {

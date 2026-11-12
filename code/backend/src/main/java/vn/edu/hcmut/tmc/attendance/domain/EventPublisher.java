@@ -6,6 +6,9 @@ package vn.edu.hcmut.tmc.attendance.domain;
  */
 public interface EventPublisher {
 
-    /** Trả về khi broker đã xác nhận (publisher confirm); ném exception nếu chưa chắc đã gửi. */
-    void publish(AttendanceEvent event);
+    /**
+     * Trả về khi broker đã xác nhận (publisher confirm) và message đã vào được queue; ném exception nếu
+     * chưa chắc đã gửi (nack, hết thời gian chờ, không route được). Gửi lại an toàn: core bỏ bản trùng.
+     */
+    void publish(RecordedEvent recorded);
 }

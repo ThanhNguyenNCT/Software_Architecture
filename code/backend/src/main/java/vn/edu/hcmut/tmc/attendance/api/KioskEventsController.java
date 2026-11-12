@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import vn.edu.hcmut.tmc.attendance.application.IngestEventBatch;
 import vn.edu.hcmut.tmc.attendance.application.IngestResult;
-import vn.edu.hcmut.tmc.attendance.domain.AttendanceEvent;
 import vn.edu.hcmut.tmc.shared.Profiles;
 import vn.edu.hcmut.tmc.shared.problem.ProblemException;
 import vn.edu.hcmut.tmc.shared.problem.ProblemTypes;
@@ -44,9 +43,7 @@ class KioskEventsController {
             throw new ProblemException(ProblemTypes.BATCH_TOO_LARGE,
                     "Lô có " + size + " sự kiện, tối đa " + IngestEventBatch.MAX_BATCH + ".");
         }
-        // T43: kiểm tra từng AttendanceEventDto (schema, gateId, code: chữ ký + khớp trường), sự kiện sai
-        // vào rejected[], sự kiện hợp lệ đổi sang domain.
-        List<AttendanceEvent> valid = List.of();
-        return ingestEventBatch.ingest(valid, kiosk.kioskId());
+        List<IngestEventBatch.Item> items = request.events().stream().map(EventParser::parse).toList();
+        return ingestEventBatch.ingest(items, kiosk.kioskId(), kiosk.gateId());
     }
 }
