@@ -17,6 +17,18 @@ export type ProblemSlug =
 
 export const PROBLEM_BASE = 'https://tmc.example/problems/';
 
+const SLUGS: ReadonlySet<string> = new Set<ProblemSlug>([
+  'qr-malformed', 'qr-expired', 'signature-invalid', 'key-unknown', 'code-already-used', 'employee-revoked',
+  'kiosk-revoked', 'kiosk-unauthenticated', 'batch-too-large', 'validation-failed', 'unauthenticated', 'forbidden',
+]);
+
+/** `https://tmc.example/problems/<slug>` → slug; `null` nếu không phải slug đã biết. */
+export function parseProblemSlug(type: unknown): ProblemSlug | null {
+  if (typeof type !== 'string' || !type.startsWith(PROBLEM_BASE)) return null;
+  const slug = type.slice(PROBLEM_BASE.length);
+  return SLUGS.has(slug) ? (slug as ProblemSlug) : null;
+}
+
 export interface AttendanceEvent {
   eventId: string;
   gateId: string;
