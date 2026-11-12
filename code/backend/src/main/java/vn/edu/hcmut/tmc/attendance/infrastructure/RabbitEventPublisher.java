@@ -9,6 +9,7 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -29,11 +30,24 @@ class RabbitEventPublisher implements EventPublisher {
     static final Duration CONFIRM_TIMEOUT = Duration.ofSeconds(5);
 
     private final RabbitTemplate rabbitTemplate;
+    private final Duration confirmTimeout;
 
+    @Autowired
     RabbitEventPublisher(ConnectionFactory connectionFactory, MessageConverter converter) {
-        this.rabbitTemplate = new RabbitTemplate(connectionFactory);
-        this.rabbitTemplate.setMessageConverter(converter);
-        this.rabbitTemplate.setMandatory(true);
+        this(mandatoryTemplate(connectionFactory, converter), CONFIRM_TIMEOUT);
+    }
+
+    /** Cho unit test: template giả lập confirm/return, thời gian chờ ngắn. */
+    RabbitEventPublisher(RabbitTemplate rabbitTemplate, Duration confirmTimeout) {
+        this.rabbitTemplate = rabbitTemplate;
+        this.confirmTimeout = confirmTimeout;
+    }
+
+    private static RabbitTemplate mandatoryTemplate(ConnectionFactory connectionFactory, MessageConverter converter) {
+        RabbitTemplate template = new RabbitTemplate(connectionFactory);
+        template.setMessageConverter(converter);
+        template.setMandatory(true);
+        return template;
     }
 
     @Override
@@ -43,12 +57,12 @@ class RabbitEventPublisher implements EventPublisher {
                 correlation);
         CorrelationData.Confirm confirm;
         try {
-            confirm = correlation.getFuture().get(CONFIRM_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            confirm = correlation.getFuture().get(confirmTimeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Bị ngắt khi chờ confirm", e);
         } catch (ExecutionException | TimeoutException e) {
-            throw new IllegalStateException("Không nhận được confirm trong " + CONFIRM_TIMEOUT, e);
+            throw new IllegalStateException("Không nhận được confirm trong " + confirmTimeout, e);
         }
         if (!confirm.ack()) {
             throw new IllegalStateException("Broker nack: " + confirm.reason());
