@@ -28,7 +28,7 @@ module chính \texttt{qr} và \texttt{attendance} chia tiếp thành bốn lớp
 (PostgreSQL, RabbitMQ, khóa ký). Lớp \texttt{domain} khai báo interface
 (port); lớp \texttt{infrastructure} cài interface đó (adapter).
 
-\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.1cm}|>{\footnotesize\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\footnotesize\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}X|}
   \caption{Áp dụng SOLID trong mã nguồn TMC}\label{tab:solid}\\
   \hline
   \rowcolor{gray!20}\textbf{Nguyên tắc} & \textbf{Lớp / interface} & \textbf{Áp dụng} \\ \hline
@@ -153,7 +153,7 @@ public int relay(int batchSize) {
 }
 \end{lstlisting}
 
-Nguyên tắc chỉ có giá trị khi không bị phá dần theo thời gian.
+Nguyên tắc chỉ có giá trị khi không bị phá dần theo thời gian. Lớp test
 \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java}{ArchitectureTest} biến các
 ranh giới trên thành test chạy trong CI: Spring Modulith kiểm module khác
 chỉ được dùng package gốc (API) của một module, không có vòng phụ thuộc;
