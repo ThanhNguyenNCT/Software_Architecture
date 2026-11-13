@@ -15,7 +15,7 @@
 \ucstep{1}{Kiosk đọc mã dạng \texttt{v1.<payload>.<chữ ký>} và tách \texttt{employeeId}, \texttt{timeStep}, \texttt{keyVersion}, \texttt{nonce}, chữ ký.}
 \ucstep{2}{Kiosk kiểm tra chữ ký Ed25519 bằng public key có \texttt{keyVersion} tương ứng (BR-01).}
 \ucstep{3}{Kiosk kiểm tra thời hạn: mã động theo BR-02, mã tạm theo BR-04.}
-\ucstep{4}{Kiosk kiểm tra \texttt{employeeId} không có trong danh sách thu hồi (BR-16) và mã chưa được chấp nhận trước đó (BR-03): tra cache \texttt{nonce} cục bộ, rồi khi LAN còn hoạt động thì claim mã tại edge server để chặn dùng cùng mã ở kiosk khác. Edge không trả lời trong 800\,ms hoặc lỗi kết nối thì kiosk vẫn chấp nhận và đánh dấu sự kiện ghi khi offline.}
+\ucstep{4}{Kiosk kiểm tra \texttt{employeeId} không có trong danh sách thu hồi (BR-16) và mã chưa được chấp nhận trước đó (BR-03): tra cache \texttt{nonce} cục bộ, rồi khi LAN còn hoạt động thì claim mã tại edge server để chặn dùng cùng mã ở kiosk khác. Kiosk chỉ chấp nhận khi edge trả 201. Riêng khi edge không trả lời trong 800\,ms, lỗi kết nối hoặc trả HTTP 502, 503, 504, kiosk vẫn chấp nhận và đánh dấu sự kiện ghi khi offline; mọi phản hồi khác (kể cả 500) là từ chối.}
 \ucstep{5}{Kiosk lấy hướng từ làn của mình (BR-05) và gọi UC-21 để kiểm tra anti-passback.}
 \ucstep{6}{Kiosk tạo sự kiện gồm \texttt{eventId}, \texttt{employeeId}, \texttt{kioskId}, hướng, thời điểm, loại mã, và ghi vào outbox trên đĩa (BR-08, BR-09).}
 \ucstep{7}{Kiosk gửi lệnh mở cổng tới Turnstile Control System.}
