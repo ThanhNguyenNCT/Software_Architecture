@@ -93,13 +93,36 @@ describe('createKioskRuntime', () => {
     rt.stop();
   });
 
-  it('lỗi cả lô (fatal) → syncError cho UI; hết khi đồng bộ cạn', async () => {
+  it('lỗi cả lô (fatal) → syncError cho UI; retrySync gỡ dừng, hết lỗi khi đồng bộ cạn', async () => {
     sync.mockResolvedValueOnce({ status: 'fatal', sent: 0, httpStatus: 401, problemType: 'p/kiosk-unauthenticated' });
     const rt = runtime();
     await rt.start();
     expect(rt.status().syncError).toEqual({ httpStatus: 401, problemType: 'p/kiosk-unauthenticated', detail: undefined });
-    await rt.requestSync();
+    await rt.retrySync();
+    expect(sync).toHaveBeenCalledTimes(2);
     expect(rt.status().syncError).toBeNull();
+    rt.stop();
+  });
+
+  it('sau fatal: timer và requestSync không gửi lại lô lỗi', async () => {
+    sync.mockResolvedValue({ status: 'fatal', sent: 0, httpStatus: 400, problemType: 'p/validation-failed' });
+    const rt = runtime();
+    await rt.start();
+    await rt.requestSync();
+    await rt.requestSync();
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(sync).toHaveBeenCalledOnce();
+    rt.stop();
+  });
+
+  it('sau fatal: nudge (có mạng lại) gỡ dừng và đồng bộ', async () => {
+    sync.mockResolvedValueOnce({ status: 'fatal', sent: 0, httpStatus: 400 });
+    const rt = runtime();
+    await rt.start();
+    await rt.nudge();
+    expect(sync).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(sync).toHaveBeenCalledTimes(3);
     rt.stop();
   });
 
@@ -110,6 +133,72 @@ describe('createKioskRuntime', () => {
     expect(markKioskRevoked).toHaveBeenCalled();
     expect(rt.status().config).toEqual({ usable: false, reason: 'kiosk-revoked' });
     rt.stop();
+  });
+
+  it('kiosk đã bị thu hồi: không gửi events:batch, refresh vẫn chạy; được cấp lại thì đồng bộ tiếp', async () => {
+    sync.mockResolvedValueOnce({ status: 'kiosk-revoked', sent: 0 });
+    const rt = runtime();
+    await rt.start();
+    await rt.requestSync();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sync).toHaveBeenCalledOnce();
+    usable = { usable: true, keySet: { keys: [] }, revocations: { revokedEmployeeIds: [], revokedKeyVersions: [] } };
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(sync).toHaveBeenCalledTimes(2);
+    rt.stop();
+  });
+
+  it('refresh trả kiosk-revoked → online = true, status hiện kiosk-revoked', async () => {
+    refresh.mockImplementation(async () => {
+      usable = { usable: false, reason: 'kiosk-revoked' };
+      return 'kiosk-revoked';
+    });
+    const rt = runtime();
+    await rt.start();
+    expect(rt.status()).toMatchObject({ online: true, config: { usable: false, reason: 'kiosk-revoked' } });
+    expect(sync).not.toHaveBeenCalled();
+    rt.stop();
+  });
+
+  it('markKioskRevoked ném lỗi → không lọt ra ngoài requestSync', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    sync.mockResolvedValue({ status: 'kiosk-revoked', sent: 0 });
+    markKioskRevoked.mockRejectedValue(new Error('idb'));
+    await expect(runtime().requestSync()).resolves.toBeUndefined();
+  });
+
+  it('nudge gọi chồng: chỉ một lượt làm mới chạy', async () => {
+    let release!: () => void;
+    refresh.mockImplementationOnce(() => new Promise<RefreshResult>((resolve) => (release = () => resolve('refreshed'))));
+    const rt = runtime();
+    const all = Promise.all([rt.nudge(), rt.nudge(), rt.nudge()]);
+    expect(refresh).toHaveBeenCalledOnce();
+    release();
+    await all;
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it('heartbeat ném lỗi và purgeNonces lỗi → không làm hỏng runtime', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    heartbeat.mockRejectedValue(new Error('down'));
+    purgeNonces.mockRejectedValue(new Error('idb'));
+    const rt = runtime();
+    await expect(rt.start()).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(heartbeat).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalled();
+    rt.stop();
+  });
+
+  it('stop gọi khi start đang chạy → không còn timer nào', async () => {
+    const rt = runtime();
+    const started = rt.start();
+    rt.stop();
+    await started;
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(sync).toHaveBeenCalledOnce();
+    expect(heartbeat).toHaveBeenCalledOnce();
   });
 
   it('requestSync gọi chồng: chỉ một lượt chạy, thêm đúng một lượt sau', async () => {
