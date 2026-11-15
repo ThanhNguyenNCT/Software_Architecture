@@ -27,6 +27,7 @@ node_modules/
 coverage/
 dist/
 .vite/
+*.tsbuildinfo
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
@@ -35,6 +36,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+certs/
 
 # ---- IDE / OS ----
 .idea/
