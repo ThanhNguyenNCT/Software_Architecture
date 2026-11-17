@@ -20,7 +20,10 @@ export interface KioskStatus {
   lastSyncAt: number | null;
   /** Kiosk có quét được không; lý do nếu không. */
   config: { usable: true } | { usable: false; reason: 'kiosk-revoked' | 'config-stale' };
-  /** Edge từ chối cả lô (4xx): đồng bộ đã dừng, UI phải hiện "báo quản trị". */
+  /**
+   * Edge từ chối cả lô (4xx): đồng bộ dừng (timer và `requestSync` không gửi lại) tới khi quản trị
+   * bấm thử lại (`retrySync`) hoặc có mạng lại (`nudge`). UI phải hiện "báo quản trị".
+   */
   syncError: { httpStatus: number; problemType?: string; detail?: string } | null;
 }
 
@@ -39,9 +42,14 @@ export interface KioskRuntimeDeps {
 export interface KioskRuntime {
   start(): Promise<void>;
   stop(): void;
-  /** Gọi sau mỗi lần ghi outbox (truyền vào `ScannerDeps.onEnqueued`). */
+  /**
+   * Gọi sau mỗi lần ghi outbox (truyền vào `ScannerDeps.onEnqueued`). Bỏ qua khi đồng bộ đang dừng
+   * vì `fatal` hoặc kiosk đã bị thu hồi.
+   */
   requestSync(): Promise<void>;
-  /** Có mạng lại (sự kiện `online` của trình duyệt): làm mới cấu hình rồi đồng bộ ngay. */
+  /** Nút "thử lại" cho quản trị: gỡ trạng thái dừng sau `fatal` rồi đồng bộ ngay. */
+  retrySync(): Promise<void>;
+  /** Có mạng lại (sự kiện `online` của trình duyệt): gỡ trạng thái dừng, làm mới cấu hình rồi đồng bộ ngay. */
   nudge(): Promise<void>;
   /** Báo kết quả gọi edge từ chỗ khác (ví dụ scan-claims offline). */
   reportReachable(online: boolean): void;
@@ -83,11 +91,18 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
     }
   }
 
+  // Gặp `fatal` thì gửi lại cũng vẫn lỗi; dừng hẳn tới khi `retrySync` hoặc `nudge`.
+  let halted = false;
+
   // Một lượt đồng bộ tại một thời điểm; yêu cầu tới giữa chừng sẽ chạy thêm đúng một lượt sau đó
   // để không bỏ sót sự kiện vừa ghi.
   let inFlight: Promise<void> | undefined;
   let again = false;
   function requestSync(): Promise<void> {
+    if (halted) return inFlight ?? Promise.resolve();
+    // Khóa API đã bị thu hồi: gửi cũng bị 403. Refresh vẫn chạy để phát hiện khi kiosk được cấp lại.
+    const c = deps.config.usable();
+    if (!c.usable && c.reason === 'kiosk-revoked') return inFlight ?? Promise.resolve();
     if (inFlight) {
       again = true;
       return inFlight;
@@ -96,7 +111,7 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
       do {
         again = false;
         await syncOnce();
-      } while (again);
+      } while (again && !halted);
     })().finally(() => {
       inFlight = undefined;
     });
@@ -112,21 +127,46 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
       update({ outboxSize: await countOutbox() });
       return;
     }
-    if (result.status === 'kiosk-revoked') await deps.config.markKioskRevoked();
+    let syncError = state.syncError;
+    switch (result.status) {
+      case 'fatal':
+        halted = true;
+        syncError = { httpStatus: result.httpStatus, problemType: result.problemType, detail: result.detail };
+        break;
+      case 'drained':
+        syncError = null;
+        break;
+      case 'kiosk-revoked':
+        try {
+          await deps.config.markKioskRevoked();
+        } catch (err) {
+          console.error('[runtime] không lưu được trạng thái kiosk bị thu hồi', err);
+        }
+        break;
+      case 'retry-later':
+        break;
+      default:
+        assertNever(result);
+    }
     update({
       online: reachedEdge(result),
       lastSyncAt: result.sent > 0 ? now() : state.lastSyncAt,
-      syncError:
-        result.status === 'fatal'
-          ? { httpStatus: result.httpStatus, problemType: result.problemType, detail: result.detail }
-          : result.status === 'drained'
-            ? null
-            : state.syncError,
+      syncError,
       outboxSize: await countOutbox(),
     });
   }
 
-  async function refresh() {
+  // Làm mới chạy chồng thì lượt về sau có thể ghi đè dữ liệu cũ lên dữ liệu mới (ví dụ xóa cờ
+  // kioskRevoked), nên các lời gọi trùng nhau dùng chung một lượt.
+  let refreshing: Promise<void> | undefined;
+  function refresh(): Promise<void> {
+    refreshing ??= refreshOnce().finally(() => {
+      refreshing = undefined;
+    });
+    return refreshing;
+  }
+
+  async function refreshOnce() {
     let r: RefreshResult;
     try {
       r = await deps.config.refresh();
@@ -137,8 +177,8 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
     // Dọn nonce hết hạn sau mỗi lần làm mới (rẻ, không cần timer riêng).
     try {
       await deps.outbox.purgeNonces(Math.floor(now() / 30_000));
-    } catch {
-      // bỏ qua
+    } catch (err) {
+      console.warn('[runtime] dọn nonce hết hạn lỗi', err);
     }
     update(r === 'refreshed' || r === 'kiosk-revoked' ? { online: true } : {});
   }
@@ -147,11 +187,19 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
     if (!deps.heartbeat) return;
     const outboxSize = await countOutbox();
     update({ outboxSize });
-    await deps.heartbeat({
-      online: state.online,
-      outboxSize,
-      lastSyncAt: state.lastSyncAt === null ? null : new Date(state.lastSyncAt).toISOString(),
-    });
+    try {
+      await deps.heartbeat({
+        online: state.online,
+        outboxSize,
+        lastSyncAt: state.lastSyncAt === null ? null : new Date(state.lastSyncAt).toISOString(),
+      });
+    } catch (err) {
+      console.warn('[runtime] heartbeat lỗi', err);
+    }
+  }
+
+  function resume() {
+    halted = false;
   }
 
   return {
@@ -171,7 +219,12 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
       for (const t of timers.splice(0)) clearInterval(t);
     },
     requestSync,
+    async retrySync() {
+      resume();
+      await requestSync();
+    },
     async nudge() {
+      resume();
       await refresh();
       await requestSync();
     },
@@ -188,4 +241,8 @@ export function createKioskRuntime(deps: KioskRuntimeDeps): KioskRuntime {
 
 function toConfigStatus(c: UsableConfig): KioskStatus['config'] {
   return c.usable ? { usable: true } : { usable: false, reason: c.reason };
+}
+
+function assertNever(x: never): never {
+  throw new Error(`SyncResult chưa xử lý: ${JSON.stringify(x)}`);
 }
