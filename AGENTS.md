@@ -40,7 +40,7 @@ Orientation for coding agents. Read this, then [`CONTEXT.md`](CONTEXT.md) (Vietn
 ## Team rules agents must follow
 
 - Never push to `main`. Branch `<type>/<tvX>-<topic>` (e.g. `code/tv1-t40-khung-backend`, `report/tv2-use-cases`, `docs/tv1-...`), open a PR, a cross-reviewer approves, then merge. Cross-review pairs (M2): see the "Review cho" column in CONTEXT.md.
-- Put `Closes #<issue>` in the PR body (or the task id in the title, e.g. `feat(backend): T42 ...`) so the sheet sync picks it up.
+- Put `Closes #<issue>` in the PR body when the PR finishes the task; only that (or closing the issue) moves the sheet row to "Xong". A task id in the title (e.g. `feat(backend): T42 ...`) only links the PR. For partial work use `Refs #<issue>`, and keep other tasks' ids out of the title (the sync matches any `Txx` there).
 - Commit messages follow Conventional Commits (`docs(report): ...`, `feat(backend): ...`, `fix(kiosk): ...`).
 - Each member edits only their own report section; comment on the PR for other people's parts. Do not edit someone else's section on their behalf.
 - No secrets in Git: use `.env` (ignored) and update `.env.example`. Do not commit `report/build/`, built PDFs, `node_modules/`, `target/`, `.env`. Demo/dev seed credentials in `db/dev` are public by design.
