@@ -11,7 +11,7 @@ Keeps the sheet tab `M2 Tasks` in sync with issues T36–T69 (#38–#71). Daily 
 | Sync script and its tests | `.github/scripts/sheet-sync.sh`, `.github/scripts/sheet-sync.test.sh` |
 | Setup and mapping (Vietnamese) | `tools/sheet-sync/README.md` |
 
-What drives the sheet: `tv1`…`tv6` labels set the owner; assigning moves to "Đang làm"; a PR with `Closes #<issue>` (or task id in the title) moves to "Đang làm"/"Chờ review"; merge or close-as-completed sets "Xong". Only issues with a `gd5-`…`gd8-` phase label count.
+What drives the sheet: `tv1`…`tv6` labels set the owner; assigning moves to "Đang làm"; a PR with `Closes #<issue>` (or task id in the title) moves to "Đang làm"/"Chờ review"; merging a PR that has `Closes #<issue>`, or closing the issue as completed, sets "Xong". A merged PR that only names the task in its title moves "Chờ review" back to "Đang làm"; the full sync (manual or nightly) moves rows of still-open issues from "Xong" to "Đang làm". Only issues with a `gd5-`…`gd8-` phase label count.
 
 ### Run / test
 
