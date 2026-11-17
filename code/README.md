@@ -17,21 +17,24 @@ Gửi dữ liệu HR, báo cáo và quản trị chỉ mô tả trong báo cáo,
 | [`kiosk/`](kiosk/) | Ứng dụng tại cổng: quét QR bằng camera điện thoại (PWA), tự kiểm tra chữ ký Ed25519, outbox khi mất mạng | React + TypeScript (Vite) | 5174 |
 | [`mocks/turnstile-api/`](mocks/turnstile-api/) | Giả lập API mở/đóng cổng xoay | Spring Boot (nhỏ) | 8081 |
 | [`mocks/hr-api/`](mocks/hr-api/) | Giả lập HR/Payroll nhận dữ liệu chấm công | Spring Boot (nhỏ) | 8082 |
-| [`infra/`](infra/) | `docker-compose.yml`, biến môi trường | Docker Compose | — |
+| [`infra/`](infra/) | `docker-compose.yml`, biến môi trường, proxy HTTPS nginx (mkcert) | Docker Compose | 80, 443, 8443 |
 
-Hạ tầng dùng chung: PostgreSQL (5432), RabbitMQ (5672, UI 15672).
+Hạ tầng dùng chung: PostgreSQL (5432), RabbitMQ (5672, UI 15672). Port 5173/5174 là Vite dev; khi chạy bằng compose, điện thoại vào qua proxy: web-portal `https://<IP-LAN>`, kiosk `https://<IP-LAN>:8443`.
 
 ## Chạy môi trường demo
+
+Hướng dẫn đầy đủ, gồm các bước mkcert phải làm bằng tay và cài root CA trên điện thoại: [`infra/README.md`](infra/README.md).
 
 ```bash
 cd code/infra
 cp .env.example .env
-docker compose up -d          # PostgreSQL + RabbitMQ + backend (core,edge, có dữ liệu mẫu)
+# tạo cert: mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP-LAN> localhost 127.0.0.1
+docker compose up -d --build  # PostgreSQL + RabbitMQ + backend (core,edge, có dữ liệu mẫu) + proxy HTTPS
 ```
 
-Thêm edge thứ hai (database riêng): `docker compose --profile edge2 up -d`. `turnstile-mock` và `hr-mock` còn comment trong `infra/docker-compose.yml`, bỏ comment khi có Dockerfile (T41).
+Thêm edge thứ hai (database riêng): `docker compose --profile edge2 up -d`. `kiosk`, `web-portal`, `turnstile-mock`, `hr-mock` đang sau profile cho tới khi app có mã nguồn build được (T41, T44, T45); xem `infra/README.md`.
 
-Điện thoại cần cùng mạng wifi với laptop để mở web portal hiển thị QR (dùng IP LAN của laptop, không dùng `localhost`).
+Điện thoại cần cùng mạng wifi với laptop (dùng IP LAN của laptop, không dùng `localhost`).
 
 ## Quy ước
 

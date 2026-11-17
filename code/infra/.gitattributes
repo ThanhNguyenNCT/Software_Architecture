@@ -1,0 +1,6 @@
+# Script và cấu hình chạy trong container Linux: luôn LF, kể cả khi clone trên Windows (core.autocrlf=true).
+*.sh        text eol=lf
+*.conf      text eol=lf
+*.template  text eol=lf
+Dockerfile  text eol=lf
+*.dockerignore text eol=lf
