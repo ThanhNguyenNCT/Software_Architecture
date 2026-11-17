@@ -7,9 +7,20 @@ export {
   type RefreshResult,
   type UsableConfig,
 } from './config';
+export {
+  createKioskRuntime,
+  HEARTBEAT_INTERVAL_MS,
+  SYNC_INTERVAL_MS,
+  type KioskRuntime,
+  type KioskRuntimeDeps,
+  type KioskStatus,
+} from './runtime';
 export { createScanner, type ScannerDeps, type ScanOutcome, type Scanner } from './scanner';
 export {
+  createHttpHeartbeat,
   createHttpTurnstile,
+  type Heartbeat,
+  type HeartbeatSender,
   type HttpTurnstileOptions,
   type OpenGateRequest,
   type RejectGateRequest,

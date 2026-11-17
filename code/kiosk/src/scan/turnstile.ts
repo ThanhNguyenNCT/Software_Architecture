@@ -32,6 +32,33 @@ export interface HttpTurnstileOptions {
   fetch?: typeof fetch;
 }
 
+/** Body của POST /gates/kiosks/{kioskId}/heartbeat (schema Heartbeat). */
+export interface Heartbeat {
+  online: boolean;
+  outboxSize: number;
+  /** ISO 8601; null nếu chưa từng gửi lô thành công. */
+  lastSyncAt: string | null;
+}
+
+export type HeartbeatSender = (hb: Heartbeat) => Promise<void>;
+
+/** Nhịp tim cho trang mô phỏng. Không ném lỗi: mock tắt thì bỏ qua. */
+export function createHttpHeartbeat(opts: { baseUrl: string; kioskId: string; timeoutMs?: number; fetch?: typeof fetch }): HeartbeatSender {
+  const doFetch = opts.fetch ?? globalThis.fetch.bind(globalThis);
+  return async (hb) => {
+    try {
+      await doFetch(`${opts.baseUrl}/gates/kiosks/${encodeURIComponent(opts.kioskId)}/heartbeat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(hb),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 1_000),
+      });
+    } catch {
+      // bỏ qua
+    }
+  };
+}
+
 export function createHttpTurnstile(opts: HttpTurnstileOptions): TurnstileGateway {
   const doFetch = opts.fetch ?? globalThis.fetch.bind(globalThis);
   const timeoutMs = opts.timeoutMs ?? 1_000;
