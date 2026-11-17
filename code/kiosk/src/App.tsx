@@ -14,15 +14,17 @@ import {
 import { startQrCamera } from "./camera/qrCamera";
 import {
   ConfigStore,
+  createHttpHeartbeat,
   createHttpScanClaimer,
   createHttpTurnstile,
+  createKioskRuntime,
   createScanner,
+  type KioskStatus,
 } from "./scan";
 import {
   createHttpBatchSender,
   openKioskDb,
   Outbox,
-  singleFlight,
   syncOutbox,
 } from "./outbox";
 
@@ -38,10 +40,13 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopCameraRef = useRef<(() => void) | null>(null);
   const scannerRef = useRef<ReturnType<typeof createScanner> | null>(null);
-  const syncRef = useRef<(() => Promise<unknown>) | null>(null);
+  const runtimeRef = useRef<ReturnType<typeof createKioskRuntime> | null>(
+    null,
+  );
   const scanningRef = useRef(false);
 
   const [initialized, setInitialized] = useState(false);
+  const [configUsable, setConfigUsable] = useState(false);
   const [cameraRunning, setCameraRunning] = useState(false);
   const [loading, setLoading] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
@@ -49,6 +54,7 @@ export default function App() {
   const [status, setStatus] = useState("Đang khởi tạo kiosk...");
   const [error, setError] = useState("");
   const [scanMessage, setScanMessage] = useState<ScanMessage | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const stopCamera = useCallback(() => {
     stopCameraRef.current?.();
@@ -57,31 +63,97 @@ export default function App() {
     setCameraRunning(false);
   }, []);
 
-  const updateOutboxCount = useCallback(async (outbox: Outbox) => {
-    setOutboxCount(await outbox.count());
+  const handleCode = useCallback(async (code: string) => {
+    if (scanningRef.current) return;
+
+    const scanner = scannerRef.current;
+
+    if (!scanner) {
+      setScanMessage({
+        title: "Kiosk chưa sẵn sàng",
+        detail: "Bộ phận xác minh QR chưa được khởi tạo. Vui lòng thử lại.",
+        success: false,
+      });
+      return;
+    }
+
+    scanningRef.current = true;
+
+    setScanMessage({
+      title: "Đang xác minh mã QR...",
+      detail: "Vui lòng giữ nguyên mã QR trong giây lát.",
+      success: false,
+    });
+
+    try {
+      const result = await scanner(code);
+
+      if (result.outcome === "granted") {
+        setScanMessage({
+          title: result.gateOpened
+            ? "Chấm công thành công"
+            : "Đã ghi nhận chấm công",
+          detail: result.gateOpened
+            ? `Nhân viên ${result.event.employeeId} · ${
+                result.event.direction === "IN" ? "Vào" : "Ra"
+              }`
+            : "Không nhận được xác nhận mở cổng. Sự kiện vẫn được lưu.",
+          success: true,
+        });
+      } else if (result.outcome === "denied") {
+        setScanMessage({
+          title: "Không thể xác nhận mã QR",
+          detail: `Lý do: ${result.reason}`,
+          success: false,
+        });
+      } else {
+        setScanMessage({
+          title: "Kiosk chưa thể ghi nhận chấm công",
+          detail:
+            result.reason === "config-stale"
+              ? "Cấu hình xác thực đã hết hạn hoặc chưa hợp lệ."
+              : result.reason === "kiosk-revoked"
+                ? "Thiết bị kiosk đã bị thu hồi."
+                : "Không thể lưu sự kiện chấm công. Vui lòng thử lại.",
+          success: false,
+        });
+      }
+    } catch (err) {
+      setScanMessage({
+        title: "Có lỗi khi xử lý mã QR",
+        detail:
+          err instanceof Error ? err.message : "Lỗi không xác định.",
+        success: false,
+      });
+    } finally {
+      scanningRef.current = false;
+    }
   }, []);
 
-  // Khởi tạo backend và các module chấm công.
-  // Nếu backend chưa cấu hình, camera vẫn có thể hoạt động độc lập.
+  // Khởi tạo ConfigStore, Outbox, Scanner và KioskRuntime.
   useEffect(() => {
     let disposed = false;
     let db: Awaited<ReturnType<typeof openKioskDb>> | null = null;
-    let refreshInterval: ReturnType<typeof setInterval> | undefined;
+    let unsubscribe: (() => void) | null = null;
 
     const initialize = async () => {
       try {
         const kioskKey = import.meta.env.VITE_KIOSK_KEY?.trim() ?? "";
         const gateId = import.meta.env.VITE_GATE_ID?.trim() ?? "";
-        const directionValue = import.meta.env.VITE_DIRECTION?.trim() ?? "IN";
+        const kioskId = import.meta.env.VITE_KIOSK_ID?.trim() ?? "";
+        const directionValue =
+          import.meta.env.VITE_DIRECTION?.trim() ?? "IN";
 
         if (
           !kioskKey ||
           !gateId ||
+          !kioskId ||
           kioskKey === "YOUR_KIOSK_KEY" ||
-          gateId === "YOUR_GATE_ID"
+          gateId === "YOUR_GATE_ID" ||
+          kioskId === "YOUR_KIOSK_ID"
         ) {
           throw new Error(
-            "Bạn cần cấu hình VITE_KIOSK_KEY và VITE_GATE_ID trong file .env.local.",
+            "Thiếu cấu hình VITE_KIOSK_KEY, VITE_GATE_ID hoặc VITE_KIOSK_ID trong .env.local.",
           );
         }
 
@@ -92,6 +164,7 @@ export default function App() {
         const direction = directionValue as Direction;
 
         db = await openKioskDb();
+
         const outbox = new Outbox(db);
 
         const config = await ConfigStore.load(db, {
@@ -113,22 +186,19 @@ export default function App() {
           kioskKey,
         });
 
-        const sync = singleFlight(() => syncOutbox(outbox, sender));
-        syncRef.current = sync;
+        const heartbeat = createHttpHeartbeat({
+          baseUrl: "",
+          kioskId,
+        });
 
-        const refreshResult = await config.refresh();
+        const runtime = createKioskRuntime({
+          config,
+          outbox,
+          sync: () => syncOutbox(outbox, sender),
+          heartbeat,
+        });
 
-        if (disposed) return;
-
-        if (refreshResult === "kiosk-revoked") {
-          setStatus("Thiết bị kiosk đã bị thu hồi.");
-        } else if (config.usable().usable) {
-          setStatus("Kiosk đã sẵn sàng.");
-        } else {
-          setStatus(
-            "Chưa có cấu hình xác thực hợp lệ. Kiểm tra kết nối backend.",
-          );
-        }
+        runtimeRef.current = runtime;
 
         const scanner = createScanner({
           gateId,
@@ -138,37 +208,66 @@ export default function App() {
           claim,
           turnstile,
           onEnqueued: () => {
-            void updateOutboxCount(outbox);
-            void sync();
+            void runtime.requestSync();
           },
         });
 
         scannerRef.current = scanner;
 
-        await updateOutboxCount(outbox);
+        unsubscribe = runtime.subscribe((runtimeStatus: KioskStatus) => {
+          if (disposed) return;
+
+          setOutboxCount(runtimeStatus.outboxSize);
+          setOnline(navigator.onLine && runtimeStatus.online);
+          setConfigUsable(runtimeStatus.config.usable);
+
+          // Dừng camera ngay khi cấu hình kiosk không còn hợp lệ.
+          if (!runtimeStatus.config.usable) {
+            stopCamera();
+          }
+
+          if (runtimeStatus.config.usable) {
+            setStatus("Kiosk đã sẵn sàng.");
+          } else if (runtimeStatus.config.reason === "kiosk-revoked") {
+            setStatus("Thiết bị kiosk đã bị thu hồi.");
+          } else {
+            setStatus(
+              "Chưa có cấu hình xác thực hợp lệ. Kiểm tra kết nối backend.",
+            );
+          }
+
+          if (runtimeStatus.syncError) {
+            setSyncError(
+              `Lỗi đồng bộ HTTP ${runtimeStatus.syncError.httpStatus}: ${
+                runtimeStatus.syncError.detail ?? "Cần quản trị viên kiểm tra."
+              }`,
+            );
+          } else {
+            setSyncError(null);
+          }
+        });
+
+        await runtime.start();
 
         if (disposed) return;
 
-        setInitialized(true);
+        const currentStatus = runtime.status();
 
-        refreshInterval = setInterval(async () => {
-          const result = await config.refresh();
+        setOutboxCount(currentStatus.outboxSize);
+        setConfigUsable(currentStatus.config.usable);
+        setOnline(navigator.onLine && currentStatus.online);
 
-          if (disposed) return;
-
-          if (result === "kiosk-revoked") {
-            setStatus("Thiết bị kiosk đã bị thu hồi.");
-            stopCamera();
-          } else if (config.usable().usable) {
-            setStatus("Kiosk đã sẵn sàng.");
-          } else {
-            setStatus("Cấu hình xác thực đã hết hạn hoặc không hợp lệ.");
-          }
-        }, 5 * 60_000);
-
-        if (navigator.onLine) {
-          void sync();
+        if (currentStatus.config.usable) {
+          setStatus("Kiosk đã sẵn sàng.");
+        } else if (currentStatus.config.reason === "kiosk-revoked") {
+          setStatus("Thiết bị kiosk đã bị thu hồi.");
+        } else {
+          setStatus(
+            "Chưa có cấu hình xác thực hợp lệ. Kiểm tra kết nối backend.",
+          );
         }
+
+        setInitialized(true);
       } catch (err) {
         if (!disposed) {
           setError(
@@ -177,6 +276,7 @@ export default function App() {
               : "Không thể khởi tạo kiosk.",
           );
           setStatus("Backend chưa sẵn sàng.");
+          setConfigUsable(false);
         }
       }
     };
@@ -185,7 +285,7 @@ export default function App() {
 
     const handleOnline = () => {
       setOnline(true);
-      void syncRef.current?.();
+      void runtimeRef.current?.nudge();
     };
 
     const handleOffline = () => {
@@ -201,21 +301,30 @@ export default function App() {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
 
-      if (refreshInterval) {
-        clearInterval(refreshInterval);
-      }
+      unsubscribe?.();
+
+      runtimeRef.current?.stop();
+      runtimeRef.current = null;
+
+      scannerRef.current = null;
 
       stopCameraRef.current?.();
       stopCameraRef.current = null;
-      scannerRef.current = null;
-      syncRef.current = null;
+
       db?.close();
     };
-  }, [stopCamera, updateOutboxCount]);
+  }, [stopCamera]);
 
-  // Bật camera độc lập với trạng thái backend.
   const handleStartCamera = async () => {
-    if (!videoRef.current || cameraRunning || loading) return;
+    if (
+      !videoRef.current ||
+      cameraRunning ||
+      loading ||
+      !initialized ||
+      !configUsable
+    ) {
+      return;
+    }
 
     setError("");
     setScanMessage(null);
@@ -226,70 +335,7 @@ export default function App() {
         video: videoRef.current,
 
         onCode: (code) => {
-          if (scanningRef.current) return;
-
-          const scanner = scannerRef.current;
-
-          // Backend chưa sẵn sàng:
-          // Chỉ đọc và hiển thị nội dung QR, không ghi nhận chấm công.
-          if (!scanner || !initialized) {
-            setScanMessage({
-              title: "Đã đọc được mã QR",
-              detail: `Nội dung: ${code}`,
-              success: true,
-            });
-            return;
-          }
-
-          scanningRef.current = true;
-
-          setScanMessage({
-            title: "Đang xác minh mã QR...",
-            detail: "Vui lòng giữ nguyên mã QR trong giây lát.",
-            success: false,
-          });
-
-          void scanner(code)
-            .then(async (result) => {
-              if (result.outcome === "granted") {
-                setScanMessage({
-                  title: result.gateOpened
-                    ? "Chấm công thành công"
-                    : "Đã ghi nhận chấm công",
-                  detail: result.gateOpened
-                    ? `Nhân viên ${result.event.employeeId} · ${
-                        result.event.direction === "IN" ? "Vào" : "Ra"
-                      }`
-                    : "Không nhận được xác nhận mở cổng. Sự kiện vẫn được lưu.",
-                  success: true,
-                });
-              } else if (result.outcome === "denied") {
-                setScanMessage({
-                  title: "Không thể xác nhận mã QR",
-                  detail: `Lý do: ${result.reason}`,
-                  success: false,
-                });
-              } else {
-                setScanMessage({
-                  title: "Kiosk tạm thời không thể quét",
-                  detail: `Lý do: ${result.reason}`,
-                  success: false,
-                });
-              }
-            })
-            .catch((err: unknown) => {
-              setScanMessage({
-                title: "Có lỗi khi xử lý mã QR",
-                detail:
-                  err instanceof Error
-                    ? err.message
-                    : "Lỗi không xác định.",
-                success: false,
-              });
-            })
-            .finally(() => {
-              scanningRef.current = false;
-            });
+          void handleCode(code);
         },
 
         onError: (err) => {
@@ -297,14 +343,20 @@ export default function App() {
         },
       });
 
+      // Kiểm tra lại sau khi xin quyền camera vì cấu hình có thể
+      // đã hết hạn trong lúc trình duyệt đang khởi động camera.
+      const latestStatus = runtimeRef.current?.status();
+
+      if (!latestStatus?.config.usable) {
+        stop();
+        setConfigUsable(false);
+        setStatus("Cấu hình kiosk không còn hợp lệ. Camera đã được tắt.");
+        return;
+      }
+
       stopCameraRef.current = stop;
       setCameraRunning(true);
-
-      setStatus(
-        initialized
-          ? "Kiosk đã sẵn sàng."
-          : "Camera đang hoạt động ở chế độ kiểm thử QR.",
-      );
+      setStatus("Kiosk đã sẵn sàng quét QR.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -313,6 +365,20 @@ export default function App() {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRetrySync = async () => {
+    setSyncError(null);
+
+    try {
+      await runtimeRef.current?.retrySync();
+    } catch (err) {
+      setSyncError(
+        err instanceof Error
+          ? err.message
+          : "Không thể đồng bộ dữ liệu.",
+      );
     }
   };
 
@@ -367,7 +433,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleStartCamera}
-                disabled={cameraRunning || loading}
+                disabled={
+                  cameraRunning || loading || !initialized || !configUsable
+                }
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent-ink px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
@@ -389,10 +457,39 @@ export default function App() {
               </button>
             </div>
 
+            {!initialized && (
+              <p className="mt-3 text-sm text-muted">
+                Đang chờ khởi tạo và xác thực cấu hình kiosk.
+              </p>
+            )}
+
+            {initialized && !configUsable && (
+              <p className="mt-3 text-sm text-warn">
+                Camera bị khóa cho đến khi cấu hình xác thực hợp lệ.
+              </p>
+            )}
+
             {error && (
               <div className="mt-4 flex w-full items-start gap-2 rounded-lg bg-warn-soft p-4 text-left text-sm text-warn">
                 <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
                 <p>{error}</p>
+              </div>
+            )}
+
+            {syncError && (
+              <div className="mt-4 w-full rounded-lg border border-line bg-warn-soft p-4 text-left">
+                <div className="flex items-start gap-2 text-sm text-warn">
+                  <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+                  <p>{syncError}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleRetrySync}
+                  className="mt-3 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold"
+                >
+                  Thử đồng bộ lại
+                </button>
               </div>
             )}
 

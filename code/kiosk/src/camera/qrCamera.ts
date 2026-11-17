@@ -7,6 +7,8 @@ export interface QrCameraOptions {
   onError?: (error: Error) => void;
 }
 
+const QR_RESET_DELAY_MS = 1500;
+
 export async function startQrCamera({
   video,
   onCode,
@@ -33,6 +35,7 @@ export async function startQrCamera({
     await video.play();
   } catch (error) {
     stream.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
     throw error;
   }
 
@@ -43,12 +46,16 @@ export async function startQrCamera({
 
   if (!context) {
     stream.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
     throw new Error("Không thể khởi tạo bộ xử lý hình ảnh.");
   }
 
   let animationFrame = 0;
   let stopped = false;
-  let pausedUntil = 0;
+
+  // Theo dõi mã QR gần nhất để tránh gửi lặp khi QR vẫn nằm trước camera.
+  let lastDetectedCode: string | null = null;
+  let lastSeenAt = 0;
 
   const scanFrame = () => {
     if (stopped) return;
@@ -56,8 +63,7 @@ export async function startQrCamera({
     if (
       video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA &&
       video.videoWidth > 0 &&
-      video.videoHeight > 0 &&
-      Date.now() >= pausedUntil
+      video.videoHeight > 0
     ) {
       const scale = Math.min(1, 960 / video.videoWidth);
 
@@ -80,18 +86,35 @@ export async function startQrCamera({
         { inversionAttempts: "dontInvert" },
       );
 
-      if (result?.data) {
-        pausedUntil = Date.now() + 1500;
+      const now = Date.now();
 
-        try {
-          onCode(result.data);
-        } catch (error) {
-          onError?.(
-            error instanceof Error
-              ? error
-              : new Error("Không xử lý được mã QR."),
-          );
+      if (result?.data) {
+        const detectedCode = result.data;
+
+        // Ghi nhận thời điểm QR được nhìn thấy gần nhất.
+        lastSeenAt = now;
+
+        // Chỉ gửi mã khi nó khác mã đang được theo dõi.
+        if (detectedCode !== lastDetectedCode) {
+          lastDetectedCode = detectedCode;
+
+          try {
+            onCode(detectedCode);
+          } catch (error) {
+            onError?.(
+              error instanceof Error
+                ? error
+                : new Error("Không xử lý được mã QR."),
+            );
+          }
         }
+      } else if (
+        lastDetectedCode !== null &&
+        now - lastSeenAt >= QR_RESET_DELAY_MS
+      ) {
+        // QR đã biến mất đủ lâu: cho phép đọc lại mã đó.
+        lastDetectedCode = null;
+        lastSeenAt = 0;
       }
     }
 
