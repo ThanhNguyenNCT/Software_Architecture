@@ -9,6 +9,7 @@ Documentation that code and report both depend on. Written in Vietnamese for the
 | `requirements/SA_CC_hk261_Assignment_M1.pdf`, `..._M2.pdf` | Original assignment text | The grading baseline. Read-only |
 | `api/` | OpenAPI contracts, QR v1 format, test vectors (T39) | Authoritative for every API and the QR byte format. See [`api/AGENTS.md`](api/AGENTS.md) |
 | `design/` | Tech-stack decisions, UI tokens, mockups, gate page | Authoritative for stack and UI. See [`design/AGENTS.md`](design/AGENTS.md) |
+| `testing/` | Test scenarios and evidence (T48 connection loss: `t48-mat-ket-noi.md`) | Records measured results; re-run and update when the code changes |
 | `tv1-final-review.md` | TV1's review record for the M1 submission | Historical; do not update |
 
 ## Rules
