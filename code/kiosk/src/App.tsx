@@ -36,6 +36,38 @@ type ScanMessage = {
   success: boolean;
 };
 
+// Chuyển mã lỗi kỹ thuật thành thông báo dễ hiểu cho người sử dụng.
+function getDenialMessage(reason: string): string {
+  const messages: Record<string, string> = {
+    "qr-malformed": "Mã QR không đúng định dạng hoặc không hợp lệ.",
+    "qr-expired": "Mã QR đã hết hạn. Vui lòng lấy mã QR mới.",
+    "signature-invalid": "Chữ ký xác thực của mã QR không hợp lệ.",
+    "key-unknown": "Không tìm thấy khóa xác thực của mã QR.",
+    "code-already-used": "Mã QR này đã được sử dụng trước đó.",
+    "employee-revoked": "Tài khoản nhân viên đã bị thu hồi quyền.",
+    "kiosk-revoked": "Thiết bị kiosk đã bị thu hồi quyền hoạt động.",
+    "kiosk-unauthenticated": "Kiosk chưa được xác thực.",
+    "batch-too-large": "Dữ liệu đồng bộ vượt quá giới hạn cho phép.",
+    "validation-failed": "Dữ liệu xác thực không hợp lệ.",
+    unauthenticated: "Yêu cầu xác thực không hợp lệ.",
+    forbidden: "Bạn không được phép thực hiện thao tác này.",
+    "config-stale": "Kiosk chưa cập nhật cấu hình xác thực mới nhất.",
+    "outbox-unavailable": "Không thể lưu sự kiện chấm công. Vui lòng thử lại.",
+  };
+
+  if (messages[reason]) {
+    return messages[reason];
+  }
+
+  const httpMatch = reason.match(/^http-(\d+)$/);
+
+  if (httpMatch) {
+    return `Máy chủ từ chối yêu cầu (HTTP ${httpMatch[1]}). Vui lòng liên hệ quản trị viên.`;
+  }
+
+  return "Mã QR không được chấp nhận. Vui lòng thử lại hoặc liên hệ quản trị viên.";
+}
+
 export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopCameraRef = useRef<(() => void) | null>(null);
@@ -103,18 +135,13 @@ export default function App() {
       } else if (result.outcome === "denied") {
         setScanMessage({
           title: "Không thể xác nhận mã QR",
-          detail: `Lý do: ${result.reason}`,
+          detail: getDenialMessage(result.reason),
           success: false,
         });
       } else {
         setScanMessage({
           title: "Kiosk chưa thể ghi nhận chấm công",
-          detail:
-            result.reason === "config-stale"
-              ? "Cấu hình xác thực đã hết hạn hoặc chưa hợp lệ."
-              : result.reason === "kiosk-revoked"
-                ? "Thiết bị kiosk đã bị thu hồi."
-                : "Không thể lưu sự kiện chấm công. Vui lòng thử lại.",
+          detail: getDenialMessage(result.reason),
           success: false,
         });
       }
@@ -122,7 +149,9 @@ export default function App() {
       setScanMessage({
         title: "Có lỗi khi xử lý mã QR",
         detail:
-          err instanceof Error ? err.message : "Lỗi không xác định.",
+          err instanceof Error
+            ? err.message
+            : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
         success: false,
       });
     } finally {
@@ -218,7 +247,7 @@ export default function App() {
           if (disposed) return;
 
           setOutboxCount(runtimeStatus.outboxSize);
-          setOnline(navigator.onLine && runtimeStatus.online);
+          setOnline(runtimeStatus.online);
           setConfigUsable(runtimeStatus.config.usable);
 
           // Dừng camera ngay khi cấu hình kiosk không còn hợp lệ.
@@ -255,7 +284,7 @@ export default function App() {
 
         setOutboxCount(currentStatus.outboxSize);
         setConfigUsable(currentStatus.config.usable);
-        setOnline(navigator.onLine && currentStatus.online);
+        setOnline(currentStatus.online);
 
         if (currentStatus.config.usable) {
           setStatus("Kiosk đã sẵn sàng.");
@@ -284,7 +313,6 @@ export default function App() {
     void initialize();
 
     const handleOnline = () => {
-      setOnline(true);
       void runtimeRef.current?.nudge();
     };
 
@@ -463,7 +491,14 @@ export default function App() {
               </p>
             )}
 
-            {initialized && !configUsable && (
+            {!configUsable && (initialized || Boolean(error)) && import.meta.env.DEV && (
+              <div className="mt-3 flex w-full items-start gap-2 rounded-lg border border-warn/30 bg-warn-soft p-4 text-left text-sm text-warn">
+                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+                <p>Chưa ghi nhận: kiosk chưa cấu hình</p>
+              </div>
+            )}
+
+            {initialized && !configUsable && !import.meta.env.DEV && (
               <p className="mt-3 text-sm text-warn">
                 Camera bị khóa cho đến khi cấu hình xác thực hợp lệ.
               </p>

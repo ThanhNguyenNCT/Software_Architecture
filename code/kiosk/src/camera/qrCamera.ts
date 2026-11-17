@@ -7,7 +7,8 @@ export interface QrCameraOptions {
   onError?: (error: Error) => void;
 }
 
-const QR_RESET_DELAY_MS = 1500;
+// Chờ QR biến mất ít nhất 5 giây trước khi cho phép đọc lại cùng mã.
+const QR_RESET_DELAY_MS = 5000;
 
 export async function startQrCamera({
   video,
@@ -112,7 +113,7 @@ export async function startQrCamera({
         lastDetectedCode !== null &&
         now - lastSeenAt >= QR_RESET_DELAY_MS
       ) {
-        // QR đã biến mất đủ lâu: cho phép đọc lại mã đó.
+        // QR đã biến mất đủ 5 giây: cho phép đọc lại mã đó.
         lastDetectedCode = null;
         lastSeenAt = 0;
       }

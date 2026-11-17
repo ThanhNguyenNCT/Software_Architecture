@@ -114,7 +114,7 @@ Các module khác (`identity`, `gate`, `audit`) chỉ cần controller + service
 
 ### 2.9. Frontend (đã chốt 09/11, nhắc lại cho đủ)
 
-React 19 + TypeScript + Vite 8, shadcn/ui + Tailwind v4, `tokens.css` dùng chung, `qrcode.react` (điện thoại A), BarcodeDetector / `@zxing/browser` (kiosk), WebCrypto Ed25519, `vite-plugin-pwa`, mkcert, proxy cùng origin `/api` và `/gates`.
+React 19 + TypeScript + Vite 8, shadcn/ui + Tailwind v4, `tokens.css` dùng chung, `qrcode.react` (điện thoại A), `jsQR` (kiosk; giải mã khung hình camera qua canvas, không phụ thuộc BarcodeDetector), WebCrypto Ed25519, `vite-plugin-pwa`, mkcert, proxy cùng origin `/api` và `/gates`.
 
 Outbox kiosk dùng **`idb`** (khoảng 1 KB, bọc Promise quanh IndexedDB). Không dùng Dexie (khoảng 25 KB), vì outbox chỉ có 1 bảng và 4 thao tác.
 
@@ -147,7 +147,7 @@ Có cân nhắc viết mock bằng Node/Express (nhẹ hơn khoảng 150 MB RAM 
 | Backend | Java 21, Spring Boot 4.1, Spring MVC + virtual threads, Spring Security (session + API key thiết bị), Spring Data JPA + JdbcClient, Flyway, Spring AMQP, springdoc-openapi, Actuator, Spring Modulith (verify) |
 | Dữ liệu | PostgreSQL 16, RabbitMQ 3.13 (durable, DLQ, Shovel khi cần) |
 | Chữ ký | Ed25519 (JDK, WebCrypto, `@noble/ed25519` dự phòng) |
-| Frontend | React 19, TypeScript, Vite 8, Tailwind v4, shadcn/ui, `qrcode.react`, BarcodeDetector/`@zxing/browser`, `idb`, `vite-plugin-pwa`, openapi-typescript |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind v4, shadcn/ui, `qrcode.react`, `jsQR` (kiosk QR decoding), `idb`, `vite-plugin-pwa`, openapi-typescript |
 | Mock | Spring Boot nhỏ (`turnstile-mock` + trang mô phỏng cổng tĩnh, `hr-mock`) |
 | Test | JUnit 5, Testcontainers, ArchUnit/Modulith, Vitest, fake-indexeddb, k6 |
 | Hạ tầng | Docker Compose, Dockerfile multi-stage, mkcert, GitHub Actions |

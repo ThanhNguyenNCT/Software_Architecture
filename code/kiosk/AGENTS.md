@@ -17,7 +17,7 @@ Gate app that runs on a phone: scan the QR with the phone camera, verify the Ed2
 
 - Device API: `docs/api/openapi.yaml`, tag `kiosk` (header `X-Kiosk-Key`). Gate API + SSE: `docs/api/turnstile-mock.yaml`.
 - QR parsing and verification order: `docs/api/qr-format.md`. Vitest must pass every case in `docs/api/test-vectors/qr-v1.json`.
-- Stack (`docs/design/tech-stack.md` 2.9): React 19 + TypeScript + Vite, Tailwind v4 + shadcn/ui, BarcodeDetector with `@zxing/browser` fallback, WebCrypto Ed25519 (`@noble/ed25519` fallback), `idb`, `vite-plugin-pwa`, Vitest + fake-indexeddb.
+- Stack (`docs/design/tech-stack.md` 2.9): React 19 + TypeScript + Vite, Tailwind v4 + shadcn/ui, `jsQR` for kiosk camera-frame QR decoding (canvas-based; no `BarcodeDetector` / `@zxing/browser` fallback), WebCrypto Ed25519 (`@noble/ed25519` fallback), `idb`, `vite-plugin-pwa`, Vitest + fake-indexeddb.
 - UI: `docs/design/DESIGN-SYSTEM.md`, `docs/design/tokens.css`. QR area is always black on white.
 
 ## Behaviour that must hold (from backend README / qr-format.md)
