@@ -7,7 +7,7 @@ Demo-only mocks of the two external systems. Planned as small Spring Boot apps (
 | `turnstile-api/` | Turnstile control: open/close gate, status, SSE stream, configurable latency and error rate, static 3D gate page | 8081 | **Not scaffolded** (README only). T41 turnstile part, TV6, issue #43 |
 | `hr-api/` | HR/Payroll receiving monthly attendance | 8082 | **Not scaffolded** (README only). HR export is described in the report only; no task implements it in M2 |
 
-There is no build or run command yet. The compose entries `turnstile-mock` / `hr-mock` in `code/infra/docker-compose.yml` are commented out until a Dockerfile exists.
+There is no build or run command yet. The compose services `turnstile-mock` / `hr-mock` in `code/infra/docker-compose.yml` sit behind profiles `turnstile` / `hr` and build from a `Dockerfile` in the mock folder (to be added with the code; the service listens on 8081 / 8082). When it exists, remove the `profiles:` line. The HTTPS proxy already routes `/gates/**` to `turnstile-mock:8081`.
 
 ## Authoritative
 

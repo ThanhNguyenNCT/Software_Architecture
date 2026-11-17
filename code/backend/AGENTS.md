@@ -26,7 +26,7 @@ Needs JDK 21 (`JAVA_HOME`) and a running Docker (Testcontainers PostgreSQL 16 + 
 curl localhost:8080/actuator/health
 ```
 
-Swagger UI: http://localhost:8080/swagger-ui.html. Dev seed (public, not secret): users `E001`/`G001`/`A001`, password `dev-password`; kiosk `BD-K01`, key `dev-kiosk-key-BD-K01` (`db/dev/R__dev_seed.sql`).
+Swagger UI: http://localhost:8080/swagger-ui.html. Dev seed (public, not secret): users `E001`/`E002`/`E003`/`G001`/`A001`, password `dev-password`; revoked employee `E900`; kiosk `BD-K01`, key `dev-kiosk-key-BD-K01` (`db/dev/R__dev_seed.sql`).
 
 ## Rules
 

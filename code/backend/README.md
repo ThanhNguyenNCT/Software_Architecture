@@ -49,7 +49,7 @@ curl localhost:8080/actuator/health        # {"status":"UP",...}
 
 Chạy cả backend bằng compose: `docker compose up -d --build` trong `code/infra`. Compose tự thêm dữ liệu mẫu (`db/dev`) để demo đăng nhập được ngay. Thêm edge thứ hai (cổng 8090, chỉ vai edge, mã nhà máy `LA`, database riêng `postgres-edge2`): `docker compose --profile edge2 up -d`. Edge này bắt đầu với database trống và nhận kiosk, public key từ core qua ảnh chụp cấu hình.
 
-Dữ liệu mẫu của profile `dev` (không phải secret): tài khoản `E001` / `G001` / `A001`, mật khẩu `dev-password`; kiosk `BD-K01` với key `dev-kiosk-key-BD-K01`. Xem `src/main/resources/db/dev/R__dev_seed.sql`.
+Dữ liệu mẫu của profile `dev` (không phải secret): tài khoản `E001` / `E002` / `E003` / `G001` / `A001`, mật khẩu `dev-password`; nhân viên đã thu hồi `E900`; kiosk `BD-K01` với key `dev-kiosk-key-BD-K01`. Xem `src/main/resources/db/dev/R__dev_seed.sql`.
 
 ## Test
 
