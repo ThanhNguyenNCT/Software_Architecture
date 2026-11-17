@@ -47,6 +47,8 @@ const revocations: Revocations = { revokedEmployeeIds: vectors.revocations.revok
 const activeKey = vectors.keys.find((k) => k.status === 'ACTIVE')!;
 const privateKey = createPrivateKey(activeKey.privateKeyPkcs8Pem);
 const NOW = Date.parse(vectors.now.instant) + 7_000;
+// Hai test 250 và 320 lượt quét chạy 1–2 s, có thể vượt timeout mặc định 5 s khi máy đang bận (review PR #99).
+const LONG_TEST_TIMEOUT_MS = 30_000;
 
 let nonceSeq = 0;
 /** Mã QR v1 hợp lệ ở bước thời gian của NOW, mỗi lần gọi một nonce mới (như điện thoại A đổi mã). */
@@ -262,7 +264,7 @@ describe('T48 điểm đứt (b): edge đã ghi lô nhưng kiosk không nhận �
     expect(await outbox.count()).toBe(0);
     expect(edge.received).toBe(350);
     expectEveryOpenedGateAtEdgeOnce();
-  });
+  }, LONG_TEST_TIMEOUT_MS);
 
   it('mạng chập chờn (lần lượt tắt, mất ack, timeout, bình thường) với 320 sự kiện → 0 mất, 0 trùng', async () => {
     const scan = kiosk();
@@ -277,7 +279,7 @@ describe('T48 điểm đứt (b): edge đã ghi lô nhưng kiosk không nhận �
     }
     expect(edge.received).toBeGreaterThan(320); // có gửi lại thật
     expectEveryOpenedGateAtEdgeOnce();
-  });
+  }, LONG_TEST_TIMEOUT_MS);
 });
 
 // ---------------------------------------------------------------------------

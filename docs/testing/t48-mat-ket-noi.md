@@ -81,7 +81,30 @@ node t48/kiosk-sim.mjs --base http://127.0.0.1:8080 --employee 300001 --count 15
 docker compose stop backend      # sau ~6 s
 docker compose start backend     # sau ~15 s nữa
 docker compose exec -T postgres psql -U tmc -d tmc_attendance -v emp=300001 < t48/count.sql
+
+# L2: mất ack, cứ 3 lô thì kiosk-sim bỏ response dù edge đã trả 200
+node t48/kiosk-sim.mjs --base http://127.0.0.1:8080 --employee 300002 --count 300 --lose-ack-every 3
+docker compose exec -T postgres psql -U tmc -d tmc_attendance -v emp=300002 < t48/count.sql
+
+# L3: core tắt, kiosk gửi vào edge2 (LA, port 8090)
+docker compose stop backend
+node t48/kiosk-sim.mjs --base http://127.0.0.1:8090 --employee 300003 --count 100
+docker compose exec -T rabbitmq rabbitmqctl list_queues name messages   # core.attendance-events = 100
+docker compose start backend
+docker compose exec -T postgres-edge2 psql -U tmc -d tmc_attendance -v emp=300003 < t48/count.sql   # phía edge2
+docker compose exec -T postgres psql -U tmc -d tmc_attendance -v emp=300003 < t48/count.sql         # phía core
+
+# L4: RabbitMQ tắt, kiosk gửi vào edge BD
+docker compose stop rabbitmq
+node t48/kiosk-sim.mjs --base http://127.0.0.1:8080 --employee 300004 --count 100
+docker compose exec -T postgres psql -U tmc -d tmc_attendance -v emp=300004 < t48/count.sql   # outbox chưa gửi = 100, core = 0
+docker compose start rabbitmq
+docker compose exec -T postgres psql -U tmc -d tmc_attendance -v emp=300004 < t48/count.sql   # sau ~30 s: outbox 0, core 100
 ```
+
+`--employee` chỉ để tách số đếm từng lượt; đổi số khác cũng được, miễn mỗi lượt một số. `-U` và `-d` lấy theo `POSTGRES_USER`, `POSTGRES_DB` trong `.env`.
+
+**Proxy HTTPS (từ PR #100, T46).** `docker compose up` giờ khởi động thêm service `proxy` (nginx HTTPS cho điện thoại). Nếu `code/infra/certs/` chưa có cert mkcert, `proxy` dừng ngay sau khi chạy; backend, edge2, PostgreSQL và RabbitMQ vẫn chạy bình thường nên các lượt L0–L4 ở trên không bị ảnh hưởng (kiosk-sim gọi thẳng `127.0.0.1:8080`/`8090`). Muốn có proxy thì tạo cert theo [`code/infra/README.md`](../../code/infra/README.md) mục 2.
 
 Lần chạy ghi dưới đây dùng project riêng `docker compose -p tmc-t48` và file override đổi port (`127.0.0.1:28080` cho backend, `28090` cho edge2, `25432`/`25672` cho PostgreSQL/RabbitMQ) để không đụng stack khác trên máy; ngoài port, cấu hình giống hệt file compose của repo. Xong thì `docker compose -p tmc-t48 down -v`.
 
@@ -97,7 +120,7 @@ Probe trước khi thêm khóa test: 8 lượt quét → 3 DENIED `accepted`, 5 
 | L3 | (c) core tắt, `--profile edge2` | `docker compose stop backend` (tắt core và edge BD) → kiosk-sim gửi 100 lượt quét vào edge2 (LA) → `start backend` | 100 accepted ở edge2 | edge2: 100 / 100 / 100 | 0 (relay đã đưa lên RabbitMQ) | Trong lúc core tắt: 0 dòng, queue `core.attendance-events` = **100 message**, DLQ = 0. Sau `start` (29 s): 100 / 100 / 100, queue = 0 | 0 mất, 0 trùng |
 | L4 | (c) RabbitMQ tắt | `docker compose stop rabbitmq` → 100 lượt quét vào edge BD → `start rabbitmq` | 100 accepted (edge vẫn nhận khi broker tắt) | 100 / 100 / 100 | Trong lúc tắt: **100**; sau `start` (29 s): 0 | Trong lúc tắt: 0; sau: 100 / 100 / 100. 17 dòng log `Chưa publish được outbox …` | 0 mất, 0 trùng |
 
-Tổng cả lượt chạy: edge BD 613 dòng, edge2 100 dòng, core 713 dòng; ở mọi `employeeId`, số dòng = số `eventId` khác nhau = số mã `(qr_time_step, nonce)` khác nhau. Không có message nào vào DLQ.
+Tổng cả lượt chạy: edge BD 613 dòng, edge2 100 dòng, core 713 dòng. Số này gồm cả 3 sự kiện DENIED của lượt probe (đã `accepted`, đi tới core); riêng L0–L4 là 710 sự kiện (edge BD 610 = 60 + 150 + 300 + 100, edge2 100); ở mọi `employeeId`, số dòng = số `eventId` khác nhau = số mã `(qr_time_step, nonce)` khác nhau. Không có message nào vào DLQ.
 
 Ghi chú khi đọc số:
 
@@ -121,5 +144,5 @@ Khi T42 seed khóa ký cho demo, bỏ bước thêm public key test ở mục 4.
 ## 6. Tóm tắt cho Mục 12 (T57)
 
 - Ba điểm đứt đều có cơ chế riêng và có bằng chứng: (a) outbox IndexedDB ghi trước khi mở cổng, giao dịch nguyên tử với cache nonce; (b) idempotent theo `eventId` ở edge, kiosk chỉ xóa khi có ack; (c) transactional outbox ở edge + publisher confirm + queue durable + idempotent ở core.
-- Đã kiểm tự động 8 tình huống mới (7 Vitest, 1 JUnit) và 5 lượt chạy thật (L0–L4) với tổng 713 sự kiện tới core: **0 mất, 0 trùng** ở mọi lượt.
+- Đã kiểm tự động 8 tình huống mới (7 Vitest, 1 JUnit) và 5 lượt chạy thật (L0–L4) với tổng 710 sự kiện tới core (713 nếu tính cả 3 sự kiện DENIED của lượt probe, xem mục 4.2): **0 mất, 0 trùng** ở mọi lượt.
 - Giao hàng là at-least-once ở cả hai chặng; chống trùng nằm ở ràng buộc DB (`UNIQUE`/`PRIMARY KEY` trên `event_id` + `ON CONFLICT DO NOTHING`), không dựa vào việc mạng có ổn định hay không.
