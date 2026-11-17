@@ -36,36 +36,77 @@ type ScanMessage = {
   success: boolean;
 };
 
-// Chuyển mã lỗi kỹ thuật thành thông báo dễ hiểu cho người sử dụng.
+// Chuyển mã lỗi kỹ thuật/HTTP thành thông báo tiếng Việt cho người dùng.
 function getDenialMessage(reason: string): string {
+  const normalized = reason.toLowerCase().trim();
+
   const messages: Record<string, string> = {
     "qr-malformed": "Mã QR không đúng định dạng hoặc không hợp lệ.",
-    "qr-expired": "Mã QR đã hết hạn. Vui lòng lấy mã QR mới.",
-    "signature-invalid": "Chữ ký xác thực của mã QR không hợp lệ.",
-    "key-unknown": "Không tìm thấy khóa xác thực của mã QR.",
-    "code-already-used": "Mã QR này đã được sử dụng trước đó.",
-    "employee-revoked": "Tài khoản nhân viên đã bị thu hồi quyền.",
-    "kiosk-revoked": "Thiết bị kiosk đã bị thu hồi quyền hoạt động.",
-    "kiosk-unauthenticated": "Kiosk chưa được xác thực.",
-    "batch-too-large": "Dữ liệu đồng bộ vượt quá giới hạn cho phép.",
-    "validation-failed": "Dữ liệu xác thực không hợp lệ.",
-    unauthenticated: "Yêu cầu xác thực không hợp lệ.",
-    forbidden: "Bạn không được phép thực hiện thao tác này.",
-    "config-stale": "Kiosk chưa cập nhật cấu hình xác thực mới nhất.",
+    "qr-expired": "Mã QR đã hết hạn. Vui lòng mở ứng dụng để lấy mã QR mới.",
+    "signature-invalid": "Mã QR không hợp lệ. Vui lòng lấy mã mới trên ứng dụng.",
+    "key-unknown": "Không thể xác minh mã QR. Vui lòng thử lại hoặc liên hệ quản trị viên.",
+    "code-already-used": "Mã QR này đã được sử dụng. Vui lòng lấy mã QR mới.",
+    "anti-passback": "Mã QR này đã được sử dụng tại trạm khác. Vui lòng liên hệ bảo vệ để kiểm tra.",
+    passback: "Mã QR này đã được sử dụng tại trạm khác. Vui lòng liên hệ bảo vệ để kiểm tra.",
+    "http-409": "Mã QR này đã được sử dụng. Vui lòng lấy mã QR mới.",
+    "employee-revoked": "Tài khoản nhân viên đã bị thu hồi quyền chấm công. Vui lòng liên hệ quản trị viên.",
+    "kiosk-revoked": "Thiết bị kiosk đã bị thu hồi quyền hoạt động. Vui lòng liên hệ quản trị viên.",
+    "kiosk-unauthenticated": "Kiosk chưa được xác thực. Vui lòng liên hệ quản trị viên.",
+    "batch-too-large": "Dữ liệu đồng bộ quá lớn. Vui lòng thử lại sau.",
+    "validation-failed": "Thông tin xác thực không hợp lệ. Vui lòng thử lại.",
+    unauthenticated: "Phiên xác thực không hợp lệ. Vui lòng liên hệ quản trị viên.",
+    forbidden: "Thiết bị không được phép thực hiện thao tác này.",
+    "config-stale": "Cấu hình kiosk đã cũ hoặc chưa được cập nhật. Vui lòng kiểm tra kết nối và thử lại.",
     "outbox-unavailable": "Không thể lưu sự kiện chấm công. Vui lòng thử lại.",
+    "http-401": "Kiosk chưa được xác thực. Vui lòng liên hệ quản trị viên.",
+    "http-403": "Thiết bị hoặc tài khoản đã bị từ chối quyền truy cập.",
+    "http-500": "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
+    "http-502": "Không thể kết nối ổn định tới máy chủ. Vui lòng thử lại sau.",
+    "http-503": "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.",
   };
 
-  if (messages[reason]) {
-    return messages[reason];
-  }
+  if (messages[normalized]) return messages[normalized];
 
-  const httpMatch = reason.match(/^http-(\d+)$/);
+  // Một số tầng có thể trả thêm nội dung quanh mã lỗi; chỉ hiển thị câu tiếng Việt.
+  const knownCode = Object.keys(messages).find((code) =>
+    normalized.includes(code),
+  );
+  if (knownCode) return messages[knownCode];
 
+  const httpMatch = normalized.match(/http[-\s]?(\d{3})/);
   if (httpMatch) {
-    return `Máy chủ từ chối yêu cầu (HTTP ${httpMatch[1]}). Vui lòng liên hệ quản trị viên.`;
+    const statusCode = Number(httpMatch[1]);
+    if (statusCode === 409) return messages["http-409"];
+    if (statusCode === 401) return messages["http-401"];
+    if (statusCode === 403) return messages["http-403"];
+    if (statusCode >= 500) return "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.";
+    return "Máy chủ từ chối yêu cầu. Vui lòng kiểm tra cấu hình hoặc liên hệ quản trị viên.";
   }
 
-  return "Mã QR không được chấp nhận. Vui lòng thử lại hoặc liên hệ quản trị viên.";
+  return "Không thể hoàn tất thao tác. Vui lòng thử lại hoặc liên hệ quản trị viên.";
+}
+
+function getErrorText(error: unknown, fallback: string): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "";
+
+  if (!message) return fallback;
+
+  const containsTechnicalCode =
+    /(?:qr-expired|code-already-used|http[-\s]?\d{3}|config-stale|kiosk-revoked|signature-invalid|kiosk-unauthenticated|outbox-unavailable)/i.test(
+      message,
+    );
+
+  // Giữ nguyên câu tiếng Việt đã được chuẩn bị ở tầng gọi; chỉ chuyển mã kỹ thuật.
+  if (!containsTechnicalCode && /[\u00C0-\u024F]/.test(message)) {
+    return message;
+  }
+
+  return getDenialMessage(message);
 }
 
 export default function App() {
@@ -148,10 +189,10 @@ export default function App() {
     } catch (err) {
       setScanMessage({
         title: "Có lỗi khi xử lý mã QR",
-        detail:
-          err instanceof Error
-            ? err.message
-            : "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
+        detail: getErrorText(
+          err,
+          "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
+        ),
         success: false,
       });
     } finally {
@@ -267,9 +308,9 @@ export default function App() {
 
           if (runtimeStatus.syncError) {
             setSyncError(
-              `Lỗi đồng bộ HTTP ${runtimeStatus.syncError.httpStatus}: ${
-                runtimeStatus.syncError.detail ?? "Cần quản trị viên kiểm tra."
-              }`,
+              getDenialMessage(
+                `http-${runtimeStatus.syncError.httpStatus}`,
+              ),
             );
           } else {
             setSyncError(null);
@@ -300,11 +341,9 @@ export default function App() {
       } catch (err) {
         if (!disposed) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "Không thể khởi tạo kiosk.",
+            getErrorText(err, "Không thể khởi tạo kiosk. Vui lòng thử lại."),
           );
-          setStatus("Backend chưa sẵn sàng.");
+          setStatus("Kiosk chưa thể khởi tạo.");
           setConfigUsable(false);
         }
       }
@@ -367,7 +406,7 @@ export default function App() {
         },
 
         onError: (err) => {
-          setError(err.message);
+          setError(getErrorText(err, "Không thể đọc mã QR. Vui lòng thử lại."));
         },
       });
 
@@ -387,9 +426,7 @@ export default function App() {
       setStatus("Kiosk đã sẵn sàng quét QR.");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Không thể khởi động camera.",
+        getErrorText(err, "Không thể khởi động camera. Vui lòng kiểm tra quyền camera."),
       );
     } finally {
       setLoading(false);
@@ -403,67 +440,84 @@ export default function App() {
       await runtimeRef.current?.retrySync();
     } catch (err) {
       setSyncError(
-        err instanceof Error
-          ? err.message
-          : "Không thể đồng bộ dữ liệu.",
+        getErrorText(err, "Không thể đồng bộ dữ liệu. Vui lòng thử lại."),
       );
     }
   };
 
+  const kioskId = import.meta.env.VITE_KIOSK_ID?.trim() || "Kiosk";
+
   return (
-    <main className="min-h-screen bg-bg px-5 py-8 text-fg sm:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-3xl flex-col">
-        <header className="flex items-center justify-between border-b border-line pb-5">
+    <main className="min-h-screen bg-bg px-4 py-4 text-fg sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-[calc(100vh-2rem)] w-full max-w-7xl flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div>
-            <p className="text-sm font-semibold tracking-[0.18em] text-accent-ink">
+            <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink">
               TMC · ATTENDANCE
             </p>
-            <h1 className="mt-1 text-2xl font-bold">Kiosk chấm công</h1>
+            <h1 className="mt-1 text-xl font-bold sm:text-2xl">Kiosk chấm công</h1>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-xs">
-            {online ? (
-              <Wifi className="h-4 w-4 text-ok" />
-            ) : (
-              <WifiOff className="h-4 w-4 text-warn" />
-            )}
-            {online ? "Online" : "Offline"}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full border border-line bg-surface px-3 py-2 font-semibold">
+              Trạm {kioskId}
+            </span>
+            <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2">
+              {online ? (
+                <Wifi className="h-4 w-4 text-ok" />
+              ) : (
+                <WifiOff className="h-4 w-4 text-warn" />
+              )}
+              {online ? "Trực tuyến" : "Mất Wi-Fi"}
+            </span>
+            <span className="rounded-full border border-line bg-surface px-3 py-2">
+              {outboxCount} sự kiện chờ gửi
+            </span>
           </div>
         </header>
 
-        <section className="my-auto py-8">
-          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
-            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-xl border border-line bg-surface">
-              <Camera className="h-9 w-9 text-accent-ink" />
+        <section className="my-auto grid flex-1 grid-cols-1 gap-5 py-5 [@media(orientation:landscape)]:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] [@media(orientation:landscape)]:items-stretch">
+          <div className="flex min-h-0 flex-col">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-widest text-subtle">
+                  Camera quét mã
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  Đưa mã QR vào khung hình để chấm công
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs">
+                {cameraRunning ? "Camera đang bật" : "Camera đang tắt"}
+              </span>
             </div>
 
-            <p className="text-sm font-semibold uppercase tracking-widest text-subtle">
-              Kiosk nội bộ
-            </p>
-
-            <h2 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
-              Quét mã QR chấm công
-            </h2>
-
-            <p className="mt-3 text-sm text-muted">{status}</p>
-
-            <div className="mt-6 w-full overflow-hidden rounded-xl border border-line bg-black">
+            <div className="relative min-h-[230px] flex-1 overflow-hidden rounded-xl border border-line bg-black sm:min-h-[300px]">
               <video
                 ref={videoRef}
                 autoPlay
                 muted
                 playsInline
-                className="aspect-video w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
+              {!cameraRunning && (
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80">
+                  <Camera className="h-12 w-12" />
+                  <p className="text-sm">Camera sẽ hiển thị tại đây</p>
+                </div>
+              )}
+              <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-white/70">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-xs text-white">
+                  Đặt mã QR vào giữa khung
+                </span>
+              </div>
             </div>
 
-            <div className="mt-4 flex w-full flex-col gap-3 sm:flex-row">
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={handleStartCamera}
-                disabled={
-                  cameraRunning || loading || !initialized || !configUsable
-                }
+                disabled={cameraRunning || loading || !initialized || !configUsable}
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent-ink px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
@@ -471,9 +525,8 @@ export default function App() {
                 ) : (
                   <Camera className="h-5 w-5" />
                 )}
-                Bật camera
+                {loading ? "Đang bật camera..." : "Bật camera"}
               </button>
-
               <button
                 type="button"
                 onClick={stopCamera}
@@ -484,40 +537,84 @@ export default function App() {
                 Tắt camera
               </button>
             </div>
+          </div>
+
+          <aside className="flex min-h-0 flex-col rounded-xl border border-line bg-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
+              <div>
+                <p className="text-sm font-semibold uppercase tracking-widest text-subtle">
+                  Kết quả chấm công
+                </p>
+                <p className="mt-1 text-sm text-muted">{status}</p>
+              </div>
+              <ShieldCheck className="h-7 w-7 shrink-0 text-accent-ink" />
+            </div>
+
+            <div className="flex flex-1 flex-col justify-center py-5" aria-live="polite">
+              {scanMessage ? (
+                <div
+                  className={`rounded-xl border p-5 ${
+                    scanMessage.success
+                      ? "border-ok/40 bg-ok/10"
+                      : "border-warn/40 bg-warn-soft"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    {scanMessage.success ? (
+                      <CheckCircle2 className="mt-1 h-8 w-8 shrink-0 text-ok" />
+                    ) : (
+                      <CircleAlert className="mt-1 h-8 w-8 shrink-0 text-warn" />
+                    )}
+                    <div>
+                      <h2 className="text-2xl font-bold leading-tight sm:text-3xl">
+                        {scanMessage.title}
+                      </h2>
+                      <p className="mt-3 text-base leading-relaxed text-muted">
+                        {scanMessage.detail}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-8 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-line bg-bg">
+                    <Camera className="h-8 w-8 text-subtle" />
+                  </div>
+                  <h2 className="mt-5 text-2xl font-bold sm:text-3xl">
+                    Sẵn sàng quét QR
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">
+                    Kết quả xác minh và hướng dẫn tiếp theo sẽ hiển thị tại đây.
+                  </p>
+                </div>
+              )}
+            </div>
 
             {!initialized && (
-              <p className="mt-3 text-sm text-muted">
-                Đang chờ khởi tạo và xác thực cấu hình kiosk.
+              <p className="rounded-lg border border-line bg-bg p-3 text-sm text-muted">
+                Đang khởi tạo kiosk và kiểm tra cấu hình.
               </p>
             )}
 
-            {!configUsable && (initialized || Boolean(error)) && import.meta.env.DEV && (
-              <div className="mt-3 flex w-full items-start gap-2 rounded-lg border border-warn/30 bg-warn-soft p-4 text-left text-sm text-warn">
-                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
-                <p>Chưa ghi nhận: kiosk chưa cấu hình</p>
-              </div>
-            )}
-
-            {initialized && !configUsable && !import.meta.env.DEV && (
-              <p className="mt-3 text-sm text-warn">
-                Camera bị khóa cho đến khi cấu hình xác thực hợp lệ.
+            {initialized && !configUsable && (
+              <p className="rounded-lg border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
+                Kiosk chưa có cấu hình xác thực hợp lệ. Camera sẽ được bật khi cấu hình sẵn sàng.
               </p>
             )}
 
             {error && (
-              <div className="mt-4 flex w-full items-start gap-2 rounded-lg bg-warn-soft p-4 text-left text-sm text-warn">
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-warn/30 bg-warn-soft p-3 text-left text-sm text-warn">
                 <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
                 <p>{error}</p>
               </div>
             )}
 
             {syncError && (
-              <div className="mt-4 w-full rounded-lg border border-line bg-warn-soft p-4 text-left">
+              <div className="mt-3 rounded-lg border border-warn/30 bg-warn-soft p-3">
                 <div className="flex items-start gap-2 text-sm text-warn">
                   <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
                   <p>{syncError}</p>
                 </div>
-
                 <button
                   type="button"
                   onClick={handleRetrySync}
@@ -528,57 +625,24 @@ export default function App() {
               </div>
             )}
 
-            {scanMessage && (
-              <div
-                className={`mt-4 flex w-full items-start gap-3 rounded-lg border p-4 text-left ${
-                  scanMessage.success
-                    ? "border-line bg-surface"
-                    : "border-line bg-warn-soft"
-                }`}
-              >
-                {scanMessage.success ? (
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-ok" />
-                ) : (
-                  <CircleAlert className="h-5 w-5 shrink-0 text-warn" />
-                )}
-
-                <div>
-                  <p className="font-semibold">{scanMessage.title}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {scanMessage.detail}
-                  </p>
-                </div>
+            <div className="mt-auto grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+              <div className="rounded-lg bg-bg p-3">
+                <p className="text-xs text-muted">Xác minh QR</p>
+                <p className="mt-1 font-semibold">Chữ ký · Thời hạn · Nhân viên</p>
               </div>
-            )}
-
-            <div className="mt-6 grid w-full gap-3 text-left sm:grid-cols-2">
-              <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
-                <ShieldCheck className="h-5 w-5 shrink-0 text-ok" />
-                <div>
-                  <p className="font-semibold">Xác minh QR</p>
-                  <p className="text-sm text-muted">
-                    Chữ ký, thời hạn và trạng thái nhân viên
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-lg border border-line bg-surface p-4">
-                <Wifi className="h-5 w-5 shrink-0 text-info" />
-                <div>
-                  <p className="font-semibold">Sự kiện chờ đồng bộ</p>
-                  <p className="text-sm text-muted">
-                    {outboxCount} sự kiện
-                  </p>
-                </div>
+              <div className="rounded-lg bg-bg p-3">
+                <p className="text-xs text-muted">Sự kiện chờ đồng bộ</p>
+                <p className="mt-1 font-semibold">{outboxCount} sự kiện</p>
               </div>
             </div>
-          </div>
+          </aside>
         </section>
 
-        <footer className="border-t border-line pt-4 text-center text-xs text-subtle">
+        <footer className="border-t border-line pt-3 text-center text-xs text-subtle">
           TMC Attendance System · Kiosk PWA
         </footer>
       </div>
     </main>
   );
+
 }
