@@ -1,0 +1,7 @@
+# Cert/khóa TLS do mkcert hoặc openssl sinh trên từng máy. Không bao giờ commit.
+certs/
+*.pem
+*.key
+*.crt
+# File override cục bộ (ví dụ đổi cổng khi máy đã có dịch vụ khác ở 8080, 5432...)
+docker-compose.override.yml
