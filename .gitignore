@@ -58,3 +58,9 @@ tv2-conventions.md
 
 tmp/
 .devcontainer
+# Local HTTPS certificates
+code/kiosk/certs/localhost-key.pem
+code/kiosk/certs/localhost.pem
+
+# TypeScript build cache
+code/kiosk/tsconfig.tsbuildinfo
