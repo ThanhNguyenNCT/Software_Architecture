@@ -42,7 +42,8 @@ Giá trị sai thì app không khởi động. Lúc đang chạy, chỉnh bằng
 |---|---|---|
 | Quét hợp lệ | Quét QR ở kiosk | Cổng mở xanh |
 | Kiosk offline | `docker compose stop backend`, quét | Cổng mở màu cam "Offline: đã ghi outbox" |
-| Cổng chậm | Panel: độ trễ ≥ 1000 ms | Kiosk hết thời gian chờ (1 s) và báo cổng chưa mở, còn cổng trên laptop **vẫn mở, chỉ trễ**. Sự kiện đã nằm trong outbox nên không mất chấm công |
+| Cổng chậm | Panel: độ trễ **≥ 2500 ms** | Kiosk hết thời gian chờ ở cả lần gọi đầu lẫn lần gọi lại (mỗi lần 1 s) nên báo cổng chưa mở, còn cổng trên laptop **vẫn mở, chỉ trễ**. Sự kiện đã nằm trong outbox nên không mất chấm công |
+| Cổng hơi chậm | Panel: độ trễ 1000–2000 ms | Lần gọi đầu hết thời gian chờ ở 1 s; kiosk gọi lại ngay với cùng `eventId`, lần gọi lại nhập vào lần mở đang chạy và nhận 200 khi cổng mở. Kiosk báo **đã mở** (trễ), cổng chỉ mở một lần |
 | Cổng hỏng | Panel: "Cổng hỏng hẳn" (100 %) | Kiosk nhận 503, cổng báo "cổng không phản hồi", `status` = `OFFLINE` |
 
 Kiosk gọi lại `open` cùng `eventId` khi lỗi. Mock chỉ mở cổng một lần cho mỗi `eventId`, kể cả khi lần gọi lại đến lúc lần đầu chưa xong. Kết quả 503 không được nhớ, nên lần gọi lại có thể mở được.
