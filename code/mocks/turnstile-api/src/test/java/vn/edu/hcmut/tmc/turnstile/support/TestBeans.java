@@ -6,6 +6,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
+import vn.edu.hcmut.tmc.turnstile.gate.Sleeper;
+
 /**
  * Bean thay thế cho test API: đồng hồ cố định và sink ghi lại. Tên bean khác bean thật ({@code clock}),
  * vì Spring Boot cấm ghi đè bean; {@code @Primary} làm chúng được chọn khi inject.
@@ -25,5 +27,12 @@ public class TestBeans {
     @Primary
     RecordingSink recordingSink() {
         return new RecordingSink();
+    }
+
+    /** Không ngủ thật: chỉ đẩy đồng hồ test, nên {@code latencyMs} đo được đúng bằng độ trễ đã đặt. */
+    @Bean
+    @Primary
+    Sleeper testSleeper(MutableClock c) {
+        return c::advance;
     }
 }
