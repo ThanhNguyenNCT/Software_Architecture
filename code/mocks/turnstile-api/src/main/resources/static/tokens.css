@@ -1,0 +1,284 @@
+/* Bản chép của docs/design/tokens.css – sửa ở đó rồi chép lại. */
+/* =====================================================================
+   TMC chấm công QR, M2: design tokens dùng chung
+   Theme: "Xưởng công nghiệp" (tối trước, có biến thể sáng)
+   Chốt 09/11/2026. Dùng chung cho 3 giao diện:
+     - code/web-portal     (điện thoại A, hiện QR)
+     - code/kiosk          (điện thoại B, PWA quét QR)
+     - turnstile-mock      (gate-simulator + bảng điều khiển trên laptop)
+
+   Cách dùng
+   1. Copy file này vào src/styles/tokens.css của mỗi app (hoặc static/ của
+      turnstile-mock). Không cần package chung: một file CSS là đủ.
+   2. Import trước Tailwind:  @import "./tokens.css";  @import "tailwindcss";
+   3. Dán khối @theme ở cuối file (đang comment) vào CSS chính để Tailwind v4
+      sinh class bg-surface, text-fg, border-line, text-ok... từ các biến này.
+   4. shadcn/ui: các biến --background, --foreground, --primary... ở cuối
+      :root đã trỏ về token, nên component copy vào dùng được ngay.
+   5. Đổi sang nền sáng: <html data-theme="light">. Mặc định là tối.
+   Hướng dẫn đầy đủ (bảng token, component, trạng thái, chữ tiếng Việt):
+   docs/design/DESIGN-SYSTEM.md. Bổ sung 11/11: focus, cỡ chạm, icon,
+   bảng màu kiosk cố định, khối @theme khớp tên lớp của shadcn.
+   Quy tắc cứng: vùng QR luôn đen trên trắng (--qr-fg / --qr-bg), không theo
+   theme, vì camera đọc màn hình điện thoại dễ lóa.
+   ===================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Bề mặt ---- */
+  --bg: #15181b;            /* nền trang */
+  --surface: #1d2125;       /* card, panel */
+  --surface-2: #252a2f;     /* hàng xen kẽ, input */
+  --surface-3: #2e343a;     /* hover, phần tử nổi */
+  --line: #353b42;          /* viền mảnh */
+  --line-strong: #4a525a;   /* viền nhấn, focus phụ */
+  --scrim: rgb(8 9 11 / 0.6);
+
+  /* ---- Chữ ---- */
+  --fg: #ebe9e4;            /* chữ chính, 13.9:1 trên --bg */
+  --muted: #a3a9af;         /* chữ phụ, 7.4:1 trên --bg */
+  --subtle: #7f868d;        /* nhãn nhỏ, chỉ dùng cỡ >= 14px */
+
+  /* ---- Nhấn: vàng an toàn công nghiệp (chỉ 1 màu nhấn) ---- */
+  --accent: #f2c200;        /* nền nút chính, vạch cảnh báo */
+  --on-accent: #16181a;     /* chữ trên nền --accent */
+  --accent-ink: #f2c200;    /* chữ màu nhấn trên nền tối */
+  --accent-soft: rgb(242 194 0 / 0.14);
+
+  /* ---- Trạng thái (luôn đi kèm icon + chữ, không chỉ màu) ---- */
+  --ok: #3ccf6b;   --on-ok: #0b1a10;   --ok-soft: rgb(60 207 107 / 0.14);
+  --bad: #ff6b6f;  --on-bad: #1f0809;  --bad-soft: rgb(255 107 111 / 0.14);
+  --warn: #f5a524; --on-warn: #1d1302; --warn-soft: rgb(245 165 36 / 0.14);
+  --info: #7cb7ff; --on-info: #08131f; --info-soft: rgb(124 183 255 / 0.14);
+
+  /* ---- QR: cố định, không đổi theo theme ---- */
+  --qr-fg: #111111;
+  --qr-bg: #ffffff;
+
+  /* ---- Cổng 3D (gate-simulator đọc các biến này) ---- */
+  --gate-bg: #24272a;
+  --gate-fg: #ebe9e4;
+  --gate-steel: #a3abb3;
+  --gate-accent: #f2c200;
+  --gate-ok: #2fbf5b;
+  --gate-bad: #e5484d;
+  --gate-warn: #f5a524;
+  --hazard: repeating-linear-gradient(-45deg, #f2c200 0 10px, #16181a 10px 20px);
+
+  /* ---- Chữ: cả 3 font có đủ dấu tiếng Việt ---- */
+  --font-display: "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Fira Sans", "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* Thang chữ (rem, gốc 16px). kiosk-* dùng cho chữ đọc từ 1,5 m */
+  --text-xs: 0.75rem;    /* 12 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-base: 1rem;     /* 16 */
+  --text-lg: 1.125rem;   /* 18 */
+  --text-xl: 1.375rem;   /* 22 */
+  --text-2xl: 1.75rem;   /* 28 */
+  --text-3xl: 2.25rem;   /* 36 */
+  --text-kiosk: clamp(2rem, 7vmin, 4.5rem);      /* thông điệp kết quả */
+  --text-kiosk-sub: clamp(1.125rem, 3.4vmin, 2rem);
+  --leading-tight: 1.15;
+  --leading-body: 1.55;
+
+  /* ---- Khoảng cách: nhịp 4px ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---- Bo góc: một hệ duy nhất ----
+     nút/input 6px, card/panel 10px, khung thiết bị 28px, pill cho badge */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-device: 28px;
+  --radius-pill: 999px;
+
+  /* ---- Đổ bóng (đã pha theo màu nền, không đen tuyền) ---- */
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 30px -12px rgb(0 0 0 / 0.6);
+
+  /* ---- Chuyển động ---- */
+  --dur-fast: 120ms;     /* nhấn nút */
+  --dur-base: 200ms;     /* đổi trạng thái */
+  --dur-slow: 320ms;     /* panel kết quả kiosk trượt vào */
+  --dur-gate: 550ms;     /* cánh cổng mở */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
+  /* ---- Lớp z ---- */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-overlay: 30;
+  --z-dialog: 40;
+  --z-toast: 50;
+
+  /* ---- Bổ sung 11/11/2026 (xem DESIGN-SYSTEM.md) ---- */
+  /* Focus: vòng vàng trên nền tối, vàng đậm trên nền sáng (vàng #f2c200
+     trên nền sáng chỉ đạt 1.4:1, không đủ 3:1 cho viền focus) */
+  --focus-ring: var(--accent);
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  /* Cỡ chạm tối thiểu: mọi nút, ô nhập, công tắc */
+  --touch-min: 48px;
+  --touch-kiosk: 64px;      /* nút trên kiosk, bấm khi đứng */
+  /* Icon (Tabler outline, nét 1.75; glyph kết quả kiosk nét 2.4) */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 28px;
+  --radius-qr: 14px;        /* khung trắng quanh QR */
+
+  /* Màn quét của kiosk: luôn tối, không đổi theo data-theme, vì camera
+     và người đứng trước cổng cần cùng một độ tương phản ở mọi sảnh.
+     Màn thiết lập, xin quyền, chứng chỉ vẫn theo theme. */
+  --kiosk-bg: #0f1113;
+  --kiosk-fg: #ebe9e4;
+  --kiosk-sub: #cfd2d5;
+  --kiosk-line: #2a2f34;
+  --kiosk-panel: #1a1d21;            /* nửa kết quả khi chờ quét */
+  --kiosk-ok: #1f8f45;   --kiosk-on-ok: #06140a;     /* 4.6:1 */
+  --kiosk-bad: #5c1517;  --kiosk-on-bad: #ebe9e4;    /* 11:1 */
+  --kiosk-bad-glyph: #ff6b6f;
+  --kiosk-warn: #c98612; --kiosk-on-warn: #1d1302;   /* 6.0:1 */
+  --kiosk-info: #173a63; --kiosk-on-info: #ebe9e4;   /* 9.5:1 */
+  --kiosk-badge-ok: #5fe08a;
+  --kiosk-badge-warn: #f7b84a;
+  --kiosk-badge-bad: #ff8a8d;
+  --kiosk-viewfinder: #f4f4f2;
+
+  /* ---- Cầu nối cho shadcn/ui (tên biến shadcn mong đợi) ---- */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--surface);
+  --popover-foreground: var(--fg);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--fg);
+  --muted-foreground: var(--muted);
+  --destructive: var(--bad);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--focus-ring);
+  --radius: var(--radius-md);
+}
+
+/* Biến thể sáng: chỉ khi app đặt data-theme="light" (vd. sảnh nhiều nắng) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eceae5;
+  --surface: #f8f7f4;
+  --surface-2: #e2dfd8;
+  --surface-3: #d6d2ca;
+  --line: #cfcac1;
+  --line-strong: #a9a397;
+  --scrim: rgb(20 20 18 / 0.45);
+  --fg: #1c1e20;
+  --muted: #4f5458;
+  --subtle: #62676c;
+  --accent: #f2c200;
+  --on-accent: #16181a;
+  --accent-ink: #7a5f00;   /* vàng đậm để chữ đạt 4.5:1 trên nền sáng */
+  --accent-soft: rgb(242 194 0 / 0.22);
+  --focus-ring: var(--accent-ink);
+  --ok: #157a3b;   --on-ok: #ffffff;
+  --bad: #b8262b;  --on-bad: #ffffff;
+  --warn: #8f5300; --on-warn: #ffffff;
+  --info: #1d5fb8; --on-info: #ffffff;
+  --gate-bg: #dcdad5;
+  --gate-fg: #1d1f22;
+  --shadow-1: 0 1px 2px rgb(60 52 30 / 0.12);
+  --shadow-2: 0 10px 28px -14px rgb(60 52 30 / 0.35);
+}
+
+/* Theme tối là mặc định; khối dưới giữ tối khi hệ điều hành ở chế độ tối
+   và không có data-theme="light" (theo chuẩn trang artifact). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 1ms; --dur-base: 1ms; --dur-slow: 1ms; --dur-gate: 1ms; }
+}
+
+/* ---------------------------------------------------------------------
+   Tailwind v4: dán khối này vào CSS chính (sau @import "tailwindcss")
+   Sửa 11/11: tên lớp theo nghĩa của shadcn. shadcn dùng bg-accent cho nền
+   hover và bg-muted cho nền phụ, nên hai tên này trỏ về mặt xám, KHÔNG
+   trỏ về biến --accent (vàng) và --muted (chữ phụ) của file này.
+     vàng nhấn  -> bg-primary, text-primary-foreground, text-accent-ink,
+                   bg-accent-soft, ring-ring
+     chữ phụ    -> text-muted-foreground (hoặc text-subtle)
+   Biến CSS giữ nguyên tên; CSS thuần (gate-simulator) vẫn dùng var(--accent).
+   Bo góc: rounded-sm/md = nút, input (6px); rounded-lg/xl = card, dialog (10px).
+   ---------------------------------------------------------------------
+@custom-variant dark (&:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-subtle: var(--subtle);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);     --color-on-ok: var(--on-ok);     --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);   --color-on-bad: var(--on-bad);   --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn); --color-on-warn: var(--on-warn); --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info); --color-on-info: var(--on-info); --color-info-soft: var(--info-soft);
+  --color-qr-fg: var(--qr-fg);
+  --color-qr-bg: var(--qr-bg);
+  --color-kiosk-bg: var(--kiosk-bg);
+  --color-kiosk-fg: var(--kiosk-fg);
+  --color-kiosk-sub: var(--kiosk-sub);
+  --color-kiosk-line: var(--kiosk-line);
+  --color-kiosk-panel: var(--kiosk-panel);
+  --color-kiosk-ok: var(--kiosk-ok);     --color-kiosk-on-ok: var(--kiosk-on-ok);
+  --color-kiosk-bad: var(--kiosk-bad);   --color-kiosk-on-bad: var(--kiosk-on-bad);
+  --color-kiosk-warn: var(--kiosk-warn); --color-kiosk-on-warn: var(--kiosk-on-warn);
+  --color-kiosk-info: var(--kiosk-info); --color-kiosk-on-info: var(--kiosk-on-info);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --text-kiosk: var(--text-kiosk);
+  --text-kiosk-sub: var(--text-kiosk-sub);
+  --radius-md: var(--radius-sm);
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius-md);
+  --radius-device: var(--radius-device);
+  --radius-qr: var(--radius-qr);
+  --shadow-card: var(--shadow-1);
+  --shadow-raised: var(--shadow-2);
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
+}
+--------------------------------------------------------------------- */
