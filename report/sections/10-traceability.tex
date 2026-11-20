@@ -133,8 +133,15 @@ nhà máy hoạt động đồng thời. Kết quả cần đối chiếu với 
 đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào outbox cục bộ kèm
 định danh duy nhất \texttt{eventId}. Khi không thể gửi dữ liệu lên
 hệ thống phía trên, kiosk tiếp tục lưu sự kiện theo phạm vi chức năng
-được thiết kế. Sau khi kết nối được khôi phục, các sự kiện chưa đồng bộ
-được gửi lại. Edge server tiếp nhận và chuyển sự kiện lên server trung
+được thiết kế. 
+Khi không thể gửi dữ liệu lên hệ thống phía trên, kiosk lưu
+sự kiện vào outbox cục bộ trước khi phát lệnh mở cổng. Mỗi sự
+kiện có định danh duy nhất \texttt{eventId}. Khi kết nối được
+khôi phục, kiosk gửi tối đa 100 sự kiện chưa được xác nhận
+trong một batch. Phía nhận sử dụng \texttt{eventId} để nhận
+diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng.
+Kiosk chỉ xóa các sự kiện tương ứng khỏi outbox sau khi nhận
+được xác nhận đã lưu từ phía nhận. Edge server tiếp nhận và chuyển sự kiện lên server trung
 tâm thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId} để nhận
 diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng khi thông
 điệp được gửi lại.
@@ -148,22 +155,38 @@ và việc gửi lại không tạo bản ghi nghiệp vụ trùng.
 
 \subsubsection{Bảo mật mã QR (NFR-SEC-01)}
 
-Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng mã QR động
-được ký bằng HMAC và làm mới sau mỗi 30 giây. Kiosk kiểm tra chữ ký,
-thời gian hiệu lực và phiên bản khóa theo chính sách xác thực đã xác
-định. Ngoài ra, kiosk lưu dấu các mã đã được chấp nhận trong khoảng
-thời gian áp dụng để từ chối việc quét lại cùng mã. Khóa bí mật dùng
-để xác thực được lưu tại thành phần kiosk theo thiết kế; API cung cấp
-mã QR không trả khóa HMAC cho ứng dụng của nhân viên. Đồng hồ của
-các thành phần liên quan cần được đồng bộ để hạn chế sai lệch thời gian
-khi xác thực.
+Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng mã
+QR động được ký bằng thuật toán Ed25519 và làm mới sau mỗi
+30 giây. Core Service giữ private key để ký payload; kiosk
+không lưu khóa ký mà sử dụng public key được đồng bộ từ phía
+hệ thống để xác minh chữ ký cục bộ. Mỗi mã QR chứa
+\texttt{keyVersion} để xác định phiên bản public key cần sử
+dụng. Tập public key và danh sách phiên bản khóa bị thu hồi
+được phân phối qua cơ chế đồng bộ cấu hình đến các thiết bị.
 
-Các cơ chế này được mô tả trong ADR-02 và ADR-03; ADR-06 xác định
-môi trường triển khai liên quan. Việc kiểm chứng sẽ sử dụng các trường
-hợp mã sai chữ ký, mã ngoài cửa sổ thời gian cho phép, mã đã hết hạn
-và mã bị quét lại. Các trường hợp không hợp lệ phải bị từ chối theo
-chính sách xác thực. Việc lưu trữ khóa tại thiết bị biên cũng cần được
-đánh giá về quyền truy cập và nguy cơ lộ khóa.
+Kiosk kiểm tra chữ ký, thời gian hiệu lực và trạng thái khóa
+theo chính sách xác thực đã xác định. Ngoài ra, kiosk lưu dấu
+các mã đã được chấp nhận gần đây để từ chối việc quét lại cùng
+mã tại thiết bị đó. Khi có kết nối LAN, Edge Service hỗ trợ
+phát hiện các trường hợp trùng lặp giữa các kiosk. Khi các
+kiosk mất kết nối với nhau, việc phát hiện trùng lặp liên kiosk
+có thể bị trì hoãn đến khi dữ liệu được đồng bộ.
+
+Các cơ chế này được mô tả trong ADR-02 và ADR-03; ADR-06 xác
+định môi trường triển khai liên quan. Việc kiểm chứng sử dụng
+các trường hợp mã sai chữ ký, mã bị sửa đổi, mã ngoài cửa sổ
+thời gian cho phép, mã đã hết hạn, phiên bản khóa không tồn
+tại hoặc bị thu hồi và mã bị phát lại. Nhóm cũng kiểm tra quá
+trình thay phiên bản khóa, phân phối public key và danh sách
+thu hồi đến thiết bị.
+
+Kết quả kiểm thử T49 được sử dụng để đánh giá khả năng xác
+thực chữ ký, quản lý khóa và chống phát lại. Phát hiện liên
+quan đến việc chưa ràng buộc \texttt{scannedAt} với
+\texttt{qrTimeStep} cần được ghi nhận riêng và kiểm thử lại
+sau khi được khắc phục. Không xem việc xác minh chữ ký Ed25519
+thành công là bằng chứng thay thế cho toàn bộ các yêu cầu
+chống phát lại và kiểm soát thời gian.
 
 \subsubsection{Kiểm soát truy cập và kiểm toán (NFR-AUTH-01)}
 
