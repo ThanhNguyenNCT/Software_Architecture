@@ -89,10 +89,10 @@ class AuthServiceTest {
     void meReturnsCurrentPrincipalFields() {
         EmployeeUserDetails employee = employee(false);
 
-        MeResponse response = new AuthService(authenticationManager, securityContextRepository, csrfTokenRepository)
+        MeResponse profile = new AuthService(authenticationManager, securityContextRepository, csrfTokenRepository)
                 .me(employee);
 
-        assertThat(response).isEqualTo(new MeResponse(100001, "E001", "Nguyễn Văn An", List.of("EMPLOYEE")));
+        assertThat(profile).isEqualTo(new MeResponse(100001, "E001", "Nguyễn Văn An", List.of("EMPLOYEE")));
     }
 
     private static EmployeeUserDetails employee(boolean revoked) {

@@ -7,7 +7,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Set;
 
-public class GenerateQrSigningKey {
+class GenerateQrSigningKey {
 
     private static final byte[] ED25519_SPKI_PREFIX = HexFormat.of().parseHex("302a300506032b6570032100");
 
@@ -18,8 +18,8 @@ public class GenerateQrSigningKey {
         }
 
         int keyVersion = Integer.parseInt(args[0]);
-        if (keyVersion < 1 || keyVersion > 0xFFFF) {
-            throw new IllegalArgumentException("key-version must be in the range 1..65535");
+        if (keyVersion < 0 || keyVersion > 0xFFFF) {
+            throw new IllegalArgumentException("key-version must be in the range 0..65535");
         }
 
         Path privateKeyPath = Path.of(args[1]).toAbsolutePath().normalize();
