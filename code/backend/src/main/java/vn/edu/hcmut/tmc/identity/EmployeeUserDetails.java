@@ -19,15 +19,17 @@ public final class EmployeeUserDetails implements UserDetails, CredentialsContai
     private final String fullName;
     private final List<String> roles;
     private final boolean enabled;
+    private final boolean revoked;
     private String passwordHash;
 
     public EmployeeUserDetails(long employeeId, String employeeCode, String fullName, List<String> roles,
-            boolean enabled, String passwordHash) {
+            boolean enabled, boolean revoked, String passwordHash) {
         this.employeeId = employeeId;
         this.employeeCode = employeeCode;
         this.fullName = fullName;
         this.roles = List.copyOf(roles);
         this.enabled = enabled;
+        this.revoked = revoked;
         this.passwordHash = passwordHash;
     }
 
@@ -65,6 +67,10 @@ public final class EmployeeUserDetails implements UserDetails, CredentialsContai
     @Override
     public boolean isEnabled() {
         return enabled;
+    }
+
+    public boolean isRevoked() {
+        return revoked;
     }
 
     @Override

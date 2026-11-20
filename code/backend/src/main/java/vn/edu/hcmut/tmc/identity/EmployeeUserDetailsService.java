@@ -23,23 +23,24 @@ class EmployeeUserDetailsService implements UserDetailsService {
 
     @Override
     public EmployeeUserDetails loadUserByUsername(String employeeCode) {
-        record Row(long id, String code, String name, String hash, boolean active) {
+        record Row(long id, String code, String name, String hash, boolean enabled, boolean revoked) {
         }
         Row row = jdbc.sql("""
-                SELECT e.id, e.employee_code, e.full_name, u.password_hash,
-                       (u.enabled AND e.status = 'ACTIVE') AS active
+                SELECT e.id, e.employee_code, e.full_name, u.password_hash, u.enabled,
+                       (e.status = 'REVOKED') AS revoked
                 FROM core.employee e JOIN core.app_user u ON u.employee_id = e.id
                 WHERE e.employee_code = :code
                 """)
                 .param("code", employeeCode)
                 .query((rs, n) -> new Row(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                        rs.getBoolean(5)))
+                        rs.getBoolean(5) || rs.getBoolean(6), rs.getBoolean(6)))
                 .optional()
                 .orElseThrow(() -> new UsernameNotFoundException("Không có tài khoản"));
         List<String> roles = jdbc.sql("SELECT role FROM core.user_role WHERE employee_id = :id ORDER BY role")
                 .param("id", row.id())
                 .query(String.class)
                 .list();
-        return new EmployeeUserDetails(row.id(), row.code(), row.name(), roles, row.active(), row.hash());
+        return new EmployeeUserDetails(row.id(), row.code(), row.name(), roles, row.enabled(), row.revoked(),
+                row.hash());
     }
 }

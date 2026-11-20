@@ -50,10 +50,14 @@ services:
     environment:
       <<: *backend-env
       SPRING_PROFILES_ACTIVE: core,edge
+      TMC_QR_PRIVATE_KEY_PATH: ${TMC_QR_PRIVATE_KEY_PATH:-/run/secrets/tmc-qr-private-key.pk8}
+      TMC_QR_KEY_VERSION: ${TMC_QR_KEY_VERSION:-1}
       # Đứng sau proxy HTTPS: tin X-Forwarded-Proto/Host để request được coi là https (cookie Secure, URL đúng)
       SERVER_FORWARD_HEADERS_STRATEGY: native
       # Dữ liệu mẫu CHỈ cho demo: mật khẩu và API key trong db/dev là công khai. Triển khai thật thì bỏ dòng này.
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/dev
+    volumes:
+      - ./secrets:/run/secrets:ro
     depends_on:
       postgres:
         condition: service_healthy

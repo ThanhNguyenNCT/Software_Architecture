@@ -8,21 +8,36 @@
 
 \subsection{Mối đe dọa}\label{subsec:issue2-threat}
 
-\todo{T58: Chụp màn hình/chia sẻ mã, phát lại (replay), giả mạo mã, kiosk bị lấy cắp, cùng mã quét ở 2 kiosk.}
+Mã QR tĩnh có thể bị chụp màn hình hoặc chia sẻ rồi dùng lại để chấm công hộ. Kẻ tấn công cũng có thể sửa dữ liệu trong mã, tự tạo mã giả, hoặc lợi dụng một kiosk bị mất hay lộ khóa truy cập. Khi nhiều kiosk cùng chấp nhận một mã, hệ thống có thể ghi nhận cùng một lượt chấm công nhiều lần. Vì vậy, giải pháp cần giới hạn thời gian sử dụng, xác thực tính toàn vẹn của mã, chống phát lại khi có kết nối và thu hồi được khóa hoặc thiết bị bị lộ.
 
 \subsection{Giải pháp kiến trúc}\label{subsec:issue2-solution}
 
-\todo{T58: QR động ký Ed25519 (server giữ private key, kiosk chỉ giữ public key), hạn 30 s $\pm$1 bước, keyVersion, nonce dùng một lần, scan-claim giữa các kiosk, thu hồi kiosk/khóa qua đồng bộ cấu hình. Dẫn ADR-02, ADR-03, docs/api/qr-format.md.}
+M2 thay mã tĩnh bằng QR động có chữ ký Ed25519. Core tạo payload nhị phân gồm mã nhân viên, bước thời gian, phiên bản khóa và nonce ngẫu nhiên; private key chỉ nằm ở core. Mã có dạng \texttt{v1.<payload>.<signature>}. Kiosk chỉ nhận public key, nên có thể kiểm tra chữ ký tại chỗ mà không gửi mã lên server để xác minh.
+
+Mã được ký cho một bước thời gian 30 giây. Kiosk chấp nhận bước hiện tại hoặc lệch một bước để dung sai chênh lệch đồng hồ. Khi còn kết nối LAN, kiosk gửi yêu cầu \emph{scan-claim} tới edge để ngăn mã đã được một kiosk khác nhận. Khi mất kết nối, kiosk vẫn kiểm tra chữ ký, thời gian và danh sách thu hồi đã lưu; bộ nhớ nonce cục bộ ngăn cùng kiosk nhận lại một mã. Kiosk ghi sự kiện vào outbox trước khi gọi mở cổng, rồi đồng bộ khi kết nối trở lại.
+
+Core gửi public key, phiên bản khóa và trạng thái thu hồi xuống edge qua ảnh chụp cấu hình. Kiosk lấy keyset và danh sách thu hồi từ edge, lưu để tiếp tục xác minh offline. Hình~\ref{fig:issue2-flow} tóm tắt các bước.
 \placeholderfig{Luồng sinh mã, quét và kiểm tra 6 bước}{fig:issue2-flow}
 
 \subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue2-why}
 
-\todo{T58: Mỗi mối đe dọa $\rightarrow$ cơ chế chặn; dẫn kết quả T49 (mã hết hạn, replay, chữ ký giả, 2 kiosk, kiosk bị thu hồi).}
+\begin{itemize}
+    \item \textbf{Chụp và phát lại mã:} mã đổi theo bước 30 giây và kiosk từ chối mã ngoài cửa sổ $\pm 1$ bước. Cache nonce chặn phát lại trên cùng kiosk; scan-claim chặn kiosk thứ hai khi LAN còn. T49 kiểm tra mã hết hạn và phát lại ở các ca C1--C5.
+    \item \textbf{Sửa payload hoặc tự tạo mã:} chữ ký Ed25519 gắn với đúng payload; thay đổi payload hoặc ký bằng khóa ngoài keyset bị từ chối. Các ca C4 và C11 của T49 kiểm tra chữ ký giả và sự kiện GRANTED giả.
+    \item \textbf{Lộ kiosk hoặc nhân viên bị thu hồi:} edge chặn kiosk bị thu hồi; QR của nhân viên bị thu hồi không thể lấy mới ở core, và kiosk dùng danh sách thu hồi đã đồng bộ để từ chối mã. Các ca C8--C10 kiểm tra thu hồi kiosk, nhân viên và khóa.
+    \item \textbf{Mất LAN giữa các kiosk:} hệ thống vẫn ưu tiên hoạt động offline nên không thể khóa phát lại toàn cục ngay lập tức. C6--C7 ghi nhận trường hợp này như rủi ro còn lại; core đối chiếu sự kiện khi đồng bộ để phát hiện mã được chấp nhận ở nhiều kiosk.
+\end{itemize}
+
+Kết quả và tên test tương ứng được ghi trong bảng ca kiểm thử T49 (\texttt{docs/testing/t49-bao-mat-qr.md}). C12 chưa đạt: edge hiện chưa ràng buộc \texttt{scannedAt} với thời điểm trong QR. Đây là phát hiện F1, không được xem là đã khắc phục trong phạm vi mô tả này.
 
 \subsection{Tích hợp vào kiến trúc (thay đổi so với M1)}\label{subsec:issue2-where}
 
-\todo{T58: Đề hỏi giải pháp \emph{được đưa vào kiến trúc như thế nào}: ghi rõ thay đổi so với M1 (HMAC $\rightarrow$ Ed25519 ở ADR-02/03, scan-claim ở edge), và package/class (qr: QrSigner, Ed25519QrSigner; gate: scan-claims; kiosk verify). Các mục khác còn ghi HMAC (Mục 1, 2, 3, 4, 6, 7, 8) do T51--T56 sửa; mục này phải khớp với chúng.}
+So với M1, ADR-02/ADR-03 chuyển cơ chế ký QR từ HMAC sang Ed25519: core giữ private key, còn kiosk và edge chỉ dùng public key. Trách nhiệm cấp mã nằm trong module \texttt{qr} của backend: \texttt{IssueQrCode} tạo payload, \texttt{QrSigner} là cổng ký và \texttt{Ed25519QrSigner} đọc khóa PKCS\#8 được cấu hình cho core. \texttt{QrCodec} mã hóa payload theo định dạng v1. \texttt{GET /api/qr/current} chỉ cấp mã cho phiên nhân viên hợp lệ; \texttt{GET /api/kiosk/keys} cung cấp keyset công khai cho kiosk.
+
+Ở edge, module \texttt{qr} tra public key trong bản sao cấu hình; module \texttt{gate} xác minh mã khi xử lý \texttt{scan-claim} và áp dụng quy tắc dùng một lần giữa các kiosk khi còn mạng. Kiosk PWA xác minh QR offline bằng public key và ghi sự kiện vào outbox. Module \texttt{edgesync} chỉ vận chuyển ảnh chụp cấu hình core $\rightarrow$ edge; nó không sở hữu dữ liệu khóa. Các quyết định này cần nhất quán với ADR-02/ADR-03, định dạng trong \texttt{docs/api/qr-format.md} và các phần báo cáo khác.
 
 \subsection{Rủi ro còn lại}\label{subsec:issue2-risks}
 
-\todo{T58: Khi kiosk offline, mã chụp lén có thể dùng ở kiosk khác trong khoảng 90 s, phát hiện khi đồng bộ (fail-open có giới hạn); lộ private key ở core.}
+Khi kiosk offline, cache nonce chỉ có phạm vi một thiết bị. Cùng mã chụp được vẫn có thể được chấp nhận ở kiosk khác trong cửa sổ tối đa khoảng 90 giây; core phát hiện trùng sau khi sự kiện đồng bộ. Khi kiosk dùng cấu hình thu hồi cũ, mã cuối cùng đã phát cho nhân viên vừa bị thu hồi cũng có thể còn được chấp nhận tới khi cấu hình được làm mới hoặc quá \texttt{maxConfigAge}. Đây là đánh đổi của chế độ fail-open để duy trì hoạt động khi mất mạng.
+
+Nếu private key ở core bị lộ, kẻ tấn công có thể ký mã giả cho tới khi khóa bị thu hồi và cấu hình mới tới các edge/kiosk. Ngoài ra, API key kiosk được nhúng trong bundle JavaScript của bản demo nên có thể bị đọc; key này không thay thế chữ ký QR nhưng có thể bị dùng để gây nhiễu API. T49 ghi nhận các giới hạn này tại R1--R5. Phát hiện F1 về \texttt{scannedAt} cũng còn mở; thay đổi cách kiểm tra cần được nhóm quyết định và sửa hợp đồng API trước khi sửa code.
