@@ -145,13 +145,15 @@ services:
       dockerfile: ../infra/frontend/Dockerfile
     image: tmc-web-portal:local
 
-  # ---- Mock hệ thống ngoài: chưa có mã nguồn chạy được (chỉ README) ----
-  # Dockerfile nằm trong thư mục mock, do T41 (phần turnstile, TV6, #43) thêm. Khi có thì bỏ `profiles`.
-  # Proxy đã chuyển /gates/** tới turnstile-mock:8081; laptop mở trang cổng 3D ở http://localhost:8081.
+  # ---- Mock hệ thống ngoài ----
+  # Mock cổng xoay (T41, code/mocks/turnstile-api). Trang cổng: http://localhost:8081/ (thêm ?panel=1 để có
+  # thanh điều khiển). Proxy chuyển /gates/** tới đây cho điện thoại. Port chỉ mở trên localhost của laptop.
   turnstile-mock:
-    profiles: ["turnstile"]
     build: ../mocks/turnstile-api
     image: tmc-turnstile-mock:local
+    environment:
+      TURNSTILE_DEFAULT_LATENCY_MS: ${TURNSTILE_DEFAULT_LATENCY_MS:-120}
+      TURNSTILE_DEFAULT_FAILURE_RATE: ${TURNSTILE_DEFAULT_FAILURE_RATE:-0}
     ports:
       - "127.0.0.1:8081:8081"
 
