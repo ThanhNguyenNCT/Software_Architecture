@@ -8,9 +8,13 @@ import encoding from 'k6/encoding';
 /** Độ dài một bước thời gian của mã, tính bằng giây (qr-format.md mục 2). */
 export const QR_STEP_SECONDS = 30;
 
+// Bố cục payload (qr-format.md mục 2): vị trí byte của từng trường.
 const PAYLOAD_BYTES = 18;
-const NONCE_BYTES = 8;
+const EMPLOYEE_ID_OFFSET = 0;
+const TIME_STEP_OFFSET = 4;
+const KEY_VERSION_OFFSET = 8;
 const NONCE_OFFSET = 10;
+const NONCE_BYTES = 8;
 
 /** `timeStep` của thời điểm `epochMs`: floor(unixSeconds / 30). */
 export function timeStepAt(epochMs) {
@@ -24,9 +28,10 @@ export function randomNonce() {
 
 /** Nonce dạng chuỗi như trường `nonce` của AttendanceEvent (base64url không padding). */
 export function nonceToText(nonce) {
-  return encoding.b64encode(nonce.buffer, 'rawurl');
+  return encoding.b64encode(Uint8Array.from(nonce).buffer, 'rawurl'); // chép ra để không mã hóa thừa byte của buffer gốc
 }
 
+/** Ngược của nonceToText: chuỗi base64url không padding → 8 byte. */
 export function nonceFromText(text) {
   return new Uint8Array(encoding.b64decode(text, 'rawurl'));
 }
@@ -50,9 +55,9 @@ export async function encodeQr({ employeeId, timeStep, keyVersion, nonce }, priv
   }
   const payload = new Uint8Array(PAYLOAD_BYTES);
   const view = new DataView(payload.buffer);
-  view.setUint32(0, employeeId); // DataView mặc định big-endian
-  view.setUint32(4, timeStep);
-  view.setUint16(8, keyVersion);
+  view.setUint32(EMPLOYEE_ID_OFFSET, employeeId); // DataView mặc định big-endian
+  view.setUint32(TIME_STEP_OFFSET, timeStep);
+  view.setUint16(KEY_VERSION_OFFSET, keyVersion);
   payload.set(nonce, NONCE_OFFSET);
 
   const signedPart = `v1.${encoding.b64encode(payload.buffer, 'rawurl')}`;

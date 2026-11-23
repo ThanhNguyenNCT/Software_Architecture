@@ -1,9 +1,11 @@
 // T50: bảng kịch bản S0–S4 (docs/testing/t50-do-tai.md mục 4) và cách đổi sang options của k6.
 // Thêm kịch bản là thêm một dòng vào SCENARIOS, không phải sửa logic.
 //
-// Một "luồng quét" (scan stream) là một nhà máy quét `total` lượt rải đều trong `duration`. Lượt thứ i dùng
+// Một luồng quét (`scans[]`) là một nhà máy quét `total` lượt rải đều trong `duration`. Lượt thứ i dùng
 // employeeId = firstEmployeeId + i, nên mỗi kịch bản có dải riêng để count.sql đếm.
-import { KIOSK_CLAIM_TIMEOUT_MS, MAX_BATCH_EVENTS } from './kiosk-client.js';
+// Outbox tồn (`backlog`) là mọi kiosk của một nhà máy, mỗi kiosk `eventsPerKiosk` sự kiện ghi lúc mất mạng,
+// có mạng lại sau `startAfterSeconds` giây thì xả bằng các lô tuần tự.
+import { KIOSK_CLAIM_TIMEOUT_MS, MAX_BATCH_EVENTS } from './contract.js';
 import { SITES } from './sites.js';
 
 /** Đề bài: mỗi nhà máy khoảng 800 lượt quét trong 30 phút đổi ca (NFR-PER-01). */
@@ -12,40 +14,59 @@ const SHIFT_WINDOW = '30m';
 /** Giả định của T50 cho tải đỉnh: 800 lượt dồn vào 5 phút, gấp 6 lần trung bình. */
 const PEAK_WINDOW = '5m';
 
+/** Ngưỡng đạt: tỉ lệ lỗi < 1 % (docs/testing/t50-do-tai.md mục 2). */
+const MAX_ERROR_RATE = 0.01;
+
+/**
+ * Sau khi kiosk bắt đầu xả outbox, quan sát scan-claims thêm 30 s: gửi 800 sự kiện chỉ mất vài giây, nhưng relay
+ * của edge còn đẩy 800 dòng outbox lên RabbitMQ (100 dòng mỗi 2 s, khoảng 16 s) trên cùng database.
+ */
+const FLUSH_OBSERVATION_SECONDS = 30;
+
+// constant-arrival-rate thêm VU khi lượt quét chậm. Trường hợp xấu nhất mỗi lượt chờ 2 request × 10 s ở tốc độ
+// 2,7 lượt/s, cần khoảng 54 VU; quá trần thì k6 bỏ lượt và ngưỡng dropped_iterations báo trượt.
+const PRE_ALLOCATED_VUS = 5;
+const MAX_VUS = 60;
+
 export const SCENARIOS = {
   S0: {
     title: 'Chạy khói: kiểm stack, khóa ký, kiosk giả',
-    scans: [scanStream('BD', 30, '1m', 500001), scanStream('LA', 30, '1m', 600001)],
+    scans: [
+      { site: 'BD', total: 30, duration: '1m', firstEmployeeId: 500001 },
+      { site: 'LA', total: 30, duration: '1m', firstEmployeeId: 600001 },
+    ],
   },
   S1: {
     title: 'Một nhà máy, 800 lượt trong 30 phút',
-    scans: [scanStream('BD', SHIFT_SCANS_PER_SITE, SHIFT_WINDOW, 510001)],
+    scans: [{ site: 'BD', total: SHIFT_SCANS_PER_SITE, duration: SHIFT_WINDOW, firstEmployeeId: 510001 }],
   },
   S2: {
     title: 'Hai nhà máy đồng thời, 1.600 lượt trong 30 phút',
     scans: [
-      scanStream('BD', SHIFT_SCANS_PER_SITE, SHIFT_WINDOW, 520001),
-      scanStream('LA', SHIFT_SCANS_PER_SITE, SHIFT_WINDOW, 620001),
+      { site: 'BD', total: SHIFT_SCANS_PER_SITE, duration: SHIFT_WINDOW, firstEmployeeId: 520001 },
+      { site: 'LA', total: SHIFT_SCANS_PER_SITE, duration: SHIFT_WINDOW, firstEmployeeId: 620001 },
     ],
   },
   S3: {
     title: 'Tải đỉnh đổi ca: mỗi nhà máy 800 lượt trong 5 phút',
     scans: [
-      scanStream('BD', SHIFT_SCANS_PER_SITE, PEAK_WINDOW, 530001),
-      scanStream('LA', SHIFT_SCANS_PER_SITE, PEAK_WINDOW, 630001),
+      { site: 'BD', total: SHIFT_SCANS_PER_SITE, duration: PEAK_WINDOW, firstEmployeeId: 530001 },
+      { site: 'LA', total: SHIFT_SCANS_PER_SITE, duration: PEAK_WINDOW, firstEmployeeId: 630001 },
     ],
   },
   S4: {
     title: 'Kiosk xả outbox tồn trong lúc tải đỉnh',
-    scans: [scanStream('BD', SHIFT_SCANS_PER_SITE, PEAK_WINDOW, 541001)],
-    // 4 kiosk BD tồn tổng 800 sự kiện ghi trong 10 phút mất mạng; có mạng lại ở phút thứ 1 của tải đỉnh.
-    backlog: { site: 'BD', events: 800, batchSize: MAX_BATCH_EVENTS, startTime: '1m', offlineMinutes: 10, firstEmployeeId: 540001 },
+    scans: [{ site: 'BD', total: SHIFT_SCANS_PER_SITE, duration: PEAK_WINDOW, firstEmployeeId: 541001 }],
+    backlog: {
+      site: 'BD',
+      eventsPerKiosk: 200, // 4 kiosk × 200 = 800 sự kiện
+      batchSize: MAX_BATCH_EVENTS,
+      offlineMinutes: 10,
+      startAfterSeconds: 60,
+      firstEmployeeId: 540001,
+    },
   },
 };
-
-// constant-arrival-rate tự thêm VU khi lượt quét chậm; 50 là trần an toàn cho tốc độ tối đa ~2,7 lượt/s/nhà máy.
-const PRE_ALLOCATED_VUS = 5;
-const MAX_VUS = 50;
 
 export function scenarioNamed(name) {
   const scenario = SCENARIOS[name];
@@ -57,24 +78,35 @@ export function scenarioNamed(name) {
 
 /** Luồng quét ứng với tên scenario k6 (do toK6Options đặt), ví dụ "scan-BD". */
 export function scanStreamOf(scenario, k6ScenarioName) {
-  return scenario.scans.find((stream) => k6ScenarioName === `scan-${stream.site}`);
+  return scenario.scans.find((stream) => k6ScenarioName === scanScenarioName(stream));
 }
 
 /**
- * Options của k6 cho một kịch bản: mỗi luồng quét là một scenario constant-arrival-rate, backlog (nếu có) là
- * scenario shared-iterations, mỗi lượt gửi một lô. Ngưỡng theo docs/testing/t50-do-tai.md mục 2.
+ * Lượt quét ở nhà máy `siteId`, sau `elapsedSeconds` giây từ đầu lượt chạy, có rơi vào lúc kiosk cùng nhà máy
+ * đang xả outbox không. Tag `window: flush` tách các lượt này ra để p95 riêng của chúng không bị 800 mẫu khác che.
+ *
+ * @returns {'normal' | 'flush'}
+ */
+export function claimWindowAt(scenario, siteId, elapsedSeconds) {
+  const backlog = scenario.backlog;
+  if (!backlog || backlog.site !== siteId) return 'normal';
+  const sinceFlushStart = elapsedSeconds - backlog.startAfterSeconds;
+  return sinceFlushStart >= 0 && sinceFlushStart < FLUSH_OBSERVATION_SECONDS ? 'flush' : 'normal';
+}
+
+/**
+ * Options của k6 cho một kịch bản: mỗi luồng quét là một scenario constant-arrival-rate; outbox tồn là scenario
+ * per-vu-iterations, mỗi VU là một kiosk. Ngưỡng theo docs/testing/t50-do-tai.md mục 2, đặt riêng cho từng
+ * scenario để lỗi của phần nhỏ (8 lô outbox) không bị pha loãng bởi hàng nghìn check của phần quét.
  */
 export function toK6Options(name) {
   const scenario = scenarioNamed(name);
   const scenarios = {};
-  const thresholds = {
-    http_req_failed: ['rate<0.01'],
-    checks: ['rate>0.99'],
-    dropped_iterations: ['count==0'],
-  };
+  const thresholds = { dropped_iterations: ['count==0'] };
 
   for (const stream of scenario.scans) {
-    scenarios[`scan-${stream.site}`] = {
+    const k6Name = scanScenarioName(stream);
+    scenarios[k6Name] = {
       executor: 'constant-arrival-rate',
       exec: 'scan',
       rate: stream.total,
@@ -83,22 +115,32 @@ export function toK6Options(name) {
       preAllocatedVUs: PRE_ALLOCATED_VUS,
       maxVUs: MAX_VUS,
     };
-    thresholds[`http_req_duration{endpoint:scan-claims,site:${stream.site}}`] = [`p(95)<${KIOSK_CLAIM_TIMEOUT_MS}`];
-    // Mảng rỗng: không chấm đạt/trượt, chỉ để k6 đưa chỉ số con này vào bản tóm tắt.
-    thresholds[`http_req_duration{endpoint:events-batch,site:${stream.site},phase:live}`] = [];
-    thresholds[`scan_claims_over_kiosk_timeout{site:${stream.site}}`] = [];
+    Object.assign(thresholds, errorThresholds(k6Name), {
+      [`http_req_duration{endpoint:scan-claims,site:${stream.site}}`]: [`p(95)<${KIOSK_CLAIM_TIMEOUT_MS}`],
+      [`events_accepted{site:${stream.site},phase:live}`]: [`count>=${minAccepted(stream.total)}`],
+      // Mảng rỗng: không chấm đạt/trượt, chỉ để k6 đưa chỉ số con này vào bản tóm tắt.
+      [`http_req_duration{endpoint:events-batch,site:${stream.site},phase:live}`]: [],
+      [`scan_claims_over_kiosk_timeout{site:${stream.site}}`]: [],
+    });
   }
 
   if (scenario.backlog) {
-    const { site, events, batchSize, startTime } = scenario.backlog;
+    const { site, eventsPerKiosk, startAfterSeconds } = scenario.backlog;
+    const kiosks = SITES[site].kiosks.length;
     scenarios.backlog = {
-      executor: 'shared-iterations',
+      executor: 'per-vu-iterations',
       exec: 'flushBacklog',
-      vus: SITES[site].kiosks.length, // mọi kiosk của nhà máy xả cùng lúc, mỗi VU gửi lô tuần tự
-      iterations: events / batchSize,
-      startTime,
+      vus: kiosks,
+      iterations: 1,
+      startTime: `${startAfterSeconds}s`,
     };
-    thresholds[`http_req_duration{endpoint:events-batch,site:${site},phase:backlog}`] = [];
+    Object.assign(thresholds, errorThresholds('backlog'), {
+      [`http_req_duration{endpoint:scan-claims,site:${site},window:flush}`]: [`p(95)<${KIOSK_CLAIM_TIMEOUT_MS}`],
+      [`events_accepted{site:${site},phase:backlog}`]: [`count>=${minAccepted(kiosks * eventsPerKiosk)}`],
+      [`scan_claims_over_kiosk_timeout{site:${site},window:flush}`]: [],
+      [`http_req_duration{endpoint:events-batch,site:${site},phase:backlog}`]: [],
+      [`backlog_flush_duration{site:${site}}`]: [],
+    });
   }
 
   return {
@@ -108,6 +150,19 @@ export function toK6Options(name) {
   };
 }
 
-function scanStream(site, total, duration, firstEmployeeId) {
-  return { site, total, duration, firstEmployeeId };
+function scanScenarioName(stream) {
+  return `scan-${stream.site}`;
+}
+
+// Cấu hình sai thì mọi request đều lỗi: dừng sau 1 phút thay vì chạy hết 30 phút.
+function errorThresholds(k6ScenarioName) {
+  const failFast = (threshold) => ({ threshold, abortOnFail: true, delayAbortEval: '1m' });
+  return {
+    [`checks{scenario:${k6ScenarioName}}`]: [failFast(`rate>${1 - MAX_ERROR_RATE}`)],
+    [`http_req_failed{scenario:${k6ScenarioName}}`]: [failFast(`rate<${MAX_ERROR_RATE}`)],
+  };
+}
+
+function minAccepted(expectedEvents) {
+  return Math.ceil(expectedEvents * (1 - MAX_ERROR_RATE));
 }

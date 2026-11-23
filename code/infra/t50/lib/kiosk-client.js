@@ -1,15 +1,10 @@
 // T50: gọi Device API của edge như một kiosk (docs/api/openapi.yaml: claimScan, ingestEventBatch).
 // Check kiểm kết quả cụ thể chứ không chỉ "status < 400": cấu hình sai thì edge từ chối rất nhanh,
-// p95 trông đẹp nhưng vô nghĩa. Ngưỡng `checks` trong load.js bắt trường hợp đó.
+// p95 trông đẹp nhưng vô nghĩa. Ngưỡng `checks` và `events_accepted` (lib/scenarios.js) bắt trường hợp đó.
 import { check } from 'k6';
 import http from 'k6/http';
-import { Rate } from 'k6/metrics';
-
-/** Kiosk chờ scan-claims tối đa 800 ms rồi coi là offline (quy tắc fail-open, docs/api/openapi.yaml). */
-export const KIOSK_CLAIM_TIMEOUT_MS = 800;
-
-/** Một lô events:batch có tối đa 100 sự kiện (docs/api/openapi.yaml). */
-export const MAX_BATCH_EVENTS = 100;
+import { Counter, Rate } from 'k6/metrics';
+import { KIOSK_CLAIM_TIMEOUT_MS } from './contract.js';
 
 // k6 chờ lâu hơn kiosk để đo được cả lượt chậm, thay vì cắt ngang ở 800 ms.
 const HTTP_TIMEOUT = '10s';
@@ -17,22 +12,31 @@ const HTTP_TIMEOUT = '10s';
 /** Tỉ lệ lượt claim chậm hơn 800 ms, tức số lượt kiosk thật sẽ chuyển sang offline. */
 const claimsOverKioskTimeout = new Rate('scan_claims_over_kiosk_timeout');
 
+/** Số sự kiện edge xác nhận đã ghi (`accepted`), theo nhà máy và `phase`; count.sql phải ra đúng số này. */
+const eventsAccepted = new Counter('events_accepted');
+
 /**
  * POST /api/kiosk/scan-claims. Đạt khi edge trả 201 và claim thuộc đúng kiosk đã gửi.
  *
+ * @param {'normal' | 'flush'} window lượt quét có rơi vào lúc kiosk khác đang xả outbox không (lib/scenarios.js)
  * @returns {boolean} true nếu claim thành công (kiosk được mở cổng)
  */
-export function claimScan(site, kiosk, eventId, code) {
+export function claimScan(site, kiosk, eventId, code, window = 'normal') {
+  const tags = { endpoint: 'scan-claims', site: site.id, window };
   const response = http.post(
     `${site.baseUrl}/api/kiosk/scan-claims`,
     JSON.stringify({ eventId, code, gateId: kiosk.gateId }),
-    requestParams(kiosk, { endpoint: 'scan-claims', site: site.id, phase: 'live' }),
+    requestParams(kiosk, tags),
   );
-  claimsOverKioskTimeout.add(response.timings.duration > KIOSK_CLAIM_TIMEOUT_MS, { site: site.id });
-  return check(response, {
-    'scan-claims: 201': (r) => r.status === 201,
-    'scan-claims: claim thuộc đúng kiosk': (r) => r.status === 201 && r.json('kioskId') === kiosk.id,
-  });
+  claimsOverKioskTimeout.add(response.timings.duration > KIOSK_CLAIM_TIMEOUT_MS, { site: site.id, window });
+  return check(
+    response,
+    {
+      'scan-claims: 201': (r) => r.status === 201,
+      'scan-claims: claim thuộc đúng kiosk': (r) => r.status === 201 && r.json('kioskId') === kiosk.id,
+    },
+    tags,
+  );
 }
 
 /**
@@ -43,15 +47,18 @@ export function claimScan(site, kiosk, eventId, code) {
  * @returns {boolean} true nếu cả lô được nhận
  */
 export function sendEvents(site, kiosk, events, phase) {
-  const response = http.post(
-    `${site.baseUrl}/api/kiosk/events:batch`,
-    JSON.stringify({ events }),
-    requestParams(kiosk, { endpoint: 'events-batch', site: site.id, phase }),
+  const tags = { endpoint: 'events-batch', site: site.id, phase };
+  const response = http.post(`${site.baseUrl}/api/kiosk/events:batch`, JSON.stringify({ events }), requestParams(kiosk, tags));
+  const acceptedIds = (response.status === 200 && response.json('accepted')) || [];
+  eventsAccepted.add(acceptedIds.length, { site: site.id, phase });
+  return check(
+    response,
+    {
+      'events:batch: 200': (r) => r.status === 200,
+      'events:batch: nhận đủ cả lô': () => containsAll(acceptedIds, events),
+    },
+    tags,
   );
-  return check(response, {
-    'events:batch: 200': (r) => r.status === 200,
-    'events:batch: nhận đủ cả lô': (r) => r.status === 200 && containsAll(r.json('accepted'), events),
-  });
 }
 
 /** Sự kiện GRANTED theo schema AttendanceEvent của hợp đồng. */
