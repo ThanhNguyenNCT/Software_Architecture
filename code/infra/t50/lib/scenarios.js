@@ -18,8 +18,9 @@ const PEAK_WINDOW = '5m';
 const MAX_ERROR_RATE = 0.01;
 
 /**
- * Sau khi kiosk bắt đầu xả outbox, quan sát scan-claims thêm 30 s: gửi 800 sự kiện chỉ mất vài giây, nhưng relay
- * của edge còn đẩy 800 dòng outbox lên RabbitMQ (100 dòng mỗi 2 s, khoảng 16 s) trên cùng database.
+ * Sau khi kiosk bắt đầu xả outbox, quan sát scan-claims thêm 30 s: gửi 800 sự kiện chỉ mất vài giây, sau đó relay
+ * của edge (2 s một lần, mỗi lần lặp tới khi outbox rỗng) còn đẩy 800 dòng lên RabbitMQ trên cùng database.
+ * 30 s phủ dư cả hai giai đoạn (lần đo ngày 24/11: core nhận đủ trong khoảng 3,4 s).
  */
 const FLUSH_OBSERVATION_SECONDS = 30;
 
