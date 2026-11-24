@@ -1,5 +1,5 @@
 @startuml
-' Sơ đồ triển khai thực tế — Mục 7.2 — TV6 (T24)
+' Sơ đồ triển khai thực tế — Mục 7.2 — TV6 (T24, sửa ở T56: Ed25519, chiều core -> edge)
 ' Export: diagrams/export/07-deployment.png
 ' Tên container tạm đặt; đổi theo bảng tên chung của TV5 khi có container diagram (T20).
 !pragma layout smetana
@@ -26,7 +26,7 @@ node "Nhà máy Bình Dương" as F1 {
   node "VLAN máy chủ" as SRV1 {
     node "Server trung tâm\n(Docker Compose)" as C {
       artifact "web-portal\n(React)" as CWEB
-      artifact "core-service\n(Spring Boot)" as CSVC
+      artifact "core-service\n(Spring Boot, giữ khóa riêng\nEd25519 ký QR)" as CSVC
       database "PostgreSQL trung tâm" as CDB
       queue "RabbitMQ trung tâm" as CMQ
     }
@@ -38,7 +38,7 @@ node "Nhà máy Bình Dương" as F1 {
   }
   node "VLAN thiết bị cổng" as DEV1 {
     node "Kiosk ×N\n(máy quét QR + màn hình)" as K1 {
-      artifact "Kiosk app\n(kiểm tra QR, outbox)" as K1APP
+      artifact "Kiosk app\n(xác minh QR bằng\npublic key, outbox)" as K1APP
     }
     node "Bộ điều khiển cổng xoay\n(Turnstile API)" as T1
   }
@@ -55,18 +55,19 @@ QRAPP --> RP : HTTPS\n(lấy mã đã ký)
 RP --> CWEB : HTTPS
 CWEB --> CSVC : REST
 CSVC --> CDB
-CMQ --> CSVC : sự kiện
+CMQ <--> CSVC : sự kiện lên /\nảnh chụp cấu hình xuống
 CSVC --> HR : HTTPS\n00:30 ngày 1\n+ API cho HR lấy lại
 
 K1APP --> T1 : HTTP mở cổng\n(LAN, chờ 1 s)
-K1APP <--> E1SVC : HTTPS (LAN)\nlên: sự kiện, heartbeat\nxuống: khóa, DS thu hồi, cấu hình
+K1APP <--> E1SVC : HTTPS (LAN)\nlên: sự kiện, heartbeat, scan-claims\nxuống: public key, DS thu hồi, cấu hình
 E1SVC --> E1DB
 E1DB --> E1MQ : outbox edge
-E1MQ --> CMQ : Shovel\n(AMQP/TLS, LAN)
+E1MQ --> E1SVC : ảnh chụp cấu hình
+E1MQ <--> CMQ : Shovel\n(AMQP/TLS, LAN)
 
 K2 --> T2 : LAN
 K2 --> E2 : LAN
-E2 --> CMQ : Shovel qua VPN\nsite-to-site
+E2 <--> CMQ : Shovel qua VPN\nsite-to-site\n(sự kiện lên, cấu hình xuống)
 
 CDB ..> BK : sao lưu + WAL\nqua VPN
 E2 ..> BK : sao lưu (LAN)
