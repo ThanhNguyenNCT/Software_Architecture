@@ -77,7 +77,8 @@ ghi message xuống đĩa. Ở triển khai thật, Shovel chuyển message từ
 edge lên RabbitMQ trung tâm ở chế độ \texttt{on-confirm}: chỉ ack phía edge
 khi trung tâm đã xác nhận, và tự kết nối lại khi WAN phục hồi.
 Consumer ở trung tâm ghi bằng \texttt{INSERT ... ON CONFLICT (event\_id) DO
-NOTHING} rồi mới ack; message sai định dạng vào dead-letter queue.
+NOTHING} rồi mới ack. Message sai định dạng, và hiện cả mọi lỗi khác khi ghi,
+đi vào dead-letter queue (Mục~\ref{subsec:issue1-risks}).
 
 \subsubsection*{C4. Ảnh chụp cấu hình từ trung tâm xuống edge (ADR-07, module \texttt{edgesync}; Đ7)}
 Server trung tâm gửi ảnh chụp đầy đủ (public key, danh sách kiosk, nhân viên
@@ -116,8 +117,8 @@ không đẩy message vào dead-letter queue khi cơ sở dữ liệu lỗi tạ
 
 \widediagram{12-issue1-sequence.png}{Sequence: quét khi mất kết nối và đồng bộ lại}{fig:issue1-sequence}
 
-Bảng~\ref{tab:issue1-evidence} ghép từng điểm đứt với bằng chứng kiểm thử của
-T48; số liệu đầy đủ ở Bảng~\ref{tab:impl-t48}.
+Bảng~\ref{tab:issue1-evidence} ghép từng điểm đứt với bằng chứng kiểm thử
+(T48 và test đơn vị); số liệu chạy thật đầy đủ ở Bảng~\ref{tab:impl-t48}.
 
 \begin{xltabular}{\textwidth}{|p{1.4cm}|p{1.6cm}|>{\raggedright\arraybackslash}X|}
   \caption{Bằng chứng kiểm thử cho từng điểm đứt}\label{tab:issue1-evidence}\\
@@ -129,10 +130,10 @@ T48; số liệu đầy đủ ở Bảng~\ref{tab:impl-t48}.
   \endhead
   Đ1 & C1 & Vitest \texttt{scan.test.ts}: hết thời gian chờ hoặc lỗi kết nối thì coi là offline, cổng vẫn mở, sự kiện mang \texttt{recordedOffline}; edge trả 500 thì từ chối, không coi là offline. \\ \hline
   Đ2 & C2 & Vitest \texttt{connectionLoss.test.ts}: đứt giữa giao dịch ghi outbox thì rollback cả \texttt{nonce} lẫn sự kiện, cổng không mở. \\ \hline
-  Đ3 & C2 & Test của \texttt{turnstile-mock}: gửi lại cùng \texttt{eventId} không mở cổng lần hai. Chưa có test riêng cho việc kiosk gọi lại cổng. \\ \hline
-  Đ4 & C2, C3 & Vitest \texttt{connectionLoss.test.ts} (mất ack, mạng chập chờn với 320 sự kiện); JUnit \texttt{eventBatchIsIdempotent\allowbreak AndReachesCore}. Chạy thật: L1 dừng backend khoảng 45 giây, outbox lên 114 rồi về 0; L2 bỏ 75 phản hồi, edge trả 88 \texttt{duplicates}. \\ \hline
-  Đ5 & C3 & JUnit \texttt{brokerOutageKeepsEvents\allowbreak InEdgeOutbox\allowbreak AndRelaysEachOnce\allowbreak AfterRecovery}. Chạy thật: L4 tắt RabbitMQ, 100 sự kiện nằm ở \texttt{edge.outbox}, gửi đủ sau khi bật lại. \\ \hline
-  Đ6 & C3 & JUnit \texttt{republishedOutboxRow\allowbreak IsNotDuplicatedAtCore}. Chạy thật: L3 tắt server trung tâm, edge thứ hai vẫn nhận 100 sự kiện, queue giữ 100 message, về trung tâm đủ sau khi bật lại. Shovel qua VPN chưa chạy thật. \\ \hline
+  Đ3 & C2 & Vitest \texttt{scan.test.ts}: cổng trả 503 thì gọi lại đúng một lần với cùng \texttt{eventId}, trả 400 thì không gọi lại; cổng không phản hồi thì sự kiện GRANTED vẫn ở outbox (\texttt{gateOpened = false}). Test của \texttt{turnstile-mock}: gửi lại cùng \texttt{eventId} không mở cổng lần hai. \\ \hline
+  Đ4 & C2, C3 & Vitest \texttt{connectionLoss.test.ts} (mất ack, mạng chập chờn với 320 sự kiện); JUnit \texttt{eventBatchIsIdempotent\allowbreak AndReachesCore}. Chạy thật: L1 dừng rồi bật lại backend, kiosk mất kết nối khoảng 45 giây, outbox lên 114 rồi về 0; L2 bỏ 75 phản hồi, edge trả 88 \texttt{duplicates}. \\ \hline
+  Đ5 & C3 & JUnit \texttt{brokerOutageKeepsEvents\allowbreak InEdgeOutbox\allowbreak AndRelaysEachOnce\allowbreak AfterRecovery}; \texttt{republishedOutboxRow\allowbreak IsNotDuplicatedAtCore} (relay gửi lại khi mất confirm, trung tâm vẫn một dòng). Chạy thật: L4 tắt RabbitMQ, 100 sự kiện nằm ở \texttt{edge.outbox}, gửi đủ sau khi bật lại. \\ \hline
+  Đ6 & C3 & Chạy thật: L3 tắt server trung tâm, edge thứ hai vẫn nhận 100 sự kiện, queue giữ 100 message, về trung tâm đủ sau khi bật lại. Shovel qua VPN chưa chạy thật. \\ \hline
   Đ7 & C4 & JUnit \texttt{snapshotWithNewEpoch\allowbreak AndLowerVersionIsApplied}, \texttt{employeeRevokedAtCore\allowbreak IsBlockedAtEdge}. Chưa có test cho trường hợp chặng trung tâm $\rightarrow$ edge bị đứt. \\ \hline
   Tổng & & L0--L4: 710 sự kiện, số dòng ở edge và trung tâm khớp nhau, 0 mất, 0 trùng. Ba kịch bản trên điện thoại thật (tắt Wi-Fi kiosk, dừng backend khi quét bằng camera, tải lại trang khi offline) chờ chức năng phát mã QR và giao diện kiosk. \\ \hline
 \end{xltabular}
@@ -164,8 +165,14 @@ Trên sơ đồ triển khai thật (Hình~\ref{fig:deployment}), C1 và C2 ch�
 kiosk, C3 trải trên edge server, RabbitMQ hai đầu và server trung tâm, còn C4
 đi ngược lại trên cùng đường RabbitMQ đó. Môi trường demo gom edge và trung tâm
 vào một container và chạy thêm edge thứ hai khi cần
-(Mục~\ref{subsec:physical-demo}). ADR-03, ADR-05 và ADR-07 ở
-Mục~\ref{sec:adr} đã được sửa ở M2 cho khớp các thay đổi trên.
+(Mục~\ref{subsec:physical-demo}). Khi tách máy thật, mỗi RabbitMQ edge cần
+một queue durable gắn vào \texttt{tmc.attendance} làm nguồn cho Shovel: mã
+nguồn chỉ khai báo queue ở vai core, và relay publish với cờ
+\texttt{mandatory} nên thiếu queue thì message bị trả về và relay giữ lại để
+gửi sau. Chiều \texttt{tmc.edge-config} cũng cần một Shovel (hoặc federation)
+từ trung tâm xuống từng edge. Đây là cấu hình triển khai, demo chưa có.
+ADR-03, ADR-04, ADR-05 và ADR-07 ở Mục~\ref{sec:adr} đã được sửa ở M2 cho
+khớp các thay đổi trên.
 
 \subsection{Rủi ro còn lại}\label{subsec:issue1-risks}
 
@@ -185,10 +192,13 @@ rủi ro sau; mỗi rủi ro ghi hậu quả, cách giảm và trạng thái ở
     bộ \texttt{rejectedLog}. Nhân viên đã qua cổng nhưng server không có bản
     ghi. Cách giảm: gửi nhật ký này lên edge hoặc hiện cho bảo vệ. Trạng thái:
     chưa làm.
-  \item \textit{Cổng không mở nhưng sự kiện vẫn là GRANTED (Đ3).} Khi cả hai
-    lần gọi cổng đều lỗi, sự kiện đã ghi không được đánh dấu. Nhân viên quét
-    lại thì có hai bản ghi cho một lần vào. Thiết kế ở ADR-05 gắn nhãn ``cổng
-    lỗi'' và không tính công; M2 chưa hiện thực nhãn này.
+  \item \textit{Kiosk không biết cổng đã mở hay chưa (Đ3).} Khi cả hai lần gọi
+    cổng đều không có xác nhận, sự kiện vẫn là GRANTED và không được đánh dấu.
+    Cổng có thể vẫn mở trễ, hoặc không mở. Nếu không mở, nhân viên quét lại
+    cùng mã thì bị từ chối (\texttt{code-already-used}, do cache
+    \texttt{nonce}); phải chờ mã của chu kỳ sau, và lượt đó tạo bản ghi thứ
+    hai cho cùng một lần vào. Thiết kế ở ADR-05 gắn nhãn ``cổng lỗi'' và không
+    tính công; M2 chưa hiện thực nhãn này.
   \item \textit{Cấu hình cũ khi chặng trung tâm $\rightarrow$ edge đứt (Đ7).}
     Giới hạn 24 giờ chỉ tính lần kiosk làm mới từ edge. Edge vẫn trả ảnh chụp
     cũ nên kiosk coi là mới; nhân viên bị thu hồi ở trung tâm vẫn qua được
