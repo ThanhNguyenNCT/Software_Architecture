@@ -39,11 +39,12 @@ bị ghi trùng. Bảng~\ref{tab:issue1-points} liệt kê bảy điểm đứt.
 \subsection{Giải pháp kiến trúc}\label{subsec:issue1-solution}
 
 Nhóm xử lý bảy điểm đứt bằng bốn cơ chế C1--C4, mỗi cơ chế gắn với một ADR ở
-Mục~\ref{sec:adr}. Hình~\ref{fig:issue1-sequence} vẽ một lượt quét khi mất
-kết nối rồi đồng bộ lại. Hình~\ref{fig:seq-outbox} ở Mục~6 là bản thiết kế M1
-của luồng đồng bộ; bản dưới đây theo đúng mã nguồn M2.
-
-\diagram{12-issue1-sequence.png}{Sequence: quét khi mất kết nối và đồng bộ lại}{fig:issue1-sequence}{0.9}
+Mục~\ref{sec:adr}. Hình~\ref{fig:issue1-sequence} (trang ngang) vẽ một lượt
+quét khi mất kết nối rồi đồng bộ lại, theo đúng mã nguồn M2.
+Hình~\ref{fig:seq-outbox} ở Mục~6 là bản thiết kế M1 của luồng đồng bộ. Ở cả
+ba nơi lưu sự kiện (kiosk, edge, trung tâm), chống trùng dựa vào ràng buộc duy
+nhất trên \texttt{eventId} trong cơ sở dữ liệu, không dựa vào việc mạng có ổn
+định hay không.
 
 \subsubsection*{C1. Đường quét cục bộ, mở cổng khi lỗi có giới hạn (ADR-03; Đ1)}
 Kiosk tự xác minh năm bước đầu bằng public key lưu sẵn, không cần mạng. Bước
@@ -57,10 +58,9 @@ quá 24 giờ chưa làm mới được public key và danh sách thu hồi thì
 lượt quét, để chế độ mất kết nối không kéo dài vô hạn.
 
 \subsubsection*{C2. Outbox ở kiosk, ghi trước khi mở cổng (ADR-04, ADR-05; Đ2, Đ3, Đ4)}
-Kiosk ghi \texttt{nonce} và sự kiện (có \texttt{eventId} do kiosk sinh) trong
-cùng một giao dịch IndexedDB ở chế độ \texttt{strict}, tức chỉ coi là xong
-khi dữ liệu đã xuống bộ nhớ bền. Ghi lỗi thì kiosk không mở cổng. Ghi xong mới
-gọi cổng: chờ 1 giây, lỗi thì gọi lại một lần với cùng \texttt{eventId}; API
+Kiosk ghi \texttt{nonce} và sự kiện trong cùng một giao dịch IndexedDB ở chế
+độ \texttt{strict}, tức chỉ coi là xong khi dữ liệu đã xuống bộ nhớ bền. Ghi
+lỗi thì không mở cổng; ghi xong mới gọi cổng: chờ 1 giây, lỗi thì gọi lại một lần với cùng \texttt{eventId}; API
 cổng mở đúng một lần cho mỗi \texttt{eventId}. Kiosk gửi outbox lên edge theo
 lô tối đa 100 sự kiện. Lỗi mạng, 5xx, 408 hay 429 thì kiosk giữ nguyên lô và
 gửi lại sau tối đa 30 giây. Kiosk chỉ xóa những \texttt{eventId} mà edge liệt
@@ -69,29 +69,23 @@ kê trong phản hồi (\texttt{accepted}, \texttt{duplicates} hoặc
 
 \subsubsection*{C3. Transactional outbox ở edge, xác nhận ở từng chặng (ADR-07; Đ4, Đ5, Đ6)}
 Edge ghi sự kiện vào bảng \texttt{edge\_event} và một dòng vào
-\texttt{edge.outbox} trong cùng một giao dịch, rồi mới trả lời kiosk.
-\texttt{event\_id} đã có thì edge bỏ qua và báo là \texttt{duplicates}. Tiến
-trình relay chạy mỗi 2 giây, publish vào exchange \texttt{tmc.attendance} với
+\texttt{edge.outbox} trong cùng một giao dịch, rồi mới trả lời kiosk
+(\texttt{event\_id} đã có thì báo là \texttt{duplicates}). Tiến trình relay chạy mỗi 2 giây, publish vào exchange \texttt{tmc.attendance} với
 publisher confirm, và chỉ đánh dấu \texttt{published\_at} sau khi RabbitMQ xác
 nhận. Với message persistent vào queue durable, RabbitMQ chỉ xác nhận khi đã
 ghi message xuống đĩa. Ở triển khai thật, Shovel chuyển message từ RabbitMQ
-edge lên RabbitMQ trung tâm ở chế độ \texttt{on-confirm}: chỉ báo đã nhận cho
-phía edge khi phía trung tâm đã xác nhận, và tự kết nối lại khi WAN phục hồi.
+edge lên RabbitMQ trung tâm ở chế độ \texttt{on-confirm}: chỉ ack phía edge
+khi trung tâm đã xác nhận, và tự kết nối lại khi WAN phục hồi.
 Consumer ở trung tâm ghi bằng \texttt{INSERT ... ON CONFLICT (event\_id) DO
 NOTHING} rồi mới ack; message sai định dạng vào dead-letter queue.
 
 \subsubsection*{C4. Ảnh chụp cấu hình từ trung tâm xuống edge (ADR-07, module \texttt{edgesync}; Đ7)}
 Server trung tâm gửi ảnh chụp đầy đủ (public key, danh sách kiosk, nhân viên
 bị thu hồi) vào exchange fanout \texttt{tmc.edge-config} khi khởi động, sau
-mỗi thay đổi và định kỳ mỗi 60 giây. Queue của mỗi edge chỉ giữ ảnh chụp mới
-nhất. Edge áp ảnh chụp theo \texttt{epoch} và \texttt{version} trong một giao
+mỗi thay đổi và mỗi 60 giây; queue của mỗi edge chỉ giữ bản mới nhất. Edge áp ảnh chụp theo \texttt{epoch} và \texttt{version} trong một giao
 dịch: áp hết hoặc giữ nguyên bản cũ. Ảnh chụp luôn là bản đầy đủ và được gửi
 lại định kỳ, nên mất hay trùng message chỉ làm cấu hình đến chậm, không làm
 cấu hình sai. Khi WAN đứt, edge tiếp tục phục vụ kiosk bằng ảnh chụp gần nhất.
-
-Ở cả ba nơi lưu sự kiện (kiosk, edge, trung tâm), chống trùng dựa vào ràng
-buộc duy nhất trên \texttt{eventId} trong cơ sở dữ liệu, không dựa vào việc
-mạng có ổn định hay không.
 
 \subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue1-why}
 
@@ -119,6 +113,8 @@ khi có ba điều kiện mà M2 chưa bảo đảm hết: trình duyệt không
 IndexedDB, edge không từ chối sự kiện đã cho qua cổng, và consumer ở trung tâm
 không đẩy message vào dead-letter queue khi cơ sở dữ liệu lỗi tạm thời
 (Mục~\ref{subsec:issue1-risks}).
+
+\widediagram{12-issue1-sequence.png}{Sequence: quét khi mất kết nối và đồng bộ lại}{fig:issue1-sequence}
 
 Bảng~\ref{tab:issue1-evidence} ghép từng điểm đứt với bằng chứng kiểm thử của
 T48; số liệu đầy đủ ở Bảng~\ref{tab:impl-t48}.
