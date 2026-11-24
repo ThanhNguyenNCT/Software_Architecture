@@ -229,7 +229,7 @@ Cần Docker Desktop và Git Bash (hoặc Docker và shell Linux/macOS), Docker 
 cd code/infra/t50
 ./run.sh selftest                 # bộ mã hóa QR khớp test vector: 5/5; không cần stack
 ./run.sh up                       # dựng stack tmc-t50 (lần đầu build image tmc-backend:t50)
-./run.sh seed                     # khóa test + kiosk giả; chờ khoảng 60 s cho ảnh chụp cấu hình
+./run.sh seed                     # tự chờ backend tạo xong bảng, nạp khóa test + kiosk giả; rồi chờ khoảng 60 s cho ảnh chụp cấu hình
 ./run.sh S0                       # chạy khói, phải đạt mọi ngưỡng trước khi chạy tiếp
 ./run.sh S1                       # rồi S2, S3, S4
 ./run.sh count bd 510001 510800   # đối chiếu DB theo dải employeeId của kịch bản (mục 4)

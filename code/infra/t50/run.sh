@@ -4,7 +4,8 @@
 # compose.t50.yml bỏ mọi port ra host và đặt tag image riêng, nên hai stack chạy cùng lúc được.
 #
 #   ./run.sh up                  dựng stack đo tải: postgres, rabbitmq, backend (core + edge BD), edge LA + DB riêng
-#   ./run.sh seed                nạp seed-loadtest.sql (khóa test + kiosk giả), chờ ≤ 60 s để xuống hai edge
+#   ./run.sh seed                chờ backend tạo xong bảng, nạp seed-loadtest.sql (khóa test + kiosk giả);
+#                                sau đó chờ ≤ 60 s để ảnh chụp cấu hình xuống hai edge
 #   ./run.sh selftest            kiểm bộ mã hóa QR của k6 bằng test vector (không cần stack)
 #   ./run.sh S0 … S4             chạy một kịch bản; tóm tắt k6 ghi ra results/<S>-summary.json (gitignored)
 #   ./run.sh count bd|la LO HI   đối chiếu DB theo dải employeeId (count.sql)
@@ -48,6 +49,13 @@ case "${1:-}" in
     compose up -d --build postgres rabbitmq backend postgres-edge2 backend-edge2
     ;;
   seed)
+    # Bảng core.* do Flyway tạo lúc backend khởi động, xong sau khi `up -d` đã trả về. Chờ tối đa 3 phút;
+    # quá hạn thì vẫn chạy seed để psql báo lỗi rõ ràng.
+    for _ in $(seq 1 90); do
+      ready="$(psql_in postgres -tAc "select to_regclass('core.signing_key') is not null" 2>/dev/null || true)"
+      [ "$ready" = t ] && break
+      sleep 2
+    done
     psql_in postgres < "$here/seed-loadtest.sql"
     echo "Đã nạp seed. Ảnh chụp cấu hình xuống hai edge trong ≤ 60 s; chạy S0 sau đó."
     ;;
