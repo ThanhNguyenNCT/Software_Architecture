@@ -249,8 +249,11 @@ gọi cổng trong mã nguồn.
       \item \textit{Đánh đổi}: đường quét có thêm một lời gọi trong LAN, tối
         đa 800~ms, nằm trong ngân sách 2 giây. Khi mất kết nối, cùng một mã
         vẫn có thể qua hai kiosk trong 90 giây. Danh sách thu hồi trên kiosk
-        cũ tối đa khoảng 5 phút khi có mạng, và tới 24 giờ khi mất mạng
-        (UC-04).
+        cũ hơn bản của edge tối đa khoảng 5 phút khi LAN còn, và tới 24 giờ
+        khi mất LAN (UC-04). Bản của edge thì có thể cũ hơn server trung tâm
+        không giới hạn khi chặng trung tâm $\rightarrow$ edge đứt, và kiosk
+        không nhận ra vì giới hạn 24 giờ chỉ tính lần kiosk làm mới từ edge
+        (Mục~\ref{sec:issue-connection}).
       \item \textit{Rủi ro và cách giảm}: \emph{Cắt mạng kiosk để lợi dụng
         chế độ mất kết nối.} Bị giới hạn bởi cache \texttt{nonce} của từng
         kiosk, cửa sổ $\pm$1 chu kỳ và giới hạn 24 giờ. Khi đồng bộ, server
@@ -311,8 +314,9 @@ gọi cổng trong mã nguồn.
         800~ms cộng hai lần chờ cổng, mỗi lần 1 giây). Khi cổng phản hồi bình
         thường thì không có lần gọi lại nào.
       \item \textit{Rủi ro và cách giảm}: cổng không phản hồi thì sự kiện đã
-        ghi được gắn kết quả ``cổng lỗi'', kiosk báo bảo vệ và gửi cảnh báo
-        qua UC-11; bảo vệ mở cổng thủ công theo UC-12 (BR-07). API thật của
+        ghi được gắn kết quả ``cổng lỗi'' (M2 chưa hiện thực nhãn này, xem
+        ADR-05), kiosk báo bảo vệ và gửi cảnh báo qua UC-11; bảo vệ mở cổng
+        thủ công theo UC-12 (BR-07). API thật của
         cổng chưa có đặc tả nên nhóm tự định nghĩa hợp đồng gọi trong
         \texttt{TurnstileGateway}; khi có đặc tả thật chỉ thay phần hiện
         thực của interface.
@@ -379,7 +383,9 @@ gọi cổng trong mã nguồn.
         lỗi hoặc kiosk mất điện}: không ghi nhận một lượt qua cổng thành
         công. Nếu đã lưu outbox trước khi gọi cổng, giữ sự kiện với kết
         quả ``cổng lỗi'' để giám sát, không tính vào chấm công (UC-20, E6).
-        Việc mở cổng thủ công chỉ theo quy trình được cấp quyền (UC-12),
+        M2 chưa hiện thực nhãn này: sự kiện vẫn là GRANTED, kiosk chỉ nhận
+        kết quả cổng chưa mở (\texttt{gateOpened = false}) mà không ghi vào
+        sự kiện (Mục~\ref{subsec:issue1-risks}). Việc mở cổng thủ công chỉ theo quy trình được cấp quyền (UC-12),
         không thay thế lượt quét và không cho HR nhập bù chấm công.
         Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
         vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
