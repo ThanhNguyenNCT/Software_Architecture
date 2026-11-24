@@ -23,5 +23,6 @@ Tên file đặt theo số mục để thư mục tự sắp đúng thứ tự b
 | `06-erd` | 6 | ERD (có bảng audit log) | `fig:erd` | TV5 | T23 |
 | `07-deployment` | 7 | Deployment thật: 2 edge + 1 trung tâm + VPN + backup | `fig:deployment` | TV6 | T24 |
 | `07-deployment-demo` | 7 | Demo deployment: laptop + Docker Compose + mock | `fig:deployment-demo` | TV6 | T25 |
+| `12-issue1-sequence` | 12 | Sequence: quét khi mất kết nối và đồng bộ lại | `fig:issue1-sequence` | TV6 | T57 |
 
 Sơ đồ phát sinh thêm thì đặt theo cùng quy tắc `<số mục>-<tên ngắn>` và thêm một dòng vào bảng trên.
