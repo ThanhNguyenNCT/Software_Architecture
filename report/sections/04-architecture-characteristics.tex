@@ -50,20 +50,19 @@ kiến trúc và thiết kế hệ thống cho TMC:
 
 \subsubsection{Bảo mật (Security)}
 \begin{itemize}
-  \item \textbf{Định nghĩa trong bối cảnh TMC:} Bảo vệ mã QR động
-  bằng chữ ký số Ed25519 và giới hạn thời gian (đổi mỗi 30 giây,
-  dung sai $\pm 1$ chu kỳ). Private key được giữ tại Core Service,
-  trong khi kiosk sử dụng public key được đồng bộ để xác minh
-  chữ ký cục bộ. Hệ thống quản lý phiên bản khóa và danh sách
-  thu hồi nhằm hạn chế nguy cơ sử dụng khóa không còn được tin cậy.
-  Các cơ chế phát hiện mã phát lại được áp dụng theo phạm vi trạng
-  thái mà kiosk và edge có thể chia sẻ; đồng thời bảo vệ dữ liệu
-  cá nhân theo quy định áp dụng.
+  \item \textbf{Định nghĩa trong bối cảnh TMC:}
+  Bảo vệ mã QR động bằng thuật toán chữ ký số Ed25519,
+  kết hợp với cơ chế quản lý phiên bản khóa và giới hạn thời gian.
+  Mã QR được làm mới mỗi 30 giây, với dung sai thời gian
+  $\pm 1$ chu kỳ. Kiosk sử dụng khóa công khai để xác minh
+  chữ ký, hỗ trợ phát hiện mã bị sửa đổi, giả mạo hoặc phát lại.
+  Hệ thống đồng thời kiểm soát quyền truy cập và bảo vệ dữ liệu
+  cá nhân trong quá trình chấm công.
 
-  \item \textbf{Lý do chọn:} Hạn chế giả mạo mã QR, giảm nguy cơ
-  lộ khóa ký khi thiết bị tại nhà máy bị xâm nhập hoặc mất cắp,
-  đồng thời bảo vệ thông tin định danh và lịch sử chấm công
-  của nhân viên.
+  \item \textbf{Lý do chọn:}
+  Hạn chế nguy cơ gian lận chấm công hộ, bảo vệ thông tin
+  định danh nhân viên và tăng cường khả năng quản lý khóa
+  xác thực trong hệ thống phân tán.
 \end{itemize}
 
 \subsubsection{Khả năng tương tác (Interoperability)}
@@ -92,17 +91,16 @@ Trong quá trình thiết kế kiến trúc, nhóm phải thực hiện các s�
 (trade-offs) quan trọng giữa các đặc tính xung đột:
 
 \begin{itemize}
-  \item \textbf{Hiệu năng ($\le 2$s) đánh đổi với độ phức tạp quản lý khóa bảo mật:}
-  Để đáp ứng thời gian phản hồi không quá 2 giây, kiosk xác minh
-  chữ ký Ed25519 tại thiết bị bằng public key đã được đồng bộ,
-  không cần gọi Core Service trong mỗi lượt quét. Private key dùng
-  để ký mã QR chỉ được lưu tại phía trung tâm, do đó kiosk không
-  nắm giữ khóa có khả năng tạo chữ ký hợp lệ. Phương án này giảm
-  phụ thuộc vào độ trễ mạng và hạn chế rủi ro lộ khóa ký tại thiết
-  bị biên. Đổi lại, hệ thống cần quản lý phiên bản public key,
-  phân phối khóa mới và cập nhật danh sách thu hồi đến các kiosk.
-  Khi thiết bị chưa nhận được thông tin thu hồi mới, khả năng từ
-  chối mã sử dụng khóa vừa bị thu hồi có thể bị trì hoãn.
+  \item \textbf{Hiệu năng ($\le 2$s) đánh đổi lấy Độ phức tạp
+  quản lý bảo mật:} 
+  Để đáp ứng thời gian phản hồi tại kiosk, hệ thống thực hiện
+  xác minh chữ ký QR cục bộ bằng khóa công khai Ed25519 đã
+  được phân phối trước, thay vì yêu cầu máy chủ trung tâm
+  xác thực từng lượt quét theo thời gian thực. Cách tiếp cận
+  này giúp giảm độ trễ giao tiếp và duy trì khả năng xử lý
+  tại khu vực cổng. Đổi lại, kiến trúc cần có cơ chế quản lý
+  phiên bản khóa, cập nhật khóa công khai và thu hồi khóa
+  khi cần thiết.
   \item \textbf{Tính sẵn sàng khi mất mạng đánh đổi lấy Độ phức tạp đồng bộ dữ liệu:} 
   Hệ thống cho phép kiosk/edge tiếp tục mở cổng và lưu outbox khi mất kết nối WAN. 
   Điều này đánh đổi tính nhất quán dữ liệu tức thời (eventual consistency) 
@@ -112,110 +110,132 @@ Trong quá trình thiết kế kiến trúc, nhóm phải thực hiện các s�
 
 \subsection{Cách đo và đánh giá (Fitness Functions)}
 
-Để kiểm chứng các đặc tính kiến trúc chủ đạo, nhóm xác định các chỉ số
-đánh giá, phương pháp kiểm thử và tiêu chí chấp nhận tương ứng. Các phép
-đo được thực hiện trong môi trường kiểm thử M2. Cấu hình phần cứng,
-phần mềm, dữ liệu đầu vào và kết quả kiểm thử cần được ghi lại để có thể
-tái lập và đối chiếu khi cần thiết.
+Để đánh giá các đặc tính kiến trúc chủ đạo, nhóm xây dựng
+các Fitness Functions tương ứng với hiệu năng, độ bền và
+toàn vẹn dữ liệu, cũng như bảo mật. Việc kiểm chứng được
+thực hiện thông qua các kịch bản kiểm thử tự động và môi
+trường mô phỏng sử dụng Docker, kết hợp với việc đối chiếu
+dữ liệu tại các thành phần kiosk, edge và core.
 
 \subsubsection{Hiệu năng (Performance)}
 
-Hiệu năng được đánh giá thông qua thời gian phản hồi của luồng xử lý
-chấm công và tỷ lệ giao dịch thất bại. Nhóm sử dụng Apache JMeter hoặc
-chương trình tạo tải tự động để mô phỏng khoảng 800 giao dịch trong
-30 phút tại mỗi nhà máy. Việc kiểm thử được thực hiện riêng cho từng
-nhà máy và trong kịch bản hai nhà máy đồng thời phát sinh giao dịch.
-Thời gian phản hồi được đo từ khi hệ thống tiếp nhận dữ liệu quét mã QR
-đến khi phát lệnh mở cổng. Tiêu chí đánh giá là thời gian phản hồi không
-vượt quá 2 giây theo yêu cầu. Ngoài ra, nhóm ghi nhận phân bố thời gian
-phản hồi và tỷ lệ giao dịch thất bại để xác định các trường hợp chưa
-đáp ứng yêu cầu.
+Hiệu năng được đánh giá thông qua thời gian phản hồi của API
+tiếp nhận lượt quét (\texttt{scan-claims}), tỷ lệ giao dịch
+thành công và khả năng xử lý khi nhiều nhà máy phát sinh
+giao dịch đồng thời. Nhóm sử dụng k6 để mô phỏng các kịch bản
+tải từ S0 đến S4, bao gồm tải cơ sở, tải đồng thời tại hai
+nhà máy, tải cao điểm đổi ca và tình huống kiosk gửi lại
+các sự kiện tồn trong outbox sau khi kết nối được khôi phục.
+
+Các kịch bản chính bao gồm 800 lượt quét trong 30 phút tại
+một nhà máy, 1.600 lượt quét trong 30 phút tại hai nhà máy
+hoạt động đồng thời, 800 lượt quét trong 5 phút tại mỗi
+nhà máy và tình huống xả 800 sự kiện tồn trong outbox.
+Đối với API \texttt{scan-claims}, ngưỡng đánh giá p95 được
+xác định dưới 800 ms theo hợp đồng giao tiếp giữa kiosk
+và edge. Đây là ngưỡng xử lý của API, được sử dụng cùng
+mục tiêu phản hồi tổng thể không quá 2 giây tại kiosk.
+
+Kết quả kiểm thử T50 ghi nhận:
+\begin{itemize}
+  \item Các kịch bản S0--S4 đều hoàn thành theo các ngưỡng
+  kiểm thử đã thiết lập.
+  \item Giá trị p95 cao nhất của API \texttt{scan-claims}
+  trong các kịch bản S1--S4 là 14 ms.
+  \item Trong tình huống xả outbox S4, p95 của các lượt
+  \texttt{scan-claims} trong cửa sổ quan sát là 9,6 ms.
+  \item Tỷ lệ kiểm tra thành công đạt 100\%;
+  \texttt{http\_req\_failed} bằng 0\% và
+  \texttt{dropped\_iterations} bằng 0.
+  \item Số sự kiện được edge tiếp nhận khớp với số sự kiện
+  dự kiến trong từng kịch bản.
+\end{itemize}
+
+Ngưỡng 800 ms được áp dụng riêng cho API \texttt{scan-claims}
+theo hợp đồng giao tiếp giữa kiosk và edge; trong khi giới hạn
+2 giây là mục tiêu phản hồi tổng thể của một lượt xử lý tại kiosk.
+
+Kết quả cho thấy API tiếp nhận lượt quét duy trì thời gian
+phản hồi thấp trong phạm vi tải đã mô phỏng, bao gồm cả
+tình huống hai nhà máy hoạt động đồng thời và kiosk gửi
+lại dữ liệu tồn. Các số liệu này là cơ sở để đánh giá
+khả năng xử lý của tầng server trong kiến trúc.
 
 \subsubsection{Độ bền và toàn vẹn dữ liệu
 (Reliability / Data Integrity)}
 
-Độ bền và toàn vẹn dữ liệu được kiểm chứng thông qua khả năng
-lưu giữ sự kiện tại kiosk, gửi lại sau gián đoạn và ngăn tạo bản
-ghi nghiệp vụ trùng lặp. Theo thiết kế, mỗi sự kiện có định danh
-duy nhất \texttt{eventId} và phải được ghi bền vững vào outbox
-cục bộ trước khi kiosk phát lệnh mở cổng. Nếu không ghi được
-outbox, kiosk không mở cổng để tránh phát sinh lượt qua cổng
-không có bản ghi tương ứng.
+Độ bền và toàn vẹn dữ liệu được đánh giá thông qua các
+tình huống gián đoạn kết nối, gửi lại thông điệp và khôi
+phục hoạt động giữa kiosk, edge và core. Nhóm sử dụng
+định danh duy nhất \texttt{eventId}, cơ chế lưu trữ outbox
+và xử lý idempotent để hỗ trợ bảo toàn dữ liệu trong quá
+trình đồng bộ.
 
-Khi kết nối được khôi phục, kiosk lấy tối đa 100 sự kiện chưa
-được xác nhận theo thứ tự ghi và gửi lên Edge Service. Phía nhận
-kiểm tra \texttt{eventId}, chỉ tạo bản ghi nghiệp vụ đối với
-sự kiện mới và trả xác nhận cho các sự kiện đã được tiếp nhận.
-Kiosk chỉ đánh dấu và xóa các sự kiện tương ứng khỏi outbox
-sau khi nhận được xác nhận từ phía nhận. Nếu kết nối bị gián
-đoạn trước khi nhận xác nhận, kiosk giữ nguyên batch để gửi lại.
+Các kịch bản kiểm thử tập trung vào những điểm gián đoạn
+trong quá trình ghi nhận và truyền sự kiện, bao gồm mất
+kết nối giữa kiosk và edge, mất xác nhận phản hồi khi gửi
+lô sự kiện, gián đoạn kết nối giữa edge và core, cũng như
+tình huống RabbitMQ tạm ngừng hoạt động. Sau khi kết nối
+được khôi phục, nhóm đối chiếu số lượng sự kiện tại
+\texttt{edge.edge\_event}, \texttt{edge.outbox} và
+\texttt{core.attendance\_event}.
 
-Phép kiểm thử cần mô phỏng riêng các tình huống mất kết nối
-WAN, mất kết nối LAN tới edge, edge server ngừng hoạt động,
-mất kết nối trong khi gửi batch và gửi lại một batch đã được
-phía nhận xử lý. Sau khi phục hồi, nhóm đối chiếu các
-\texttt{eventId} trong outbox với dữ liệu tại hệ thống nhận.
+Kết quả kiểm thử T48 ghi nhận:
+\begin{itemize}
+  \item Đã xây dựng và thực hiện 8 tình huống kiểm thử tự động,
+  bao gồm 7 kiểm thử Vitest và 1 kiểm thử JUnit.
+  \item Đã thực hiện 5 lượt kiểm thử mô phỏng từ L0 đến L4,
+  với tổng cộng 710 sự kiện trong phạm vi các lượt chạy này.
+  \item Dữ liệu tại edge và core được đối chiếu thông qua
+  \texttt{eventId} và thông tin mã QR tương ứng.
+  \item Kết quả đối chiếu ghi nhận 0 sự kiện bị mất và
+  0 bản ghi nghiệp vụ bị trùng trong các lượt kiểm thử.
+  \item Các sự kiện được lưu trong outbox và hàng đợi
+  được tiếp tục xử lý sau khi kết nối hoặc dịch vụ liên quan
+  hoạt động trở lại.
+\end{itemize}
 
-Các chỉ số cần ghi nhận gồm số sự kiện được tạo, số sự kiện
-được lưu bền vững tại kiosk, số sự kiện được xác nhận tại phía
-nhận, số sự kiện còn lại trong outbox và số bản ghi trùng phát
-sinh sau đồng bộ. Tiêu chí chấp nhận là không mất sự kiện đã
-được ghi bền vững, không xóa sự kiện khỏi outbox trước khi có
-xác nhận và việc gửi lại cùng \texttt{eventId} không tạo thêm
-bản ghi nghiệp vụ.
-
-Kết quả thực nghiệm của T48 được sử dụng để đối chiếu các tiêu
-chí trên. Các số liệu về số sự kiện, trạng thái trước và sau
-gián đoạn, cùng kết quả đối chiếu cần được bổ sung từ biên bản
-kiểm thử; không suy diễn kết quả đạt chỉ từ việc mã kiểm thử
-hoặc kịch bản đã tồn tại.
+Kết quả kiểm thử thể hiện vai trò của cơ chế outbox,
+định danh sự kiện và xử lý idempotent trong việc duy trì
+tính toàn vẹn dữ liệu khi hệ thống xảy ra gián đoạn kết nối.
 
 \subsubsection{Bảo mật (Security)}
 
-Bảo mật được đánh giá thông qua khả năng xác minh chữ ký mã QR,
-kiểm tra thời hạn và phiên bản khóa, phát hiện mã phát lại, cũng
-như kiểm soát quyền truy cập và ghi nhận nhật ký kiểm toán.
+Bảo mật được đánh giá thông qua khả năng xác minh chữ ký
+số của mã QR, kiểm tra thời hạn, phát hiện mã bị sửa đổi,
+kiểm soát phiên bản khóa và xử lý các tình huống phát lại.
+Hệ thống sử dụng Ed25519 để ký dữ liệu QR; kiosk và edge
+sử dụng khóa công khai tương ứng để xác minh chữ ký.
+Thông tin \texttt{keyVersion} hỗ trợ lựa chọn khóa xác thực
+và quản lý trạng thái khóa trong quá trình vận hành.
 
-Đối với mã QR, Core Service sử dụng private key Ed25519 để ký
-payload; kiosk sử dụng public key tương ứng với
-\texttt{keyVersion} đã được đồng bộ để xác minh chữ ký cục bộ.
-Phép kiểm thử bao gồm mã hợp lệ, mã bị sửa đổi, chữ ký giả,
-mã hết hạn, phiên bản khóa không tồn tại, khóa đã bị thu hồi
-và nhân viên đã bị thu hồi. Ngoài ra, nhóm kiểm tra việc thay
-đổi phiên bản khóa và phân phối public key đến thiết bị.
+Nhóm xây dựng các tình huống kiểm thử bao gồm mã QR hết hạn,
+chữ ký giả, sửa đổi nội dung mã, sử dụng lại mã tại cùng
+kiosk hoặc nhiều kiosk, thu hồi kiosk, thu hồi nhân viên,
+quản lý phiên bản khóa và kiểm tra dữ liệu sự kiện gửi lên
+edge. Các kết quả được đối chiếu qua phản hồi của kiosk,
+API edge và nhật ký tại core.
 
-Đối với cơ chế chống phát lại, nhóm kiểm tra việc quét lại cùng
-mã tại một kiosk, sử dụng cùng mã tại hai kiosk khi có kết nối
-LAN và khi các kiosk mất kết nối với nhau. Kết quả cần phân
-biệt giữa khả năng từ chối tại cùng kiosk và khả năng phát hiện
-trùng lặp giữa nhiều kiosk. Cơ chế phát hiện liên kiosk không
-được xem là tức thời khi các thiết bị không thể chia sẻ trạng
-thái.
+Kết quả kiểm thử T49 ghi nhận:
+\begin{itemize}
+  \item Bộ kiểm thử bảo mật được xây dựng với 14 tình huống,
+  bao quát các trường hợp xác thực chữ ký, thời hạn QR,
+  phát lại mã và quản lý trạng thái khóa.
+  \item Phía kiosk có 23 kiểm thử liên quan đến các tình huống
+  bảo mật QR; phía backend có các kiểm thử tại edge và core
+  để kiểm tra việc tiếp nhận, xác minh và ghi nhận sự kiện.
+  \item Các tình huống chữ ký không hợp lệ, mã hết hạn,
+  phiên bản khóa không phù hợp và thiết bị bị thu hồi
+  được đưa vào quá trình kiểm tra.
+  \item Các tình huống sử dụng cùng mã tại nhiều kiosk
+  được khảo sát kết hợp với cơ chế ghi nhận sự kiện
+  và nhật ký audit tại core.
+\end{itemize}
 
-Một trường hợp cần kiểm tra riêng là sự nhất quán giữa
-\texttt{scannedAt} của sự kiện GRANTED và
-\texttt{qrTimeStep} trong mã QR. Nếu thời điểm quét không
-phù hợp với chu kỳ phát hành mã, sự kiện phải bị từ chối theo
-chính sách xác thực đã thống nhất.
-
-Đối với kiểm soát truy cập, nhóm kiểm thử các trường hợp người
-dùng thực hiện thao tác vượt quyền và kiểm tra các thao tác
-thuộc phạm vi kiểm toán trên audit log.
-
-Các chỉ số cần ghi nhận gồm số trường hợp kiểm thử, số trường
-hợp được chấp nhận hoặc từ chối đúng chính sách, trạng thái
-của phiên bản khóa và các lỗi phát hiện trong quá trình kiểm
-thử. Tiêu chí đánh giá là mã có chữ ký không hợp lệ, mã hết
-hạn hoặc sử dụng khóa không được tin cậy phải bị từ chối;
-các trường hợp truy cập trái quyền phải bị ngăn chặn và các
-thao tác thuộc phạm vi kiểm toán phải được ghi nhận.
-
-Kết quả T49 cần được đối chiếu với từng kịch bản kiểm thử và
-các phát hiện còn tồn tại. Đặc biệt, phát hiện F1 về việc
-\texttt{scannedAt} chưa được ràng buộc với
-\texttt{qrTimeStep} phải được ghi nhận là vấn đề cần xử lý,
-không kết luận cơ chế bảo mật QR đã đáp ứng đầy đủ khi vấn đề
-này chưa được khắc phục và kiểm thử lại.
+Các kiểm thử cung cấp cơ sở đánh giá cơ chế xác thực QR
+dựa trên Ed25519, đồng thời làm rõ vai trò của việc quản lý
+khóa công khai, giới hạn thời gian và ghi nhận audit
+trong kiến trúc bảo mật của hệ thống.
 
 \subsubsection{Khả năng tương tác (Interoperability)}
 

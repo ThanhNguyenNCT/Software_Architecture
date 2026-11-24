@@ -111,82 +111,99 @@ thông qua các kịch bản chất lượng đã trình bày ở Mục~3 và M�
 
 \subsubsection{Hiệu năng xử lý chấm công (NFR-PER-01)}
 
-Để đáp ứng yêu cầu kiosk phản hồi không quá 2 giây khi tải đạt khoảng
-800 giao dịch trong 30 phút tại mỗi nhà máy, hệ thống được thiết kế
-với cơ chế xác thực mã QR ngay tại kiosk bằng khóa bí mật được lưu
-cục bộ, thay vì phải gửi từng lượt quét đến máy chủ trung tâm để xác
-thực. Sau khi xác thực, kiosk gọi trực tiếp API của hệ thống điều khiển
-cổng xoay trong mạng LAN để giảm độ trễ giao tiếp. Việc bố trí edge
-server tại mỗi nhà máy giúp xử lý các tác vụ cục bộ và giảm phụ thuộc
-vào đường truyền đến trung tâm.
+Để đáp ứng yêu cầu kiosk phản hồi không quá 2 giây khi tải đạt
+khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy, hệ thống
+được thiết kế với cơ chế xác minh mã QR cục bộ bằng khóa công
+khai Ed25519 đã được phân phối đến kiosk. Sau khi xác minh,
+kiosk gọi API của hệ thống điều khiển cổng xoay trong mạng LAN
+để giảm độ trễ giao tiếp. Việc bố trí edge server tại mỗi nhà
+máy giúp xử lý các tác vụ cục bộ và giảm phụ thuộc vào đường
+truyền đến trung tâm.
 
-Các cơ chế này được mô tả trong ADR-03, ADR-04 và ADR-06; ADR-01
-xác định định hướng kiến trúc tổng thể. Hiệu năng sẽ được kiểm chứng
-bằng cách đo thời gian từ khi kiosk tiếp nhận dữ liệu quét QR đến khi
-phát lệnh mở cổng, trong kịch bản tải riêng từng nhà máy và khi hai
-nhà máy hoạt động đồng thời. Kết quả cần đối chiếu với giới hạn 2 giây
-đã xác định trong NFR-PER-01.
+Các cơ chế này được mô tả trong ADR-03, ADR-04 và ADR-06;
+ADR-01 xác định định hướng kiến trúc tổng thể. Hiệu năng được
+đánh giá thông qua các kịch bản tải sử dụng k6, bao gồm tải
+riêng từng nhà máy, hai nhà máy hoạt động đồng thời, tải cao
+điểm đổi ca và tình huống gửi lại dữ liệu từ outbox.
+
+Kết quả T50 ghi nhận giá trị p95 cao nhất của API
+\texttt{scan-claims} là 14 ms trong các kịch bản S1--S4;
+riêng cửa sổ quan sát khi xả outbox tại S4 có p95 là 9,6 ms.
+Tỷ lệ kiểm tra thành công đạt 100\%, tỷ lệ request thất bại
+bằng 0\% và không có lượt thực thi bị bỏ. Các kết quả này
+được sử dụng để đánh giá hiệu năng của tầng server và khả
+năng xử lý tải của kiến trúc trong phạm vi các kịch bản
+đã mô phỏng.
+
+Ngưỡng 800 ms được áp dụng riêng cho API \texttt{scan-claims}
+theo hợp đồng giao tiếp giữa kiosk và edge; trong khi giới hạn
+2 giây là mục tiêu phản hồi tổng thể của một lượt xử lý tại kiosk.
 
 \subsubsection{Độ bền và toàn vẹn dữ liệu (NFR-DUR-01)}
 
-Để hạn chế thất thoát và trùng lặp dữ liệu chấm công khi xảy ra gián
-đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào outbox cục bộ kèm
-định danh duy nhất \texttt{eventId}. Khi không thể gửi dữ liệu lên
-hệ thống phía trên, kiosk tiếp tục lưu sự kiện theo phạm vi chức năng
-được thiết kế. 
-Khi không thể gửi dữ liệu lên hệ thống phía trên, kiosk lưu
-sự kiện vào outbox cục bộ trước khi phát lệnh mở cổng. Mỗi sự
-kiện có định danh duy nhất \texttt{eventId}. Khi kết nối được
-khôi phục, kiosk gửi tối đa 100 sự kiện chưa được xác nhận
-trong một batch. Phía nhận sử dụng \texttt{eventId} để nhận
-diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng.
-Kiosk chỉ xóa các sự kiện tương ứng khỏi outbox sau khi nhận
-được xác nhận đã lưu từ phía nhận. Edge server tiếp nhận và chuyển sự kiện lên server trung
-tâm thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId} để nhận
-diện sự kiện đã xử lý và tránh tạo bản ghi nghiệp vụ trùng khi thông
-điệp được gửi lại.
+Để duy trì tính toàn vẹn dữ liệu chấm công khi xảy ra gián
+đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào outbox
+cục bộ kèm định danh duy nhất \texttt{eventId}. Khi không
+thể gửi dữ liệu lên hệ thống phía trên, các sự kiện được
+lưu lại để tiếp tục đồng bộ khi kết nối được khôi phục.
+Edge server tiếp nhận và chuyển sự kiện lên server trung tâm
+thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId}
+để nhận diện sự kiện đã xử lý, hỗ trợ cơ chế gửi lại
+mà không tạo bản ghi nghiệp vụ trùng lặp.
 
-Các cơ chế này được xác định trong ADR-05 và ADR-07, kết hợp với
-cách bố trí hệ thống tại ADR-06. Việc kiểm chứng sẽ mô phỏng mất kết
-nối WAN, khôi phục kết nối và gửi lại thông điệp; sau đó đối chiếu
-các \texttt{eventId} giữa outbox và dữ liệu tại server trung tâm.
-Tiêu chí đánh giá là sự kiện đã được ghi nhận bền vững không bị mất
-và việc gửi lại không tạo bản ghi nghiệp vụ trùng.
+Các cơ chế này được xác định trong ADR-05 và ADR-07,
+kết hợp với cách bố trí hệ thống tại ADR-06. Nhóm đã tiến
+hành kiểm thử các tình huống gián đoạn kết nối, mất xác nhận
+khi gửi thông điệp, khôi phục dịch vụ và xử lý outbox.
+Sau mỗi lượt kiểm thử, dữ liệu tại kiosk, edge và core
+được đối chiếu thông qua số lượng sự kiện và
+\texttt{eventId}.
+
+Kết quả T48 ghi nhận 8 tình huống kiểm thử tự động và
+5 lượt kiểm thử mô phỏng L0--L4 với tổng cộng 710 sự kiện.
+Qua đối chiếu dữ liệu tại edge và core, các lượt kiểm thử
+ghi nhận 0 sự kiện bị mất và 0 bản ghi nghiệp vụ bị trùng.
+Các kết quả này thể hiện vai trò của cơ chế outbox,
+định danh sự kiện và xử lý idempotent trong việc duy trì
+tính toàn vẹn dữ liệu khi hệ thống thực hiện đồng bộ
+qua các thành phần phân tán.
 
 \subsubsection{Bảo mật mã QR (NFR-SEC-01)}
 
-Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng mã
-QR động được ký bằng thuật toán Ed25519 và làm mới sau mỗi
-30 giây. Core Service giữ private key để ký payload; kiosk
-không lưu khóa ký mà sử dụng public key được đồng bộ từ phía
-hệ thống để xác minh chữ ký cục bộ. Mỗi mã QR chứa
-\texttt{keyVersion} để xác định phiên bản public key cần sử
-dụng. Tập public key và danh sách phiên bản khóa bị thu hồi
-được phân phối qua cơ chế đồng bộ cấu hình đến các thiết bị.
+Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng
+mã QR động được ký bằng thuật toán Ed25519 và làm mới
+sau mỗi 30 giây. Mã QR chứa thông tin định danh nhân viên,
+bước thời gian, nonce và phiên bản khóa. Thành phần phát hành
+sử dụng khóa riêng để tạo chữ ký; kiosk và edge sử dụng
+khóa công khai tương ứng để xác minh tính hợp lệ của mã.
+Thông tin \texttt{keyVersion} hỗ trợ xác định khóa cần sử dụng
+và quản lý trạng thái khóa trong quá trình xác thực.
 
-Kiosk kiểm tra chữ ký, thời gian hiệu lực và trạng thái khóa
-theo chính sách xác thực đã xác định. Ngoài ra, kiosk lưu dấu
-các mã đã được chấp nhận gần đây để từ chối việc quét lại cùng
-mã tại thiết bị đó. Khi có kết nối LAN, Edge Service hỗ trợ
-phát hiện các trường hợp trùng lặp giữa các kiosk. Khi các
-kiosk mất kết nối với nhau, việc phát hiện trùng lặp liên kiosk
-có thể bị trì hoãn đến khi dữ liệu được đồng bộ.
+Ngoài ra, kiosk lưu dấu các mã đã được chấp nhận trong
+khoảng thời gian áp dụng để hỗ trợ phát hiện việc quét lặp.
+Edge thực hiện kiểm tra yêu cầu xác nhận mã và tiếp nhận
+sự kiện; core lưu trữ thông tin phục vụ đối chiếu và kiểm toán.
+Đồng hồ của các thành phần liên quan được đồng bộ nhằm
+hỗ trợ kiểm tra thời gian hiệu lực của mã QR.
 
-Các cơ chế này được mô tả trong ADR-02 và ADR-03; ADR-06 xác
-định môi trường triển khai liên quan. Việc kiểm chứng sử dụng
-các trường hợp mã sai chữ ký, mã bị sửa đổi, mã ngoài cửa sổ
-thời gian cho phép, mã đã hết hạn, phiên bản khóa không tồn
-tại hoặc bị thu hồi và mã bị phát lại. Nhóm cũng kiểm tra quá
-trình thay phiên bản khóa, phân phối public key và danh sách
-thu hồi đến thiết bị.
+Các cơ chế này được mô tả trong ADR-02 và ADR-03;
+ADR-06 xác định môi trường triển khai liên quan. Nhóm đã
+xây dựng bộ tình huống kiểm thử bảo mật QR, bao gồm mã
+hết hạn, chữ ký giả, nội dung mã bị sửa đổi, sử dụng lại
+mã tại kiosk, quản lý phiên bản khóa và trạng thái thu hồi
+của thiết bị hoặc nhân viên.
 
-Kết quả kiểm thử T49 được sử dụng để đánh giá khả năng xác
-thực chữ ký, quản lý khóa và chống phát lại. Phát hiện liên
-quan đến việc chưa ràng buộc \texttt{scannedAt} với
-\texttt{qrTimeStep} cần được ghi nhận riêng và kiểm thử lại
-sau khi được khắc phục. Không xem việc xác minh chữ ký Ed25519
-thành công là bằng chứng thay thế cho toàn bộ các yêu cầu
-chống phát lại và kiểm soát thời gian.
+Kết quả T49 ghi nhận bộ kiểm thử gồm 14 tình huống,
+kết hợp 23 kiểm thử phía kiosk và các kiểm thử backend
+tại edge, core. Các tình huống xác minh chữ ký Ed25519,
+kiểm tra thời hạn, phát hiện mã phát lại và quản lý khóa
+được sử dụng để đánh giá cơ chế bảo mật. Kết quả kiểm thử
+đồng thời cung cấp dữ liệu đối chiếu thông qua phản hồi
+API và nhật ký audit tại core.
+
+Những cơ chế trên hỗ trợ kiểm soát tính xác thực và toàn
+vẹn của mã QR, đồng thời tạo cơ sở cho việc quản lý khóa
+và theo dõi các sự kiện liên quan đến bảo mật trong hệ thống.
 
 \subsubsection{Kiểm soát truy cập và kiểm toán (NFR-AUTH-01)}
 

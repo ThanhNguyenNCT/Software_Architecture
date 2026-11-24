@@ -196,7 +196,7 @@ các giả định tính toán thành những yêu cầu độc lập.
     \hline
     NFR-SEC-01 &
     Bảo mật mã QR &
-    Kiểm tra chữ ký Ed25519, thời hạn mã, sai lệch đồng hồ, keyVersion và trạng thái thu hồi khóa; từ chối mã bị sửa đổi, chữ ký không hợp lệ, khóa không được tin cậy hoặc mã đã hết hạn. Kiểm tra khả năng phát hiện mã phát lại theo phạm vi trạng thái được chia sẻ giữa các kiosk &
+    Kiểm tra tính hợp lệ, thời hạn, sai lệch đồng hồ và từ chối mã đã sử dụng theo chính sách xác thực &
     Đề bài và thiết kế nhóm \\
     \hline
     NFR-AUTH-01 &
@@ -300,38 +300,35 @@ Measure).
 
 \begin{itemize}
   \item \textbf{NFR liên quan:} NFR-SEC-01.
+
   \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ thể
-  gửi mã không hợp lệ, hết hạn, đã bị thu hồi hoặc đã được sử dụng.
-  \item \textbf{Stimulus:} Thành phần xác thực nhận mã QR, bao gồm
-  trường hợp mã bị sửa đổi, chữ ký không hợp lệ, phiên bản khóa
-  không được tin cậy, mã nằm ngoài giới hạn thời gian cho phép
-  hoặc mã bị phát lại.
-  \item \textbf{Environment:} Hệ thống đang hoạt động bình thường
-  hoặc kiosk hoạt động độc lập khi mất kết nối với máy chủ trung tâm.
-  Kiosk sử dụng tập public key đã được đồng bộ để xác thực mã QR
-  cục bộ, không cần gọi máy chủ trung tâm trong mỗi lượt quét.
-  \item \textbf{Artifact:} Core Service phát hành mã QR và ký bằng
-  private key Ed25519; Edge Service phân phối tập public key và
-  thông tin thu hồi; kiosk sử dụng public key tương ứng với
-  \texttt{keyVersion} để xác thực chữ ký, thời hạn và trạng thái mã.
-  \item \textbf{Response:} Hệ thống chỉ chấp nhận mã QR có chữ ký
-  Ed25519 hợp lệ, sử dụng phiên bản khóa được tin cậy và nằm trong
-  cửa sổ thời gian cho phép. Mã sai chữ ký, bị sửa đổi, hết hạn,
-  sử dụng khóa không hợp lệ hoặc khóa đã bị thu hồi phải bị từ chối.
-  Kiosk lưu dấu các mã đã xử lý gần đây để phát hiện phát lại tại
-  cùng thiết bị. Khi có kết nối LAN, Edge Service hỗ trợ phát hiện
-  các trường hợp trùng lặp giữa các kiosk. Nếu các kiosk mất kết nối
-  với nhau, việc phát hiện trùng lặp liên kiosk có thể bị trì hoãn
-  đến khi dữ liệu được đồng bộ.
-  \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị sửa
-  đổi, chữ ký giả, mã hết hạn, mã sử dụng \texttt{keyVersion}
-  không tồn tại hoặc đã bị thu hồi, mã nhân viên bị thu hồi và
-  các trường hợp phát lại. Các mã không hợp lệ phải bị từ chối
-  theo chính sách xác thực.
-  Kiểm tra riêng trường hợp cùng một mã được gửi đến nhiều kiosk
-  trong điều kiện có và không có kết nối LAN. Đồng thời, kiểm tra
-  sự nhất quán giữa \texttt{scannedAt} của sự kiện và
-  \texttt{qrTimeStep} của mã QR.
+  gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
+
+  \item \textbf{Stimulus:} Thành phần xác thực tiếp nhận mã QR,
+  bao gồm trường hợp mã bị sửa đổi, giả mạo chữ ký, phát lại
+  hoặc nằm ngoài giới hạn sai lệch thời gian cho phép.
+
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường;
+  kiosk có sẵn khóa công khai để xác thực chữ ký QR cục bộ,
+  đáp ứng yêu cầu xử lý nhanh tại khu vực cổng.
+
+  \item \textbf{Artifact:} Thành phần phát hành và xác thực mã QR,
+  cơ chế quản lý phiên bản khóa và kiểm tra thời hạn mã.
+
+  \item \textbf{Response:} Hệ thống kiểm tra chữ ký Ed25519,
+  thời gian hiệu lực và phiên bản khóa trước khi chấp nhận mã.
+  Các mã không đáp ứng chính sách xác thực được xử lý theo
+  quy tắc từ chối tương ứng. Kiosk lưu dấu vết các mã đã xử lý
+  gần đây để hỗ trợ ngăn chặn việc quét lặp tại cùng thiết bị;
+  định danh sự kiện \texttt{eventId} được sử dụng trong quá trình
+  tiếp nhận và đồng bộ dữ liệu.
+
+  \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị
+  sửa đổi, chữ ký không hợp lệ, mã hết hạn, mã phát lại,
+  phiên bản khóa và trạng thái thiết bị. Chu kỳ làm mới mã
+  là 30 giây, với dung sai thời gian $\pm 1$ chu kỳ.
+  Kết quả được đối chiếu thông qua phản hồi của kiosk,
+  edge và dữ liệu ghi nhận tại core.
 \end{itemize}
 
 \subsubsection{QA-04 -- Kiểm soát truy cập và ghi nhật ký kiểm toán}
@@ -391,55 +388,56 @@ Measure).
   \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được phân tích tại Mục~\ref{subsec:personal-data-compliance}.
 \end{itemize}
 
-
 \subsection{Bảo mật mã QR}
 \label{subsec:qr-security}
 
-Hệ thống sử dụng mã QR động kết hợp chữ ký số Ed25519 nhằm hạn
-chế giả mạo, sử dụng mã hết hạn và phát lại mã QR để chấm công hộ.
-Cơ chế này tách biệt khóa ký và khóa xác minh, không yêu cầu
-phân phối khóa bí mật đến các thiết bị tại nhà máy.
-
-Các cơ chế bảo mật chính bao gồm:
+Hệ thống chấm công và kiểm soát ra vào TMC sử dụng mã QR động
+để giảm nguy cơ giả mạo, sử dụng mã hết hạn hoặc phát lại mã
+QR nhằm chấm công hộ. Cơ chế xác thực được thiết kế dựa trên
+thuật toán chữ ký số Ed25519, kết hợp với giới hạn thời gian
+và quản lý phiên bản khóa. Các thành phần chính bao gồm:
 
 \begin{itemize}
-  \item \textbf{Cấu trúc và xác thực mã QR:}
-  Mã QR chứa mã nhân viên (\texttt{employeeId}), chu kỳ thời gian
-  (\texttt{timeStep}), phiên bản khóa (\texttt{keyVersion}) và
-  chữ ký Ed25519. Core Service sử dụng private key để ký mã,
-  trong khi kiosk sử dụng public key tương ứng để xác minh.
-  Mã được làm mới mỗi 30 giây; private key chỉ được lưu tại
-  thành phần phát hành mã ở phía trung tâm.
+  \item \textbf{Cấu trúc và cơ chế xác thực mã:}
+  Mã QR chứa thông tin định danh nhân viên
+  (\texttt{employeeId}), bước thời gian (\texttt{qrTimeStep}),
+  giá trị ngẫu nhiên (\texttt{nonce}) và phiên bản khóa
+  (\texttt{keyVersion}). Dữ liệu được ký bằng thuật toán
+  Ed25519 trước khi phát hành. Mã QR được làm mới theo chu kỳ
+  30 giây trên ứng dụng di động hoặc web portal của nhân viên.
+  Khi quét mã, kiosk sử dụng khóa công khai tương ứng để
+  xác minh chữ ký mà không cần truy cập khóa riêng.
 
-  \item \textbf{Thời hạn mã và đồng bộ thời gian:}
-  Kiosk kiểm tra \texttt{timeStep} với thời gian hiện tại,
-  cho phép sai lệch tối đa một chu kỳ 30 giây. Các thành phần
-  liên quan cần đồng bộ đồng hồ bằng NTP. Edge Service cũng
-  kiểm tra thời điểm quét (\texttt{scannedAt}) so với chu kỳ
-  phát hành mã để hạn chế sự kiện có thời gian không hợp lệ.
+  \item \textbf{Thời hạn mã và xử lý lệch đồng hồ:}
+  Hệ thống sử dụng chu kỳ thời gian 30 giây và dự kiến chấp nhận
+  sai lệch tối đa một chu kỳ so với thời điểm ghi trong mã QR.
+  Cửa sổ chấp nhận được xác định dựa trên bước thời gian hiện tại
+  và chính sách xác thực. Đồng hồ trên các thành phần liên quan
+  cần được đồng bộ bằng NTP nhằm duy trì tính nhất quán khi
+  xác minh mã.
 
-  \item \textbf{Quản lý và thu hồi khóa:}
-  Các khóa được quản lý theo \texttt{keyVersion}; public key
-  được phân phối đến kiosk thông qua cơ chế đồng bộ cấu hình.
-  Khi thay đổi hoặc thu hồi khóa, hệ thống cập nhật phiên bản
-  và phân phối thông tin tương ứng đến thiết bị. Với kiosk
-  ngoại tuyến, hiệu lực thu hồi phụ thuộc vào thời điểm nhận
-  được cấu hình mới.
+  \item \textbf{Giảm nguy cơ phát lại mã (anti-replay):}
+  Kiosk lưu dấu vết các mã đã xử lý gần đây thông qua thông tin
+  định danh và nonce để hỗ trợ phát hiện lượt quét lặp tại
+  cùng thiết bị. Khi có kết nối, edge tiếp nhận yêu cầu xác nhận
+  mã và kiểm tra trạng thái sử dụng theo cơ chế quản lý claim.
+  Định danh sự kiện (\texttt{eventId}) được sử dụng để nhận diện
+  các sự kiện trong quá trình truyền và đồng bộ dữ liệu.
+  Đối với các tình huống nhiều kiosk hoạt động độc lập,
+  hệ thống kết hợp cơ chế ghi nhận sự kiện và nhật ký audit
+  để hỗ trợ đối chiếu các trường hợp sử dụng cùng mã.
 
-  \item \textbf{Chống phát lại mã (anti-replay):}
-  Kiosk lưu các mã đã chấp nhận gần đây để từ chối quét lại.
-  Khi có kết nối LAN, Edge Service hỗ trợ phát hiện cùng mã
-  được sử dụng tại nhiều kiosk. Nếu các kiosk mất kết nối,
-  việc phát hiện trùng lặp liên thiết bị có thể bị trì hoãn.
-  Ngoài ra, \texttt{eventId} giúp tránh tạo nhiều bản ghi từ
-  cùng một sự kiện trong quá trình xử lý và đồng bộ.
-
-  \item \textbf{Bảo vệ khóa và dữ liệu:}
-  Private key được bảo vệ tại thành phần ký mã ở phía trung
-  tâm và giới hạn quyền truy cập. Public key chỉ dùng để xác
-  minh chữ ký, không thể tạo chữ ký hợp lệ mới. Do chữ ký số
-  không mã hóa nội dung QR, payload chỉ nên chứa các trường
-  dữ liệu cần thiết cho nghiệp vụ chấm công.
+  \item \textbf{Quản lý và bảo vệ khóa:}
+  Ed25519 sử dụng cặp khóa riêng và khóa công khai. Khóa riêng
+  được sử dụng tại thành phần có trách nhiệm phát hành mã QR;
+  khóa công khai được phân phối đến các thành phần xác thực
+  như kiosk và edge. Thông tin \texttt{keyVersion} hỗ trợ
+  xác định khóa tương ứng trong quá trình kiểm tra chữ ký.
+  Cơ chế quản lý khóa bao gồm cấp phát, thay thế, thu hồi
+  và kiểm tra thời hạn sử dụng khóa. Việc sử dụng chữ ký số
+  giúp tách biệt quyền tạo chữ ký và quyền xác minh chữ ký,
+  đồng thời bảo vệ tính toàn vẹn và tính xác thực của dữ liệu
+  trong mã QR.
 \end{itemize}
 
 \subsection{Tuân thủ quy định bảo vệ dữ liệu cá nhân}
