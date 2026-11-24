@@ -1,14 +1,14 @@
 # T50 — Đo tải Device API của edge bằng k6
 
-Issue #52 (TV6). Trạng thái: **đã đo xong ngày 24/11/2026, mọi kịch bản đạt**; kết quả ở mục 9. TV1 lấy số liệu ở mục 9.2 cho Mục 14 "Đo tải (T50)".
+Issue #52 (TV6). Trạng thái: **đã đo xong phần server ngày 24/11/2026, mọi kịch bản đạt**; kết quả ở mục 9. TV1 lấy số liệu ở mục 9.2 cho Mục 14 "Đo tải (T50)". Thời gian phản hồi cả lượt quét ở kiosk (≤ 2 s) **chưa đo**, tách sang issue #112.
 
 ## 1. Mục tiêu và phạm vi
 
-Kiểm chứng NFR-PER-01 / QA-01 (Mục 3) ở phần server mà kiosk gọi: mỗi nhà máy 800 lượt quét trong 30 phút, hai nhà máy chạy đồng thời 1.600 lượt, kiosk phản hồi ≤ 2 s. Thêm hai kịch bản (phương án B đã chọn): tải đỉnh lúc đổi ca và kiosk xả outbox sau khi có mạng lại.
+Kiểm chứng **phần server** của NFR-PER-01 / QA-01 (Mục 3), tức Device API của edge mà kiosk gọi: mỗi nhà máy 800 lượt quét trong 30 phút, hai nhà máy chạy đồng thời 1.600 lượt. Thêm hai kịch bản (phương án B đã chọn): tải đỉnh lúc đổi ca và kiosk xả outbox sau khi có mạng lại.
 
 Không làm trong T50:
 
-- Không đo thời gian xác minh QR cục bộ và camera của kiosk PWA. k6 không chạy được trình duyệt; phần đó thuộc kiosk (T44).
+- Không đo thời gian phản hồi cả lượt quét ở kiosk. QA-01 đo từ khi kiosk nhận dữ liệu QR tới khi hiển thị kết quả, gồm xác minh QR cục bộ, `scan-claims`, ghi outbox IndexedDB, mở cổng và hiển thị. k6 không chạy được trình duyệt, và UI camera của kiosk (T41, PR #97) chưa merge. Mốc 2 s cả lượt vì vậy **chưa đo**; việc đo tách sang issue #112.
 - Không tăng tải tới khi hệ thống vỡ (phương án C). Chỉ làm nếu còn thời gian sau khi xong B.
 - Không sửa backend. Nếu đo ra chậm thì ghi lại và mở issue riêng.
 - Không sửa Mục 14 (TV1) và Mục 3 (TV3). Góp ý bằng comment.
@@ -23,12 +23,13 @@ Ngưỡng do k6 chấm (đặt trong `lib/scenarios.js`, trượt thì k6 thoát
 |---|---|---|
 | `http_req_duration{endpoint:scan-claims,site:…}`: p95 | < 800 ms | Mỗi nhà máy một ngưỡng. Tóm tắt có thêm p50, p90, p99, max |
 | `http_req_duration{endpoint:scan-claims,site:BD,window:flush}`: p95 (chỉ S4) | < 800 ms | Lượt quét trong 30 s đầu kể từ lúc kiosk bắt đầu xả outbox |
+| `scan_claims_over_kiosk_timeout{site:…}` và `{site:BD,window:flush}` (S4) | < 1 % | Tỉ lệ claim quá 800 ms, tức số lượt kiosk thật sẽ chuyển fail-open và mất lớp chống dùng lại mã giữa các kiosk. Chấm thêm tỉ lệ này để kết luận không chỉ dựa vào p95 |
 | `checks{scenario:…}` | > 99 % | Mỗi scenario k6 một ngưỡng, để lỗi của 8 lô outbox không bị hàng nghìn check khác pha loãng. Trượt thì dừng sau 1 phút |
 | `http_req_failed{scenario:…}` | < 1 % | Như trên |
 | `events_accepted{site:…,phase:…}` | ≥ 99 % số sự kiện mong đợi | Số `eventId` edge trả trong `accepted` |
 | `dropped_iterations` | = 0 | k6 không thiếu VU, đủ số lượt quét đã định |
 
-Chỉ báo, không chấm: `http_req_duration` của `events:batch` (gửi nền, không nằm trên đường 2 s), `scan_claims_over_kiosk_timeout` (tỉ lệ claim > 800 ms, tức số lượt kiosk thật sẽ chuyển offline), `backlog_flush_duration` (S4: một kiosk gửi hết outbox tồn mất bao lâu).
+Chỉ báo, không chấm: `http_req_duration` của `events:batch` (gửi nền, không nằm trên đường 2 s), `backlog_flush_duration` (S4: một kiosk gửi hết outbox tồn mất bao lâu).
 
 Đối chiếu DB (`count.sql`, sau khi outbox edge về 0):
 
@@ -47,6 +48,9 @@ Chỉ báo, không chấm: `http_req_duration` của `events:batch` (gửi nền
   - kiosk giả `BD-K03`, `BD-K04`, `LA-K01`…`LA-K04` vào `core.kiosk`, key dạng `t50-kiosk-key-<id>` (hash SHA-256 giống seed dev).
 
   Ảnh chụp cấu hình mang chúng xuống hai edge trong ≤ 60 s. Mọi lệnh trong `run.sh` luôn nhắm project `tmc-t50`, nên không nạp nhầm khóa test vào stack demo.
+- `run.sh` ghép thêm `code/infra/t50/compose.t50.yml` vào `docker-compose.yml`:
+  - bỏ mọi port ra host, vì k6 gọi edge trong network của compose còn `seed` và `count` dùng `compose exec`. Nhờ vậy stack đo tải chạy được khi stack demo hoặc project khác đang giữ 5432, 5672, 8080;
+  - đặt tag image `tmc-backend:t50`, nên `./run.sh up` không ghi đè image `tmc-backend:local` của stack demo.
 - k6 chạy bằng image Docker `grafana/k6:2.4.0` (bản đầu tiên có Ed25519 trong WebCrypto), nối vào network `tmc-t50_default`, gọi `http://backend:8080` và `http://backend-edge2:8080`.
 - Mọi thứ (k6, backend, PostgreSQL, RabbitMQ) chạy trên **một laptop**, nên k6 tranh CPU với hệ thống được đo. Số đo vì vậy là giới hạn trên thận trọng, không phải số của server thật. Cấu hình máy ở mục 9.1.
 
@@ -63,6 +67,8 @@ Mỗi nhà máy giả định **4 kiosk** (4 cổng). Mục 3 chưa có số c�
 | S4 | Quét như S3 ở BD. Ở giây thứ 60, 4 kiosk BD có mạng lại sau 10 phút mất mạng, mỗi kiosk xả 200 sự kiện tồn (`recordedOffline: true`) bằng 2 lô 100 gửi tuần tự | BD | 5 phút | Tồn 540001–540800, quét mới 541001–541800 | Xả outbox không làm `scan-claims` chậm quá 800 ms (cửa sổ `window:flush`); core nhận đủ 800 sự kiện tồn |
 
 Chạy theo thứ tự S0 → S4 trên cùng một stack: tải nhỏ trước, đạt rồi mới tăng. Tổng khoảng 75 phút chạy thật.
+
+**Căn cứ của tải đỉnh S3.** 800 lượt trong 5 phút là khoảng 2,7 lượt/s mỗi nhà máy. Chia cho 4 cổng thì mỗi cổng khoảng 0,67 người/s, tức một người mỗi 1,5 s, gần mức tối đa một cổng xoay cho người đi qua. Vì vậy S3 gần với trần thực tế của lúc đổi ca. Tải rải đều trong 5 phút; đầu ca thật thường dồn lên rồi giảm dần (mô phỏng được bằng `ramping-arrival-rate`), T50 chưa làm.
 
 **Cửa sổ quan sát của S4.** Gửi 800 sự kiện chỉ mất vài giây. Nếu chỉ lấy p95 trên cả 800 lượt quét của 5 phút thì vài lượt rơi vào lúc xả sẽ bị che mất. Vì vậy lượt quét trong 30 s đầu kể từ lúc xả được gắn tag `window:flush` và có ngưỡng p95 riêng. 30 s phủ dư cả lúc kiosk gửi lô lẫn lúc relay của edge (2 s một lần, mỗi lần lặp tới khi outbox rỗng) đẩy 800 dòng outbox lên RabbitMQ trên cùng database. Lần đo ở mục 9 cho thấy hai giai đoạn này chỉ kéo dài khoảng 4–5 s.
 
@@ -111,9 +117,11 @@ Script tách theo trách nhiệm. Mỗi file một việc, `load.js` chỉ ghép
 | `code/infra/t50/lib/scenarios.js` | Bảng S0–S4 dạng dữ liệu, ngưỡng, đổi sang options của k6. Thêm kịch bản không phải sửa logic |
 | `code/infra/t50/qr-selftest.js` | Chạy riêng phần tự kiểm QR, không cần stack |
 | `code/infra/t50/run.sh` | `up`, `seed`, `selftest`, `S0`…`S4`, `count`, `down`; luôn nhắm project `tmc-t50` |
+| `code/infra/t50/compose.t50.yml` | Ghép thêm vào `docker-compose.yml`: bỏ port ra host, tag image `tmc-backend:t50` |
+| `code/infra/t50/results/` | Tóm tắt k6 của các lần chạy lại (gitignored) |
 | `code/infra/t50/seed-loadtest.sql` | TEST ONLY: khóa ký test + 6 kiosk giả |
 | `code/infra/t50/count.sql` | Đối chiếu edge/core theo dải `employeeId`, hai loại độ trễ |
-| `docs/testing/t50/S0…S4-summary.json` | Tóm tắt k6 (`--summary-export`) làm bằng chứng |
+| `docs/testing/t50/S0…S4-summary.json` | Tóm tắt k6 (`--summary-export`) của lượt đo ở mục 9, làm bằng chứng |
 | `docs/testing/t50-do-tai.md` | File này: thiết kế, cách chạy lại, kết quả |
 
 Comment trong code bằng tiếng Việt như `code/infra/t48/kiosk-sim.mjs`; tên biến, hàm bằng tiếng Anh. Không có số "ma thuật": 800 ms, 4 kiosk, mốc 5 phút, cửa sổ 30 s đều là hằng số có tên và ghi nguồn (hợp đồng, giả định).
@@ -151,6 +159,8 @@ Comment trong code bằng tiếng Việt như `code/infra/t48/kiosk-sim.mjs`; t�
 ### 9.2 Số liệu
 
 Chạy ngày 24/11/2026 từ 00:53 đến 02:06 (giờ Việt Nam), lần lượt S0 → S4 trên một stack `tmc-t50` vừa dựng lại từ đầu, commit `52e96f7`. Cả 5 kịch bản đạt mọi ngưỡng (k6 exit 0). Bằng chứng: `docs/testing/t50/<S>-summary.json` (tóm tắt k6) và `docs/testing/t50/<S>-count.txt` (đối chiếu DB). Đơn vị ms.
+
+Ngưỡng `scan_claims_over_kiosk_timeout` < 1 % (mục 2) được thêm sau lượt đo này, theo review PR #110. Vì vậy các file tóm tắt chưa có dòng ngưỡng đó, nhưng metric đã được ghi: `passes` (số lượt quá 800 ms) bằng 0 ở mọi kịch bản, kể cả cửa sổ `window:flush` của S4, nên ngưỡng mới vẫn đạt.
 
 **`scan-claims`** (ngưỡng p95 < 800 ms):
 
@@ -195,8 +205,12 @@ Edge → core gần như phân bố đều từ 0 đến 2 s: sự kiện chờ 
 - Tăng tải từ 0,44 lên 2,7 lượt/s mỗi nhà máy (S1 → S3), hay thêm nhà máy thứ hai (S2), không làm thời gian phản hồi tăng. Ở mức tải này, server chưa phải nút cổ chai.
 - Xả 800 sự kiện tồn cùng lúc (S4) không làm `scan-claims` chậm đi: p95 trong cửa sổ xả là 9,6 ms so với 8,6 ms của cả kịch bản.
 - Lượt chạy khói S0, chạy ngay sau khi backend khởi động, có p99 160 ms và max 217 ms, là vài request đầu lúc JVM và pool kết nối còn nguội. Từ S1 trở đi không còn hiện tượng này.
-- Với ngân sách 2 s của cả lượt quét, phần server (claim khoảng 10 ms) cộng thời gian mở cổng của turnstile-mock (mặc định 120 ms) còn để lại hơn 1,8 s cho xác minh QR cục bộ và hiển thị ở kiosk. Phần kiosk không thuộc T50 (mục 1).
-- Giới hạn: một laptop chạy cả bên tạo tải lẫn hệ thống được đo, và mạng là network ảo của Docker chứ không phải LAN nhà máy. Số liệu chứng minh thiết kế đủ sức ở mức tải đề bài và gấp 6 lần, chưa phải dung lượng tối đa (phương án C chưa làm).
+- **Rủi ro khởi động nguội cho buổi demo.** Khi review, TV1 chạy lại S0 trên máy khác (Linux, Docker 28) ngay sau `up`, `seed` và 70 s chờ ảnh chụp cấu hình. p95 vẫn thấp (BD 41 ms, LA 37 ms), nhưng BD có p99 581 ms và max **798 ms**, LA có max 619 ms, tức sát ngưỡng 800 ms. Trên máy chậm hơn, vài lượt quét đầu sau khi edge khởi động có thể quá 800 ms và kiosk đi nhánh fail-open. Trước buổi demo nên quét vài lượt khởi động sau khi bật backend.
+- Thời gian phản hồi cả lượt quét ở kiosk (≤ 2 s theo QA-01) **chưa đo** (mục 1, issue #112). T50 chỉ cho biết phần server: `scan-claims` p95 dưới 15 ms. Ước tính, không phải số đo: nếu cộng thêm thời gian mở cổng của turnstile-mock (giá trị cấu hình mặc định 120 ms; mock không chạy trong stack đo tải) thì còn hơn 1,8 s cho xác minh QR cục bộ, ghi outbox IndexedDB và hiển thị. Báo cáo không nên ghi mốc 2 s là đã đạt cho tới khi #112 có số đo.
+- Giới hạn:
+  - Một laptop chạy cả bên tạo tải lẫn hệ thống được đo, và mạng là network ảo của Docker chứ không phải LAN nhà máy.
+  - k6 gọi thẳng `http://backend:8080`, không qua proxy HTTPS (nginx, T46) mà điện thoại kiosk thật đi qua. Số đo vì vậy chưa gồm TLS và một chặng proxy.
+  - Số liệu chứng minh thiết kế đủ sức ở mức tải đề bài và gấp 6 lần, chưa phải dung lượng tối đa (phương án C chưa làm).
 
 Một lượt đo trước đó (23/11, 23:38 – 24/11, 00:50) bị bỏ: script của lần chạy bị dừng giữa chừng vẫn chạy ngầm và tạo thêm tải S2–S4 chồng lên. Phép kiểm "0 trùng" của `count.sql` phát hiện ra việc này (số dòng gấp đôi số nhân viên). Lượt đó mọi ngưỡng vẫn đạt, nhưng không dùng làm bằng chứng.
 
@@ -209,12 +223,12 @@ Một lượt đo trước đó (23/11, 23:38 – 24/11, 00:50) bị bỏ: scrip
 
 ## 10. Cách chạy lại
 
-Cần Docker Desktop và Git Bash (hoặc shell Linux/macOS). Không cần cài k6.
+Cần Docker Desktop và Git Bash (hoặc Docker và shell Linux/macOS), Docker Compose 2.24 trở lên. Không cần cài k6. Stack đo tải không mở port nào ra host, nên chạy được cả khi stack demo đang chạy.
 
 ```bash
 cd code/infra/t50
-./run.sh selftest                 # bộ mã hóa QR khớp test vector: 5/5
-./run.sh up                       # dựng stack tmc-t50 (lần đầu build image backend)
+./run.sh selftest                 # bộ mã hóa QR khớp test vector: 5/5; không cần stack
+./run.sh up                       # dựng stack tmc-t50 (lần đầu build image tmc-backend:t50)
 ./run.sh seed                     # khóa test + kiosk giả; chờ khoảng 60 s cho ảnh chụp cấu hình
 ./run.sh S0                       # chạy khói, phải đạt mọi ngưỡng trước khi chạy tiếp
 ./run.sh S1                       # rồi S2, S3, S4
@@ -225,8 +239,11 @@ cd code/infra/t50
 
 Chạy lại một kịch bản trên cùng stack sẽ trùng dải `employeeId` và làm sai số đếm. Muốn chạy lại thì `./run.sh down`, `up`, `seed` rồi chạy từ S0.
 
+Mỗi kịch bản ghi tóm tắt k6 ra `code/infra/t50/results/<S>-summary.json` (gitignored), không ghi đè bằng chứng đã commit trong `docs/testing/t50/`. Muốn thay bằng chứng thì chép tay file từ `results/` sang, rồi sửa số liệu ở mục 9. `run.sh` xóa file tóm tắt cũ trước khi chạy và báo lỗi nếu k6 không ghi được file mới, vì k6 vẫn thoát 0 trong trường hợp đó. Trên Linux, `run.sh` chạy k6 bằng uid của người gọi để ghi được vào thư mục repo.
+
 ## 11. Sau khi chạy
 
 - Sửa issue #52 theo thiết kế này: thêm S2, tỉ lệ lỗi và số sự kiện ghi thành công vào "Xong khi"; ngưỡng 800 ms; phụ thuộc thật là khóa ký (T42), dùng tạm khóa TEST ONLY.
 - Comment cho TV3 (Mục 3, dòng 146–148: "p95 chỉ thành tiêu chí khi nhóm thống nhất cách hiểu 2 s") và TV1 (Mục 14) kèm số liệu.
+- Phần đo thời gian phản hồi cả lượt ở kiosk tách sang issue #112 (review PR #110); "Xong khi" của #52 ghi rõ việc tách này.
 - PR `code/tv6-t50-k6`, ghi `Closes #52`.
