@@ -118,10 +118,10 @@ export function toK6Options(name) {
     };
     Object.assign(thresholds, errorThresholds(k6Name), {
       [`http_req_duration{endpoint:scan-claims,site:${stream.site}}`]: [`p(95)<${KIOSK_CLAIM_TIMEOUT_MS}`],
+      [`scan_claims_over_kiosk_timeout{site:${stream.site}}`]: [overKioskTimeoutThreshold()],
       [`events_accepted{site:${stream.site},phase:live}`]: [`count>=${minAccepted(stream.total)}`],
       // Mảng rỗng: không chấm đạt/trượt, chỉ để k6 đưa chỉ số con này vào bản tóm tắt.
       [`http_req_duration{endpoint:events-batch,site:${stream.site},phase:live}`]: [],
-      [`scan_claims_over_kiosk_timeout{site:${stream.site}}`]: [],
     });
   }
 
@@ -137,8 +137,8 @@ export function toK6Options(name) {
     };
     Object.assign(thresholds, errorThresholds('backlog'), {
       [`http_req_duration{endpoint:scan-claims,site:${site},window:flush}`]: [`p(95)<${KIOSK_CLAIM_TIMEOUT_MS}`],
+      [`scan_claims_over_kiosk_timeout{site:${site},window:flush}`]: [overKioskTimeoutThreshold()],
       [`events_accepted{site:${site},phase:backlog}`]: [`count>=${minAccepted(kiosks * eventsPerKiosk)}`],
-      [`scan_claims_over_kiosk_timeout{site:${site},window:flush}`]: [],
       [`http_req_duration{endpoint:events-batch,site:${site},phase:backlog}`]: [],
       [`backlog_flush_duration{site:${site}}`]: [],
     });
@@ -162,6 +162,12 @@ function errorThresholds(k6ScenarioName) {
     [`checks{scenario:${k6ScenarioName}}`]: [failFast(`rate>${1 - MAX_ERROR_RATE}`)],
     [`http_req_failed{scenario:${k6ScenarioName}}`]: [failFast(`rate<${MAX_ERROR_RATE}`)],
   };
+}
+
+// Claim quá 800 ms thì kiosk thật chuyển fail-open: mở cổng theo kết quả cục bộ, mất lớp chống dùng lại mã giữa
+// các kiosk. Chấm tỉ lệ này cùng mức lỗi < 1 %, không chỉ dựa vào p95.
+function overKioskTimeoutThreshold() {
+  return `rate<${MAX_ERROR_RATE}`;
 }
 
 function minAccepted(expectedEvents) {
