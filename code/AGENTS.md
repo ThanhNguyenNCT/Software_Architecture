@@ -9,14 +9,15 @@ Source for the one module M2 implements end to end: **attendance event recording
 | `backend/` | Skeleton merged (T40, PR #74). Most `/api/**` use cases return 501 until T42–T43 | T42 TV5, T43 TV6 |
 | `kiosk/` | **Not scaffolded** (README only) | T41 TV4 scaffold, T44 TV2+TV3 |
 | `web-portal/` | **Not scaffolded** (README only) | T41 TV4 scaffold, T45 TV4 |
-| `mocks/turnstile-api/`, `mocks/hr-api/` | **Not scaffolded** (README only) | T41 TV6 (turnstile part) |
-| `infra/` | Compose with postgres, rabbitmq, backend, optional edge2 | T46 TV6 |
+| `mocks/turnstile-api/` | Spring Boot app + gate page; `./mvnw -B verify` | T41 TV6 (turnstile part) |
+| `mocks/hr-api/` | **Not scaffolded** (README only, report-only) | — |
+| `infra/` | Compose with postgres, rabbitmq, backend, nginx HTTPS proxy (mkcert certs by hand); kiosk, web-portal, mocks, edge2 behind profiles | T46 TV1 (#48) |
 
 ## Authoritative here vs elsewhere
 
 - API shapes come from `docs/api/openapi.yaml` and `docs/api/turnstile-mock.yaml`, not from code. Change the contract first.
 - Stack and code-architecture choices: `docs/design/tech-stack.md`. UI: `docs/design/DESIGN-SYSTEM.md` and `docs/design/tokens.css`.
-- `code/README.md` (Vietnamese) lists ports: backend 8080, web-portal 5173, kiosk 5174, turnstile-mock 8081, hr-mock 8082, PostgreSQL 5432, RabbitMQ 5672/15672.
+- `code/README.md` (Vietnamese) lists ports: backend 8080, web-portal 5173, kiosk 5174 (Vite dev), turnstile-mock 8081, hr-mock 8082, PostgreSQL 5432, RabbitMQ 5672/15672, proxy 80/443 (web-portal)/8443 (kiosk).
 
 ## Rules
 
@@ -29,7 +30,7 @@ Source for the one module M2 implements end to end: **attendance event recording
 ## Run
 
 ```bash
-cd code/infra && cp .env.example .env && docker compose up -d --build
+cd code/infra && cp .env.example .env && docker compose up -d --build   # needs certs/tmc.pem + tmc-key.pem (mkcert)
 ```
 
-Details: `backend/AGENTS.md`, `infra/AGENTS.md`.
+Details: `backend/AGENTS.md`, `infra/AGENTS.md`, `infra/README.md`.

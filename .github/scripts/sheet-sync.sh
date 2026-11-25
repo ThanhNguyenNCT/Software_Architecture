@@ -67,6 +67,8 @@ case "$event" in
     plan=$(gh issue list -R "$GITHUB_REPOSITORY" --state all --limit 500 --json number,title,labels \
              | jq -c '[.[] | select([.labels[].name] | map(test("^gd[5-8]-")) | any)]')
     tids=$(for n in $nums; do jq -r --argjson n "$n" '.[] | select(.number==$n) | .title' <<<"$plan"; done | grep -oE '^T[0-9]{2,3}' || true)
+    # Task mà PR đóng bằng Closes/Fixes/Resolves; mã chỉ có trong tiêu đề thì PR chỉ liên quan, không làm task Xong
+    closing=$(grep -E '^T' <<<"$tids" | sort -u || true)
     known=$(jq -r '.[].title' <<<"$plan" | grep -oE '^T[0-9]{2,3}' || true)
     for t in $(grep -oE '\bT[0-9]{2,3}\b' <<<"$(jq -r .pull_request.title "$ev")" || true); do
       grep -qx "$t" <<<"$known" && tids=$(printf '%s\n%s' "$tids" "$t")
@@ -79,12 +81,16 @@ case "$event" in
           if [ "$draft" = "true" ]; then add "$tid" "Đang làm" "" "PR #$pr"; else add "$tid" "Chờ review" "" "PR #$pr"; fi ;;
         converted_to_draft) add "$tid" "Đang làm" "" "PR #$pr" ;;
         closed)
-          if [ "$merged" = "true" ]; then add "$tid" "Xong" "" "PR #$pr đã merge"; else add "$tid" "Đang làm" "" ""; fi ;;
+          if [ "$merged" != "true" ]; then add "$tid" "Đang làm" "" ""
+          elif grep -qx "$tid" <<<"$closing"; then add "$tid" "Xong" "" "PR #$pr đã merge"
+          # PR làm một phần (Refs, hoặc mã Txx nằm trong câu như "phần không phụ thuộc T42"): task còn mở.
+          # Chỉ hạ "Chờ review" do chính PR này đặt; task đã Xong (issue đã đóng) thì giữ.
+          else add "$tid" "Đang làm" "" "PR #$pr đã merge, task còn mở" "Chờ review"; fi ;;
       esac
     done ;;
 
   workflow_dispatch|schedule)
-    # Đồng bộ lại toàn bộ: issue đã đóng → Xong; label → người làm.
+    # Đồng bộ lại toàn bộ: issue đã đóng → Xong; issue còn mở mà sheet ghi Xong → Đang làm; label → người làm.
     while IFS= read -r row; do
       tid=$(task_id "$(jq -r .title <<<"$row")"); [ -z "$tid" ] && continue
       is_plan_issue "$(jq -c .labels <<<"$row")" || continue
@@ -93,6 +99,9 @@ case "$event" in
       co=$(co_owner_note "$labels")
       if [ "$(jq -r .state <<<"$row")" = "CLOSED" ] && [ "$(jq -r .stateReason <<<"$row")" = "COMPLETED" ]; then
         add "$tid" "Xong" "$ow" "$co"
+      elif [ "$(jq -r .state <<<"$row")" = "OPEN" ]; then
+        # Issue là nguồn: còn mở thì không thể Xong (sửa các dòng bị PR làm một phần đánh Xong nhầm)
+        add "$tid" "Đang làm" "$ow" "$co" "Xong"
       else
         add "$tid" "" "$ow" "$co"
       fi

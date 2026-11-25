@@ -2,7 +2,7 @@
 
 File này để bất kỳ ai (thành viên mới vào, hoặc trợ lý AI ở phiên làm việc mới) nắm được dự án đang ở đâu mà không phải hỏi lại. README là tài liệu giới thiệu; file này là **trạng thái làm việc**. Cập nhật mục [Trạng thái hiện tại](#trạng-thái-hiện-tại) mỗi khi qua một mốc.
 
-Cập nhật lần cuối: 11/11/2026 (TV1, chốt vai code M2, công nghệ, demo bằng điện thoại).
+Cập nhật lần cuối: 17/11/2026 (TV1, trạng thái sau các PR merge 13–17/11, việc còn chặn, quy ước `Closes`/`Refs`).
 
 ## Dự án trong 5 dòng
 
@@ -123,6 +123,20 @@ Cột "Điểm cần sửa hoặc bổ sung" của tab Giả định là góp ý
 - Gửi HR: kỳ dữ liệu, xác nhận nhận đủ, chống gửi trùng, cảnh báo.
 
 ## Trạng thái hiện tại
+
+**M2 — 17/11/2026**
+
+- Đã merge 13–17/11: #91 + #94 (T44 runtime kiosk), #95 (T47 coverage kiosk), #96 (sửa tràn lề Mục 9, footer M2), #98 + #102 (T49 kiểm thử bảo mật QR, phần không cần T42), #99 (T48 kiểm thử mất kết nối, phần không cần T42), #100 (T46 compose + proxy HTTPS mkcert + seed + README), #101 (T63 bảng phân công M2, phụ lục chạy demo), #103 (script sheet chỉ ghi Xong khi PR có `Closes` hoặc issue đã đóng).
+- Sau #103 đã chạy đồng bộ lại sheet: 7 dòng T42, T44, T46, T47, T48, T49, T63 về "Đang làm" (issue còn mở).
+- T46 thuộc TV1: đã sửa issue #48 và `code/infra/AGENTS.md` (dòng ở khối 12/11 giữ làm lịch sử).
+- Đang chặn:
+  - T42 (TV5, #44) chưa có nhánh; chặn UC-01/UC-05, web-portal và demo đầu cuối.
+  - T41 (TV4 + TV6, #43) trễ hạn từ 12/11; `code/web-portal/` và turnstile-mock chưa có.
+  - PR #97 (kiosk camera) và #92 (Mục 2, 10.1) đang chờ sửa theo review.
+- Chờ nhóm quyết:
+  - Phát hiện F1 trong `docs/testing/t49-bao-mat-qr.md`: edge không so `scannedAt` với `qrTimeStep`. Nếu sửa thì đổi hợp đồng `docs/api/` trước.
+  - Repo đang private nên link GitHub ở trang bìa chưa mở được khi chưa đăng nhập (T63).
+- Quy ước PR từ nay: xong task thì ghi `Closes #n`; làm một phần thì ghi `Refs #n` và không ghi mã task khác trong tiêu đề.
 
 **M2 — 12/11/2026**
 

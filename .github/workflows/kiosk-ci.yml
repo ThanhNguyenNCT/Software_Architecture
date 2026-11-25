@@ -1,0 +1,70 @@
+name: kiosk-ci
+
+# Test kiosk (T47): Vitest (22 vector QR dùng chung với backend, outbox với fake-indexeddb) + typecheck.
+# Chỉ chạy khi có code/kiosk/package.json (khung kiosk vào main qua PR #83 của T44).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/kiosk/**"
+      - "docs/api/test-vectors/**"
+      - ".github/workflows/kiosk-ci.yml"
+  pull_request:
+    paths:
+      - "code/kiosk/**"
+      - "docs/api/test-vectors/**"
+      - ".github/workflows/kiosk-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiosk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: code/kiosk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Có package.json chưa
+        id: present
+        working-directory: .
+        run: |
+          if [ -f code/kiosk/package.json ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "Chưa có code/kiosk/package.json, bỏ qua."; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.present.outputs.run == 'true'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: code/kiosk/package-lock.json
+
+      - name: Install
+        if: steps.present.outputs.run == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.present.outputs.run == 'true'
+        run: npm run typecheck
+
+      # Có script "coverage" (vitest --coverage) thì chạy nó để có số liệu, không thì chạy test thường.
+      - name: Test
+        if: steps.present.outputs.run == 'true'
+        run: |
+          if npm run | grep -q "^  coverage"; then npm run coverage; else npm test; fi
+
+      - name: Coverage summary
+        if: always() && steps.present.outputs.run == 'true' && hashFiles('code/kiosk/coverage/coverage-summary.json') != ''
+        run: |
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const row = k => `| ${k} | ${t[k].pct}% | ${t[k].covered} / ${t[k].total} |`;
+            console.log("## Kiosk coverage (Vitest, v8)\n\n| Chỉ số | % | Đã chạy / tổng |\n|---|---|---|");
+            ["lines", "branches", "functions", "statements"].forEach(k => console.log(row(k)));
+          ' >> "$GITHUB_STEP_SUMMARY"
