@@ -1,0 +1,304 @@
+{
+    "metrics": {
+        "data_received": {
+            "count": 621252,
+            "rate": 2070.902263906236
+        },
+        "http_req_waiting": {
+            "p(95)": 7.96658415,
+            "p(99)": 12.418554620000018,
+            "max": 499.602558,
+            "count": 1608,
+            "avg": 8.650343383084579,
+            "min": 3.900699,
+            "med": 6.179603500000001,
+            "p(90)": 7.459680999999999
+        },
+        "data_sent": {
+            "count": 1071944,
+            "rate": 3573.254100398399
+        },
+        "http_req_failed{scenario:scan-BD}": {
+            "passes": 0,
+            "fails": 1600,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{endpoint:scan-claims,site:BD,window:flush}": {
+            "p(90)": 8.597408600000001,
+            "p(95)": 9.637236549999999,
+            "p(99)": 22.82368729999994,
+            "max": 30.546593,
+            "count": 80,
+            "avg": 7.506859525000001,
+            "min": 4.765353,
+            "med": 7.118138500000001,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_sending": {
+            "avg": 0.049589103233830714,
+            "min": 0.015391,
+            "med": 0.0460435,
+            "p(90)": 0.061613799999999996,
+            "p(95)": 0.07888619999999992,
+            "p(99)": 0.18107527000000034,
+            "max": 1.331158,
+            "count": 1608
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 4
+        },
+        "iteration_duration": {
+            "p(95)": 17.300448199999995,
+            "p(99)": 25.166021400000016,
+            "max": 1030.507659,
+            "count": 805,
+            "avg": 18.983602319254654,
+            "min": 0.10087,
+            "med": 13.628044,
+            "p(90)": 16.2664398
+        },
+        "events_accepted": {
+            "count": 1600,
+            "rate": 5.333493690563535
+        },
+        "http_reqs": {
+            "count": 1608,
+            "rate": 5.360161159016353
+        },
+        "backlog_flush_duration{site:BD}": {
+            "p(90)": 987.4,
+            "p(95)": 987.7,
+            "p(99)": 987.94,
+            "max": 988,
+            "count": 4,
+            "avg": 984.75,
+            "min": 980,
+            "med": 985.5
+        },
+        "backlog_flush_duration": {
+            "p(99)": 987.94,
+            "max": 988,
+            "count": 4,
+            "avg": 984.75,
+            "min": 980,
+            "med": 985.5,
+            "p(90)": 987.4,
+            "p(95)": 987.7
+        },
+        "events_accepted{site:BD,phase:live}": {
+            "rate": 2.6667468452817675,
+            "count": 800,
+            "thresholds": {
+                "count>=792": false
+            }
+        },
+        "vus_max": {
+            "value": 9,
+            "min": 9,
+            "max": 9
+        },
+        "scan_claims_over_kiosk_timeout{site:BD,window:flush}": {
+            "passes": 0,
+            "fails": 80,
+            "value": 0
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "count": 1608,
+            "avg": 0
+        },
+        "iterations": {
+            "count": 805,
+            "rate": 2.6834140130647786
+        },
+        "http_req_duration{endpoint:events-batch,site:BD,phase:live}": {
+            "p(90)": 6.8972146,
+            "p(95)": 7.4893567,
+            "p(99)": 9.30741554,
+            "max": 14.292856,
+            "count": 800,
+            "avg": 5.832014056250002,
+            "min": 4.590285,
+            "med": 5.610671999999999
+        },
+        "http_req_connecting": {
+            "max": 0.443902,
+            "count": 1608,
+            "avg": 0.004810228855721394,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.2959939800000004
+        },
+        "dropped_iterations": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "events_accepted{site:BD,phase:backlog}": {
+            "count": 800,
+            "rate": 2.6667468452817675,
+            "thresholds": {
+                "count>=792": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "count": 1608,
+            "avg": 8.857097215796038,
+            "min": 4.175622,
+            "med": 6.3699525,
+            "p(90)": 7.7417224,
+            "p(95)": 8.267540799999999,
+            "p(99)": 12.562335060000013,
+            "max": 501.06144
+        },
+        "http_req_duration{endpoint:events-batch,site:BD,phase:backlog}": {
+            "p(90)": 500.0794884,
+            "p(95)": 500.5704642,
+            "p(99)": 500.96324484,
+            "max": 501.06144,
+            "count": 8,
+            "avg": 490.104835375,
+            "min": 475.445473,
+            "med": 491.456692
+        },
+        "checks": {
+            "passes": 3216,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_blocked": {
+            "max": 1.428143,
+            "count": 1608,
+            "avg": 0.014107595771144307,
+            "min": 0.003685,
+            "med": 0.0068509999999999995,
+            "p(90)": 0.008580899999999999,
+            "p(95)": 0.009732699999999997,
+            "p(99)": 0.4173472200000001
+        },
+        "scan_claims_over_kiosk_timeout": {
+            "fails": 800,
+            "passes": 0,
+            "value": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1608,
+            "value": 0
+        },
+        "http_req_duration": {
+            "p(99)": 12.562335060000013,
+            "max": 501.06144,
+            "count": 1608,
+            "avg": 8.857097215796038,
+            "min": 4.175622,
+            "med": 6.3699525,
+            "p(90)": 7.7417224,
+            "p(95)": 8.267540799999999
+        },
+        "scan_claims_over_kiosk_timeout{site:BD}": {
+            "passes": 0,
+            "fails": 800,
+            "value": 0
+        },
+        "http_req_receiving": {
+            "min": 0.064303,
+            "med": 0.11774699999999999,
+            "p(90)": 0.2744215,
+            "p(95)": 0.338504649999999,
+            "p(99)": 0.5155499600000008,
+            "max": 0.870166,
+            "count": 1608,
+            "avg": 0.15716472947761181
+        },
+        "http_req_duration{endpoint:scan-claims,site:BD}": {
+            "count": 800,
+            "avg": 7.069702993750004,
+            "min": 4.175622,
+            "med": 6.9769165,
+            "p(90)": 7.9199359000000005,
+            "p(95)": 8.55730715,
+            "p(99)": 10.97893202,
+            "max": 37.051483,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_failed{scenario:backlog}": {
+            "passes": 0,
+            "fails": 8,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "checks{scenario:backlog}": {
+            "passes": 16,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "checks{scenario:scan-BD}": {
+            "passes": 3200,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        }
+    },
+    "root_group": {
+        "groups": {},
+        "checks": {
+            "scan-claims: 201": {
+                "name": "scan-claims: 201",
+                "path": "::scan-claims: 201",
+                "id": "95165f5a58e36db09efd8ad9a78bb2cb",
+                "passes": 800,
+                "fails": 0
+            },
+            "scan-claims: claim thuộc đúng kiosk": {
+                "path": "::scan-claims: claim thuộc đúng kiosk",
+                "id": "dc8659ed889c4edbdbbdbcf144665bdf",
+                "passes": 800,
+                "fails": 0,
+                "name": "scan-claims: claim thuộc đúng kiosk"
+            },
+            "events:batch: 200": {
+                "name": "events:batch: 200",
+                "path": "::events:batch: 200",
+                "id": "7ba315ca82e3eebc622f73d22173381c",
+                "passes": 808,
+                "fails": 0
+            },
+            "events:batch: nhận đủ cả lô": {
+                "id": "051fc8e513ff709986a733fdbf0a2740",
+                "passes": 808,
+                "fails": 0,
+                "name": "events:batch: nhận đủ cả lô",
+                "path": "::events:batch: nhận đủ cả lô"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    }
+}

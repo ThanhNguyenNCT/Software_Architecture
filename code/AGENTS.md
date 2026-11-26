@@ -9,7 +9,8 @@ Source for the one module M2 implements end to end: **attendance event recording
 | `backend/` | Skeleton merged (T40, PR #74). Most `/api/**` use cases return 501 until T42–T43 | T42 TV5, T43 TV6 |
 | `kiosk/` | **Not scaffolded** (README only) | T41 TV4 scaffold, T44 TV2+TV3 |
 | `web-portal/` | **Not scaffolded** (README only) | T41 TV4 scaffold, T45 TV4 |
-| `mocks/turnstile-api/`, `mocks/hr-api/` | **Not scaffolded** (README only) | T41 TV6 (turnstile part) |
+| `mocks/turnstile-api/` | Spring Boot app + gate page; `./mvnw -B verify` | T41 TV6 (turnstile part) |
+| `mocks/hr-api/` | **Not scaffolded** (README only, report-only) | — |
 | `infra/` | Compose with postgres, rabbitmq, backend, nginx HTTPS proxy (mkcert certs by hand); kiosk, web-portal, mocks, edge2 behind profiles | T46 TV1 (#48) |
 
 ## Authoritative here vs elsewhere

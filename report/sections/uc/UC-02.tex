@@ -16,7 +16,7 @@
 \ucstep{1}{Nhân viên trực tiếp khai báo thông tin và lý do với HR/người quản lý hoặc kiểm soát được phân công tại điểm quét.}
 \ucstep{2}{Người cấp tìm hồ sơ theo mã nhân viên, đối chiếu đầy đủ thông tin khai báo và xác minh đúng người.}
 \ucstep{3}{Hệ thống kiểm tra quyền người cấp, phạm vi điểm quét, trạng thái nhân viên và chứng danh. Chỉ tiếp tục khi xác minh đạt.}
-\ucstep{4}{Hệ thống thu hồi mã tạm cũ còn hiệu lực, tạo mã tạm mới ký HMAC, hết hạn sau 24 giờ theo BR-04.}
+\ucstep{4}{Hệ thống thu hồi mã tạm cũ còn hiệu lực, tạo mã tạm mới ký Ed25519 bằng private key của Core Service, hết hạn sau 24 giờ theo BR-04.}
 \ucstep{5}{Người cấp in mã tại điểm quét, kiểm tra bản in và trực tiếp bàn giao cho nhân viên đã được xác minh. Không gửi mã qua email hoặc kênh từ xa.}
 \ucstep{6}{Hệ thống ghi audit: người cấp, nhân viên, điểm quét, lý do, kết quả xác minh, thời điểm cấp và hết hạn. Nhân viên dùng bản in để quét theo UC-20.}
 \ucflow{Luồng thay thế}

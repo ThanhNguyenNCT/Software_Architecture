@@ -1,0 +1,233 @@
+{
+    "metrics": {
+        "http_req_sending": {
+            "count": 1600,
+            "avg": 0.05002235125000002,
+            "min": 0.013948,
+            "med": 0.047175,
+            "p(90)": 0.0681766,
+            "p(95)": 0.09020689999999998,
+            "p(99)": 0.16054923999999993,
+            "max": 0.804098
+        },
+        "iterations": {
+            "count": 800,
+            "rate": 0.4444690157358896
+        },
+        "vus_max": {
+            "value": 5,
+            "min": 5,
+            "max": 5
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(90)": 11.991961500000002,
+            "p(95)": 13.428395,
+            "p(99)": 18.157610339999998,
+            "max": 30.332878,
+            "count": 1600,
+            "avg": 9.211754082499992,
+            "min": 5.612341,
+            "med": 8.784098
+        },
+        "iteration_duration": {
+            "avg": 19.534107416250013,
+            "min": 13.514591,
+            "med": 18.319659,
+            "p(90)": 25.093716999999998,
+            "p(95)": 27.334124399999986,
+            "p(99)": 34.189928309999985,
+            "max": 55.015466,
+            "count": 800
+        },
+        "http_req_blocked": {
+            "med": 0.0065875,
+            "p(90)": 0.008410400000000004,
+            "p(95)": 0.009727499999999998,
+            "p(99)": 0.41037234999999994,
+            "max": 2.099315,
+            "count": 1600,
+            "avg": 0.015265494999999976,
+            "min": 0.003363
+        },
+        "http_req_duration": {
+            "p(95)": 13.428395,
+            "p(99)": 18.157610339999998,
+            "max": 30.332878,
+            "count": 1600,
+            "avg": 9.211754082499992,
+            "min": 5.612341,
+            "med": 8.784098,
+            "p(90)": 11.991961500000002
+        },
+        "scan_claims_over_kiosk_timeout": {
+            "passes": 0,
+            "fails": 800,
+            "value": 0
+        },
+        "http_req_duration{endpoint:scan-claims,site:BD}": {
+            "p(90)": 12.337348300000002,
+            "p(95)": 13.599762449999997,
+            "p(99)": 18.67441921,
+            "max": 27.622397,
+            "count": 800,
+            "avg": 9.826233381250015,
+            "min": 6.363286,
+            "med": 9.3717455,
+            "thresholds": {
+                "p(95)<800": false
+            }
+        },
+        "http_req_receiving": {
+            "p(90)": 0.5036002,
+            "p(95)": 0.6239755499999996,
+            "p(99)": 0.9356993999999998,
+            "max": 2.717003,
+            "count": 1600,
+            "avg": 0.24702872125000014,
+            "min": 0.061637,
+            "med": 0.1588145
+        },
+        "checks": {
+            "passes": 3200,
+            "fails": 0,
+            "value": 1
+        },
+        "http_reqs": {
+            "rate": 0.8889380314717792,
+            "count": 1600
+        },
+        "http_req_waiting": {
+            "min": 5.477605,
+            "med": 8.5013425,
+            "p(90)": 11.504565000000001,
+            "p(95)": 12.848979649999999,
+            "p(99)": 17.36069035,
+            "max": 30.201877,
+            "count": 1600,
+            "avg": 8.914703010000009
+        },
+        "events_accepted{site:BD,phase:live}": {
+            "count": 800,
+            "rate": 0.4444690157358896,
+            "thresholds": {
+                "count>=792": false
+            }
+        },
+        "vus": {
+            "value": 0,
+            "min": 0,
+            "max": 0
+        },
+        "dropped_iterations": {
+            "rate": 0,
+            "count": 0,
+            "thresholds": {
+                "count==0": false
+            }
+        },
+        "http_req_failed{scenario:scan-BD}": {
+            "passes": 0,
+            "fails": 1600,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "scan_claims_over_kiosk_timeout{site:BD}": {
+            "passes": 0,
+            "fails": 800,
+            "value": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1600,
+            "value": 0
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0.29360575,
+            "max": 0.489248,
+            "count": 1600,
+            "avg": 0.00428873125,
+            "min": 0,
+            "med": 0,
+            "p(90)": 0
+        },
+        "data_received": {
+            "count": 587482,
+            "rate": 326.3969328781899
+        },
+        "http_req_duration{endpoint:events-batch,site:BD,phase:live}": {
+            "avg": 8.597274783749993,
+            "min": 5.612341,
+            "med": 7.9622934999999995,
+            "p(90)": 11.5171829,
+            "p(95)": 12.97744285,
+            "p(99)": 17.705833319999996,
+            "max": 30.332878,
+            "count": 800
+        },
+        "checks{scenario:scan-BD}": {
+            "passes": 3200,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "events_accepted": {
+            "rate": 0.4444690157358896,
+            "count": 800
+        },
+        "data_sent": {
+            "count": 760000,
+            "rate": 422.2455649490951
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "count": 1600,
+            "avg": 0,
+            "min": 0,
+            "med": 0
+        }
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "scan-claims: 201": {
+                "id": "95165f5a58e36db09efd8ad9a78bb2cb",
+                "passes": 800,
+                "fails": 0,
+                "name": "scan-claims: 201",
+                "path": "::scan-claims: 201"
+            },
+            "scan-claims: claim thuộc đúng kiosk": {
+                "fails": 0,
+                "name": "scan-claims: claim thuộc đúng kiosk",
+                "path": "::scan-claims: claim thuộc đúng kiosk",
+                "id": "dc8659ed889c4edbdbbdbcf144665bdf",
+                "passes": 800
+            },
+            "events:batch: 200": {
+                "path": "::events:batch: 200",
+                "id": "7ba315ca82e3eebc622f73d22173381c",
+                "passes": 800,
+                "fails": 0,
+                "name": "events:batch: 200"
+            },
+            "events:batch: nhận đủ cả lô": {
+                "id": "051fc8e513ff709986a733fdbf0a2740",
+                "passes": 800,
+                "fails": 0,
+                "name": "events:batch: nhận đủ cả lô",
+                "path": "::events:batch: nhận đủ cả lô"
+            }
+        },
+        "name": ""
+    }
+}
