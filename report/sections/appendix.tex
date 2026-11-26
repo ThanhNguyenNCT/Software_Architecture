@@ -58,4 +58,78 @@ khi đó là cách gọi thông dụng trong ngành.
 
 \section{Hướng dẫn chạy demo}\label{sec:run-guide}
 
-\todo{T63: Yêu cầu máy (JDK 21, Docker, Node), clone repo, cp .env.example .env, docker compose up, cài CA mkcert lên điện thoại, mở web-portal và kiosk bằng IP LAN, tài khoản demo. Lấy từ code/README.md và code/backend/README.md.}
+% T63 (M2) · Phụ trách: TV1 · Cập nhật: 17/11/2026
+% Rút gọn từ code/infra/README.md; chi tiết và xử lý sự cố để trong README.
+Demo chạy toàn bộ hệ thống trên một laptop và dùng hai điện thoại: điện
+thoại A mở web-portal để hiện mã QR động, điện thoại B mở kiosk PWA để quét
+bằng camera. Trình duyệt chỉ cho dùng camera trên HTTPS, nên điện thoại đi
+qua một proxy nginx dùng chứng chỉ do mkcert tạo; trang, \texttt{/api} và
+\texttt{/gates} cùng một địa chỉ. Hướng dẫn đầy đủ, kể cả xử lý sự cố, nằm
+trong \ghsrc{code/infra/README.md}{code/infra/README.md}.
+
+\subsection*{Yêu cầu}
+\begin{itemize}
+  \item Laptop: Docker Desktop, Git, mkcert. Chỉ cần JDK 21 và Node.js khi
+    muốn chạy kiểm thử hoặc sửa mã.
+  \item Hai điện thoại Android (Chrome) hoặc iOS (Safari) có camera.
+  \item Một mạng chỉ gồm laptop và hai điện thoại, ví dụ hotspot của một điện
+    thoại. Không nên dùng Wi-Fi công cộng: phải mở cổng của laptop cho mạng đó,
+    và nhiều mạng công cộng chặn các máy kết nối với nhau.
+\end{itemize}
+
+\subsection*{Các bước}
+{\raggedright
+\begin{enumerate}
+  \item Lấy mã nguồn: \texttt{git clone} repo ở trang bìa, vào thư mục
+    \texttt{code/infra}.
+  \item Lấy IP của laptop trong mạng demo (\texttt{ipconfig}), gọi là
+    \texttt{<IP>}. Mở cổng 80, 443, 8443 cho mạng đó (lệnh PowerShell
+    trong README, mục 1).
+  \item Tạo chứng chỉ bằng hai lệnh dưới, rồi chép \texttt{rootCA.pem}
+    vào \texttt{certs/}. Không chép \texttt{rootCA-key.pem}.
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+mkcert -install
+mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP> localhost 127.0.0.1
+\end{lstlisting}
+  \item Chạy hệ thống:
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+cp .env.example .env
+docker compose up -d --build
+\end{lstlisting}
+    Backend sẵn sàng sau khoảng 20--40 giây; kiểm tra bằng
+    \url{https://<IP>/actuator/health}.
+  \item Trên cả hai điện thoại, mở \url{http://<IP>/rootCA.pem} và cài
+    chứng chỉ gốc (iOS cần bật thêm \emph{full trust}).
+  \item Điện thoại B mở \url{https://<IP>:8443} (kiosk), cho phép camera.
+    Điện thoại A mở \url{https://<IP>} (web-portal), đăng nhập bằng tài
+    khoản demo.
+  \item Đưa mã QR của A vào camera của B: kiosk kiểm tra chữ ký, ghi sự kiện
+    vào outbox rồi mở cổng; trang cổng mô phỏng của turnstile-mock hiện cổng
+    mở.
+  \item Mất kết nối: dừng backend, kiosk vẫn quét và mở cổng, sự kiện nằm
+    chờ trong outbox; bật lại thì kiosk tự đồng bộ. Dòng cuối chạy thêm
+    edge thứ hai (nhà máy Long An).
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+docker compose stop backend
+docker compose start backend
+docker compose --profile edge2 up -d
+\end{lstlisting}
+\end{enumerate}}
+
+\subsection*{Dữ liệu mẫu}
+Dữ liệu demo được nạp tự động và công khai, không phải thông tin bí mật.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|X|}
+\hline
+\rowcolor{gray!20}\textbf{Loại} & \textbf{Giá trị} \\ \hline
+Tài khoản web-portal & \texttt{E001}, \texttt{E002}, \texttt{E003} (nhân viên), \texttt{G001} (bảo vệ), \texttt{A001} (quản trị); mật khẩu \texttt{dev-password} \\ \hline
+Nhân viên đã bị thu hồi & \texttt{E900}, kiosk từ chối mọi mã của nhân viên này \\ \hline
+Kiosk & \texttt{BD-K01} ở cổng \texttt{BD-G01}, \texttt{BD-K02} ở cổng \texttt{BD-G02}, nhà máy Bình Dương \\ \hline
+\end{tabularx}
+\caption{Dữ liệu mẫu dùng cho demo}\label{tab:demo-seed}
+\end{table}
+
+\todo{T68: Chạy lại toàn bộ các bước trên từ một bản clone mới sau khi T42, kiosk (PR \#97) và web-portal được merge; sửa bước nào lệch.}

@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import vn.edu.hcmut.tmc.edgesync.EdgeConfigPublisher;
 import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
@@ -73,6 +74,9 @@ class TmcApplicationTests {
 
     @Autowired
     EdgeConfigPublisher publisher;
+
+    @Autowired
+    RabbitMQContainer rabbit;
 
     MockMvc mvc;
 
@@ -387,6 +391,63 @@ class TmcApplicationTests {
                         "SELECT count(*) FROM edge.outbox WHERE event_id = CAST(:id AS uuid) AND published_at IS NOT NULL")
                 .param("id", id).query(Integer.class).single() == 1);
         assertThat(countWhere("core.attendance_event", id, id)).isEqualTo(1);
+    }
+
+    /**
+     * T48 điểm đứt (c), chặng edge → trung tâm: broker không phản hồi (container RabbitMQ bị pause) trong lúc
+     * edge vẫn nhận lô từ kiosk. Edge vẫn trả 200 và giữ sự kiện trong edge.outbox; core không nhận gì. Broker
+     * trở lại thì relay tự gửi hết (có thể gửi lại các message đã ra socket nhưng chưa có confirm), core có
+     * đúng một dòng cho mỗi eventId: 0 mất, 0 trùng.
+     */
+    @Test
+    void brokerOutageKeepsEventsInEdgeOutboxAndRelaysEachOnceAfterRecovery() throws Exception {
+        int n = 20;
+        List<String> ids = new java.util.ArrayList<>();
+        StringBuilder batch = new StringBuilder("{\"events\":[");
+        for (int i = 0; i < n; i++) {
+            String id = UUID.randomUUID().toString();
+            ids.add(id);
+            String code = freshCode(100042, 1);
+            long step = vn.edu.hcmut.tmc.qr.domain.QrCodec.decode(code).payload().timeStep();
+            batch.append(i == 0 ? "" : ",").append(i % 4 == 3
+                    ? event(id, "T-G01", 100042, code, "DENIED", "qr-expired")
+                            .replace("\"qrTimeStep\":59811960", "\"qrTimeStep\":" + step)
+                    : eventAt(id, 100042, code, step));
+        }
+        String body = batch.append("]}").toString();
+        var docker = rabbit.getDockerClient();
+
+        docker.pauseContainerCmd(rabbit.getContainerId()).exec();
+        try {
+            mvc.perform(kioskPost("/api/kiosk/events:batch", body))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accepted.length()").value(n))
+                    .andExpect(jsonPath("$.rejected.length()").value(0));
+            // Nhiều lượt relay (2 s/lượt, chờ confirm 5 s) trôi qua mà không dòng nào được đánh dấu đã gửi.
+            await().during(Duration.ofSeconds(8)).atMost(Duration.ofSeconds(12))
+                    .until(() -> countIn("edge.outbox", ids, "published_at IS NULL") == n);
+            assertThat(countIn("core.attendance_event", ids, "true")).isZero();
+        } finally {
+            docker.unpauseContainerCmd(rabbit.getContainerId()).exec();
+        }
+
+        await().atMost(Duration.ofSeconds(60))
+                .until(() -> countIn("edge.outbox", ids, "published_at IS NULL") == 0
+                        && countIn("core.attendance_event", ids, "true") == n);
+        // Kiosk gửi lại cả lô (mất ack ở điểm đứt b) sau khi mọi thứ đã về: chỉ thành duplicates.
+        mvc.perform(kioskPost("/api/kiosk/events:batch", body))
+                .andExpect(jsonPath("$.accepted.length()").value(0))
+                .andExpect(jsonPath("$.duplicates.length()").value(n));
+        await().during(Duration.ofSeconds(5)).atMost(Duration.ofSeconds(8))
+                .until(() -> countIn("core.attendance_event", ids, "true") == n);
+        assertThat(countIn("edge.edge_event", ids, "true")).isEqualTo(n);
+        assertThat(jdbc.sql("SELECT count(DISTINCT event_id) FROM core.attendance_event WHERE event_id::text IN (:ids)")
+                .param("ids", ids).query(Integer.class).single()).isEqualTo(n);
+    }
+
+    private int countIn(String table, List<String> ids, String condition) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE event_id::text IN (:ids) AND " + condition)
+                .param("ids", ids).query(Integer.class).single();
     }
 
     /** T43: claim mới 201; cùng kiosk + cùng eventId 201 claim gốc; khác eventId hoặc khác kiosk 409. */

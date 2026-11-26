@@ -41,7 +41,10 @@ check "PR draft, mã task trong tiêu đề → Đang làm" pull_request \
   '[{"id":"T42","status":"Đang làm","note":"PR #90"}]'
 check "merge PR → Xong" pull_request \
   '{"action":"closed","pull_request":{"number":90,"draft":false,"merged":true,"title":"feat(backend): T42 ký QR","body":"fixes #39"}}' \
-  '[{"id":"T37","status":"Xong","note":"PR #90 đã merge"},{"id":"T42","status":"Xong","note":"PR #90 đã merge"}]'
+  '[{"id":"T37","status":"Xong","note":"PR #90 đã merge"},{"id":"T42","status":"Đang làm","note":"PR #90 đã merge, task còn mở","onlyIfStatus":"Chờ review"}]'
+check "merge PR làm một phần (Refs, Txx trong câu) → không Xong" pull_request \
+  '{"action":"closed","pull_request":{"number":98,"draft":false,"merged":true,"title":"test: T37 bảo mật (phần không phụ thuộc T42)","body":"Refs #39"}}' \
+  '[{"id":"T37","status":"Đang làm","note":"PR #98 đã merge, task còn mở","onlyIfStatus":"Chờ review"},{"id":"T42","status":"Đang làm","note":"PR #98 đã merge, task còn mở","onlyIfStatus":"Chờ review"}]'
 check "PR không gắn task → bỏ qua" pull_request \
   '{"action":"closed","pull_request":{"number":91,"draft":false,"merged":true,"title":"chore: dọn","body":"không có"}}' '[]'
 
@@ -49,5 +52,8 @@ printf '{}' > "$tmp/ev.json"
 all=$(GITHUB_EVENT_NAME=workflow_dispatch GITHUB_EVENT_PATH="$tmp/ev.json" bash ./sheet-sync.sh | sed -n 's/^UPDATES_JSON=//p')
 cnt=$(jq '[.[] | select(.id|test("^T(3[6-9]|[4-6][0-9])$"))] | length' <<<"$all")
 if [ "$cnt" -ge 34 ]; then echo "PASS đồng bộ toàn bộ ($cnt task)"; else echo "FAIL đồng bộ toàn bộ: $cnt task"; fail=1; fi
+# Issue còn mở thì chỉ hạ Xong → Đang làm, không đụng trạng thái khác
+bad=$(jq '[.[] | select(.status == "Đang làm" and .onlyIfStatus != "Xong")] | length' <<<"$all")
+if [ "$bad" -eq 0 ]; then echo "PASS issue mở chỉ hạ Xong → Đang làm"; else echo "FAIL $bad task mở bị đặt Đang làm vô điều kiện"; fail=1; fi
 
 exit $fail

@@ -18,7 +18,7 @@ Trình duyệt chỉ cho dùng camera (`getUserMedia`) trên HTTPS, nên điện
 | `rabbitmq` | Có | `5672`, UI `15672` | |
 | `kiosk` | Profile `kiosk` | (qua proxy `:8443`) | Chờ T41 (PR #97) và T44, xem mục [Frontend](#frontend) |
 | `web-portal` | Profile `portal` | (qua proxy `:443`) | Chờ T41 và T45 |
-| `turnstile-mock` | Profile `turnstile` | `127.0.0.1:8081` | Chờ T41 phần turnstile thêm mã nguồn + Dockerfile |
+| `turnstile-mock` | Luôn chạy | `127.0.0.1:8081` | Trang cổng 3D `http://localhost:8081/`, panel `?panel=1` (T41) |
 | `hr-mock` | Profile `hr` | `127.0.0.1:8082` | Chỉ giữ chỗ, HR export chỉ mô tả trong báo cáo |
 | `backend-edge2`, `postgres-edge2` | Profile `edge2` | `127.0.0.1:8090` | Edge thứ hai, nhà máy `LA` |
 
@@ -39,13 +39,15 @@ Hai frontend dùng hai cổng (hai origin) vì cả hai là SPA/PWA có scope `/
 ## 1. Chuẩn bị (làm một lần)
 
 1. Docker Desktop đang chạy.
-2. Laptop và hai điện thoại cùng một Wi-Fi. Trên Windows, đặt mạng Wi-Fi đó là **Private** (Settings → Network & internet → Wi-Fi → tên mạng → Network profile type → Private).
+2. Laptop và hai điện thoại cùng một mạng **chỉ có máy của nhóm**: hotspot của một điện thoại (khuyên dùng, cả hôm demo trên lớp) hoặc Wi-Fi nhà. **Không dùng Wi-Fi quán cà phê, trường**: phải mở cổng laptop cho cả mạng đó, và các mạng này thường bật "client isolation" nên điện thoại vẫn không vào được laptop. Không cần đổi mạng sang Private; rule firewall ở bước 4 chỉ mở 3 cổng cho máy cùng mạng con.
 3. Lấy IP LAN của laptop: `ipconfig`, dòng `IPv4 Address` của card Wi-Fi (ví dụ `192.168.1.23`). Bên dưới gọi là `<IP>`.
 4. Cho điện thoại vào được cổng của laptop. Windows thường hỏi khi Docker mở cổng lần đầu; nếu điện thoại không vào được, mở PowerShell **Run as administrator**:
 
    ```powershell
-   New-NetFirewallRule -DisplayName "TMC demo proxy" -Direction Inbound -Protocol TCP -LocalPort 80,443,8443 -Action Allow -Profile Private
+   New-NetFirewallRule -DisplayName "TMC demo proxy" -Direction Inbound -Protocol TCP -LocalPort 80,443,8443 -RemoteAddress LocalSubnet -Action Allow -Profile Public,Private
    ```
+
+   Demo xong thì xóa: `Remove-NetFirewallRule -DisplayName "TMC demo proxy"`.
 
 ## 2. Cert HTTPS (mkcert)
 
@@ -174,7 +176,7 @@ Không service nào có restart policy: container chỉ chạy khi tự `up`/`st
 |---|---|
 | `proxy` thoát ngay, log "Thiếu cert HTTPS" | Làm mục 2, tên file đúng `certs/tmc.pem`, `certs/tmc-key.pem` |
 | Điện thoại báo kết nối không riêng tư | Chưa cài/tin root CA (iOS: bật full trust), hoặc cert tạo cho IP cũ |
-| Điện thoại không mở được trang, laptop thì được | Firewall (mục 1.4), mạng Wi-Fi đang là Public, hoặc Wi-Fi có "client isolation" (dùng hotspot điện thoại) |
+| Điện thoại không mở được trang, laptop thì được | Chưa có rule firewall ở mục 1.4, hoặc Wi-Fi có "client isolation" (dùng hotspot điện thoại) |
 | Camera không bật | Phải mở bằng `https://`, không dùng `http://` hay IP không có trong cert |
 | `bind: address already in use` | Đổi cổng trong `.env` hoặc `docker-compose.override.yml` |
 | Flyway báo checksum sai | `V1__baseline.sql` đã đổi: `docker compose down -v` rồi chạy lại |

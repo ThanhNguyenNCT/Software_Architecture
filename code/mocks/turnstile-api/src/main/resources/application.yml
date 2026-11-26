@@ -1,0 +1,16 @@
+# turnstile-mock: giả lập cổng xoay cho demo (T41). Hợp đồng: docs/api/turnstile-mock.yaml.
+# Ghi đè mặc định bằng biến môi trường TURNSTILE_DEFAULT_LATENCY_MS, TURNSTILE_DEFAULT_FAILURE_RATE
+# (dùng placeholder vì relaxed binding không ánh xạ hai biến này vào khóa có dấu gạch).
+spring:
+  application.name: turnstile-mock
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+server:
+  port: 8081
+  shutdown: graceful
+turnstile:
+  default-latency-ms: ${TURNSTILE_DEFAULT_LATENCY_MS:120}
+  default-failure-rate: ${TURNSTILE_DEFAULT_FAILURE_RATE:0}
+  open-duration: 3s
+  sse-ping-interval: 15s
+  idempotency-capacity: 10000
