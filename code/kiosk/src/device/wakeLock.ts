@@ -74,7 +74,8 @@ export function createScreenWakeLock(deps: ScreenWakeLockDeps = {}): ScreenWakeL
         set('active');
       } catch {
         // NotAllowedError: tab ẩn, chế độ tiết kiệm pin hoặc chính sách trình duyệt.
-        set('denied');
+        // Đã stop() trong lúc chờ thì giữ nguyên 'idle'.
+        if (running) set('denied');
       } finally {
         pending = null;
       }

@@ -4,5 +4,6 @@ export {
   parseKioskParams,
   type CameraFacing,
   type KioskParams,
+  type KioskParamsError,
 } from './kioskParams';
 export { createScreenWakeLock, type ScreenWakeLock, type ScreenWakeLockDeps, type WakeLockState } from './wakeLock';

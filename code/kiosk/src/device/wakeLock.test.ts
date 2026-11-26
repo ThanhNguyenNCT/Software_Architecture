@@ -119,6 +119,18 @@ describe('createScreenWakeLock', () => {
     expect(lock.state()).toBe('idle');
   });
 
+  it('stop trong lúc đang chờ xin khóa mà bị từ chối → vẫn idle, không chuyển denied', async () => {
+    const f = fakes();
+    let reject!: (e: unknown) => void;
+    f.wakeLock.request.mockImplementationOnce(() => new Promise((_, r) => (reject = r)));
+    const lock = createScreenWakeLock(f);
+    const started = lock.start();
+    await lock.stop();
+    reject(new DOMException('no', 'NotAllowedError'));
+    await started;
+    expect(lock.state()).toBe('idle');
+  });
+
   it('bỏ subscribe thì không còn nhận trạng thái', async () => {
     const f = fakes();
     const lock = createScreenWakeLock(f);

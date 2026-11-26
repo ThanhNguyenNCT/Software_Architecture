@@ -6,18 +6,35 @@ describe('parseKioskParams', () => {
     expect(parseKioskParams('?kioskId=BD-K01')).toEqual({ ok: true, kioskId: 'BD-K01', facing: 'environment' });
   });
 
-  it('?kioskId= ghi đè giá trị mặc định lúc build', () => {
-    expect(parseKioskParams('?kioskId=LA-K02', 'BD-K01')).toMatchObject({ ok: true, kioskId: 'LA-K02' });
+  it('?kioskId= khớp trạm của bản build → dùng được', () => {
+    expect(parseKioskParams('?kioskId=BD-K01', 'BD-K01')).toMatchObject({ ok: true, kioskId: 'BD-K01' });
   });
 
-  it('không có ?kioskId= thì dùng mặc định', () => {
+  it('?kioskId= khác trạm của bản build → kiosk-id-mismatch (server suy ra trạm từ X-Kiosk-Key)', () => {
+    expect(parseKioskParams('?kioskId=BD-K02', 'BD-K01')).toEqual({
+      ok: false,
+      reason: 'kiosk-id-mismatch',
+      facing: 'environment',
+    });
+  });
+
+  it('không có ?kioskId= thì dùng trạm của bản build', () => {
     expect(parseKioskParams('', 'BD-K01')).toMatchObject({ ok: true, kioskId: 'BD-K01' });
     expect(parseKioskParams('?cam=front', ' BD-K01 ')).toMatchObject({ ok: true, kioskId: 'BD-K01' });
   });
 
   it('thiếu cả URL và mặc định → kiosk-id-missing', () => {
     expect(parseKioskParams('')).toEqual({ ok: false, reason: 'kiosk-id-missing', facing: 'environment' });
-    expect(parseKioskParams('?kioskId=', null)).toMatchObject({ ok: false, reason: 'kiosk-id-missing' });
+    expect(parseKioskParams('', '  ')).toMatchObject({ ok: false, reason: 'kiosk-id-missing' });
+  });
+
+  it('?kioskId= có mặt nhưng rỗng → kiosk-id-invalid, không quay về giá trị build', () => {
+    expect(parseKioskParams('?kioskId=', 'BD-K01')).toMatchObject({ ok: false, reason: 'kiosk-id-invalid' });
+    expect(parseKioskParams('?kioskId=%20', null)).toMatchObject({ ok: false, reason: 'kiosk-id-invalid' });
+  });
+
+  it('giá trị build sai định dạng → kiosk-id-invalid', () => {
+    expect(parseKioskParams('', 'BD K01')).toMatchObject({ ok: false, reason: 'kiosk-id-invalid' });
   });
 
   it('?kioskId= sai định dạng → kiosk-id-invalid, không quay về mặc định', () => {
