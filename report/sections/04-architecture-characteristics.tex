@@ -60,9 +60,13 @@ kiến trúc và thiết kế hệ thống cho TMC:
   cá nhân trong quá trình chấm công.
 
   \item \textbf{Lý do chọn:}
+
   Hạn chế nguy cơ gian lận chấm công hộ, bảo vệ thông tin
   định danh nhân viên và tăng cường khả năng quản lý khóa
-  xác thực trong hệ thống phân tán.
+  xác thực trong hệ thống phân tán. Đặc tính này còn liên quan
+  đến yêu cầu bảo vệ dữ liệu cá nhân theo Nghị định
+  13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và Luật Bảo vệ
+  dữ liệu cá nhân số 91/2025/QH15.
 \end{itemize}
 
 \subsubsection{Khả năng tương tác (Interoperability)}
@@ -131,35 +135,59 @@ Các kịch bản chính bao gồm 800 lượt quét trong 30 phút tại
 một nhà máy, 1.600 lượt quét trong 30 phút tại hai nhà máy
 hoạt động đồng thời, 800 lượt quét trong 5 phút tại mỗi
 nhà máy và tình huống xả 800 sự kiện tồn trong outbox.
+Kịch bản 800 lượt trong 5 phút tương ứng khoảng 6 lần
+thông lượng trung bình của mỗi nhà máy; đây là giả định
+kiểm thử tải đỉnh của T50.
+
 Đối với API \texttt{scan-claims}, ngưỡng đánh giá p95 được
 xác định dưới 800 ms theo hợp đồng giao tiếp giữa kiosk
-và edge. Đây là ngưỡng xử lý của API, được sử dụng cùng
-mục tiêu phản hồi tổng thể không quá 2 giây tại kiosk.
+và edge. Đây là ngưỡng xử lý riêng của API, phù hợp với
+chính sách fail-open khi edge không phản hồi trong thời hạn
+quy định. Ngưỡng này không đồng nghĩa với việc toàn bộ
+lượt quét tại kiosk đã đáp ứng giới hạn 2 giây.
 
 Kết quả kiểm thử T50 ghi nhận:
+
 \begin{itemize}
-  \item Các kịch bản S0--S4 đều hoàn thành theo các ngưỡng
-  kiểm thử đã thiết lập.
-  \item Giá trị p95 cao nhất của API \texttt{scan-claims}
-  trong các kịch bản S1--S4 là 14 ms.
-  \item Trong tình huống xả outbox S4, p95 của các lượt
-  \texttt{scan-claims} trong cửa sổ quan sát là 9,6 ms.
-  \item Tỷ lệ kiểm tra thành công đạt 100\%;
-  \texttt{http\_req\_failed} bằng 0\% và
-  \texttt{dropped\_iterations} bằng 0.
-  \item Số sự kiện được edge tiếp nhận khớp với số sự kiện
-  dự kiến trong từng kịch bản.
+    \item Các kịch bản S0--S4 đều hoàn thành theo các ngưỡng
+    kiểm thử đã thiết lập.
+
+    \item Giá trị p95 cao nhất của API \texttt{scan-claims}
+    trong các kịch bản S1--S4 là 14 ms.
+
+    \item Trong tình huống xả outbox S4, p95 của các lượt
+    \texttt{scan-claims} trong cửa sổ quan sát là 9,6 ms.
+
+    \item Tỷ lệ kiểm tra thành công đạt 100\%;
+    \texttt{http\_req\_failed} bằng 0\% và
+    \texttt{dropped\_iterations} bằng 0.
+
+    \item Số sự kiện được edge tiếp nhận khớp với số sự kiện
+    dự kiến trong từng kịch bản; đối chiếu cơ sở dữ liệu
+    ghi nhận không mất và không trùng sự kiện trong phạm vi
+    các lượt kiểm thử.
+
 \end{itemize}
 
-Ngưỡng 800 ms được áp dụng riêng cho API \texttt{scan-claims}
-theo hợp đồng giao tiếp giữa kiosk và edge; trong khi giới hạn
-2 giây là mục tiêu phản hồi tổng thể của một lượt xử lý tại kiosk.
+Phạm vi đo T50 tập trung vào phần server: k6 gọi trực tiếp
+API edge trong mạng ảo Docker, không đi qua proxy HTTPS.
+Các thành phần kiểm thử, bao gồm k6, backend, PostgreSQL
+và RabbitMQ, cùng chạy trên một laptop. Vì vậy, kết quả
+phản ánh khả năng xử lý của tầng server trong môi trường
+mô phỏng, không phải số đo trên hạ tầng triển khai thực tế.
 
-Kết quả cho thấy API tiếp nhận lượt quét duy trì thời gian
-phản hồi thấp trong phạm vi tải đã mô phỏng, bao gồm cả
+Thời gian toàn lượt quét tại kiosk, từ lúc tiếp nhận dữ liệu
+QR đến khi hiển thị kết quả theo QA-01, chưa được đo trong
+M2. Phép đo này còn bao gồm xác minh Ed25519 cục bộ, ghi
+outbox, gọi hệ thống điều khiển cổng và hiển thị kết quả.
+Việc đo toàn lượt được theo dõi riêng tại issue \#112.
+
+Kết quả T50 cho thấy API tiếp nhận lượt quét duy trì thời
+gian phản hồi thấp trong phạm vi tải đã mô phỏng, bao gồm
 tình huống hai nhà máy hoạt động đồng thời và kiosk gửi
-lại dữ liệu tồn. Các số liệu này là cơ sở để đánh giá
-khả năng xử lý của tầng server trong kiến trúc.
+lại dữ liệu tồn. Các số liệu này là cơ sở đánh giá hiệu năng
+của tầng server, nhưng không được sử dụng thay cho phép đo
+toàn bộ lượt xử lý tại kiosk.
 
 \subsubsection{Độ bền và toàn vẹn dữ liệu
 (Reliability / Data Integrity)}
@@ -181,23 +209,32 @@ tình huống RabbitMQ tạm ngừng hoạt động. Sau khi kết nối
 \texttt{core.attendance\_event}.
 
 Kết quả kiểm thử T48 ghi nhận:
+
 \begin{itemize}
-  \item Đã xây dựng và thực hiện 8 tình huống kiểm thử tự động,
-  bao gồm 7 kiểm thử Vitest và 1 kiểm thử JUnit.
-  \item Đã thực hiện 5 lượt kiểm thử mô phỏng từ L0 đến L4,
-  với tổng cộng 710 sự kiện trong phạm vi các lượt chạy này.
-  \item Dữ liệu tại edge và core được đối chiếu thông qua
-  \texttt{eventId} và thông tin mã QR tương ứng.
-  \item Kết quả đối chiếu ghi nhận 0 sự kiện bị mất và
-  0 bản ghi nghiệp vụ bị trùng trong các lượt kiểm thử.
-  \item Các sự kiện được lưu trong outbox và hàng đợi
-  được tiếp tục xử lý sau khi kết nối hoặc dịch vụ liên quan
-  hoạt động trở lại.
+    \item Đã xây dựng và thực hiện 8 tình huống kiểm thử tự động,
+    bao gồm 7 kiểm thử Vitest và 1 kiểm thử JUnit.
+
+    \item Đã thực hiện 5 lượt kiểm thử mô phỏng từ L0 đến L4,
+    với tổng cộng 710 sự kiện trong phạm vi các lượt chạy này.
+
+    \item Dữ liệu tại edge và core được đối chiếu thông qua
+    \texttt{eventId} và thông tin mã QR tương ứng.
+
+    \item Kết quả đối chiếu ghi nhận 0 sự kiện bị mất và
+    0 bản ghi nghiệp vụ bị trùng trong các lượt kiểm thử.
+
+    \item Các sự kiện được lưu trong outbox và hàng đợi
+    được tiếp tục xử lý sau khi kết nối hoặc dịch vụ liên quan
+    hoạt động trở lại.
+
 \end{itemize}
 
 Kết quả kiểm thử thể hiện vai trò của cơ chế outbox,
 định danh sự kiện và xử lý idempotent trong việc duy trì
 tính toàn vẹn dữ liệu khi hệ thống xảy ra gián đoạn kết nối.
+Các kết quả 0 mất và 0 trùng được giới hạn trong những
+tình huống và lượt chạy đã thực hiện, không được hiểu là
+bảo đảm tuyệt đối cho mọi tình huống vận hành.
 
 \subsubsection{Bảo mật (Security)}
 
@@ -213,61 +250,126 @@ Nhóm xây dựng các tình huống kiểm thử bao gồm mã QR hết hạn,
 chữ ký giả, sửa đổi nội dung mã, sử dụng lại mã tại cùng
 kiosk hoặc nhiều kiosk, thu hồi kiosk, thu hồi nhân viên,
 quản lý phiên bản khóa và kiểm tra dữ liệu sự kiện gửi lên
-edge. Các kết quả được đối chiếu qua phản hồi của kiosk,
-API edge và nhật ký tại core.
+edge.
 
 Kết quả kiểm thử T49 ghi nhận:
+
 \begin{itemize}
-  \item Bộ kiểm thử bảo mật được xây dựng với 14 tình huống,
-  bao quát các trường hợp xác thực chữ ký, thời hạn QR,
-  phát lại mã và quản lý trạng thái khóa.
-  \item Phía kiosk có 23 kiểm thử liên quan đến các tình huống
-  bảo mật QR; phía backend có các kiểm thử tại edge và core
-  để kiểm tra việc tiếp nhận, xác minh và ghi nhận sự kiện.
-  \item Các tình huống chữ ký không hợp lệ, mã hết hạn,
-  phiên bản khóa không phù hợp và thiết bị bị thu hồi
-  được đưa vào quá trình kiểm tra.
-  \item Các tình huống sử dụng cùng mã tại nhiều kiosk
-  được khảo sát kết hợp với cơ chế ghi nhận sự kiện
-  và nhật ký audit tại core.
+    \item Bộ kiểm thử gồm 14 tình huống, trong đó 13 tình huống
+    đạt và 1 tình huống không đạt là C12. C12 ghi nhận việc
+    \texttt{X-Kiosk-Key} và mã QR thật bị lộ; đồng thời, sự kiện
+    \texttt{GRANTED} có trường \texttt{scannedAt} lệch xa thời
+    điểm của mã QR vẫn được edge tiếp nhận do thời gian quét
+    chưa được ràng buộc với \texttt{timeStep} của mã. Đây là
+    lỗi F1. Kiểm thử
+    \texttt{grantedEventWithScannedAtFarFromQrTimeStepIsRejected}
+    hiện được đánh dấu \texttt{@Disabled} để chờ nhóm thống nhất
+    phương án xử lý.
+
+    \item Phía kiosk có 23 kiểm thử trong
+    \texttt{qrSecurity.test.ts}. Phía backend,
+    \texttt{QrSecurityTests} có 7 kiểm thử, trong đó
+    6 kiểm thử đạt và 1 kiểm thử được bỏ qua.
+
+    \item Hai tình huống C6 và C7 được đánh dấu đạt theo tiêu
+    chí kiểm thử hiện tại, nhưng vẫn ghi nhận rủi ro hai kiosk
+    cùng offline có thể chấp nhận cùng một mã QR trong cửa sổ
+    thời gian $\pm 1$ bước, tương ứng tối đa khoảng 90 giây.
+    Trong tình huống này, cả hai kiosk có thể thực hiện mở
+    cổng, tức cổng có nguy cơ mở hai lần cho cùng một mã QR.
+    Việc phát hiện sử dụng trùng chỉ diễn ra sau khi dữ liệu
+    được đồng bộ về core thông qua audit
+    \texttt{ATTENDANCE\_CODE\_REUSED}. Đây là các rủi ro
+    R1, R2 cần được xem xét trong quá trình hoàn thiện cơ chế
+    chống phát lại liên kiosk.
+
+    \item Với tình huống sử dụng cùng mã khi các kiosk hoạt động
+    offline, việc phát hiện được thực hiện sau khi dữ liệu
+    đồng bộ về core thông qua audit
+    \texttt{ATTENDANCE\_CODE\_REUSED}. Đây là rủi ro R1, R2
+    cần được xem xét trong quá trình hoàn thiện cơ chế
+    chống phát lại liên kiosk.
+
 \end{itemize}
 
-Các kiểm thử cung cấp cơ sở đánh giá cơ chế xác thực QR
-dựa trên Ed25519, đồng thời làm rõ vai trò của việc quản lý
-khóa công khai, giới hạn thời gian và ghi nhận audit
-trong kiến trúc bảo mật của hệ thống.
+Kết quả T49 cho thấy phần lớn tình huống kiểm thử bảo mật
+đã đáp ứng tiêu chí tương ứng; đồng thời xác định cụ thể
+vấn đề F1 và các rủi ro R1, R2 cần tiếp tục xử lý. Các kết
+quả này được sử dụng để đánh giá cơ chế xác thực Ed25519,
+quản lý khóa công khai, giới hạn thời gian và kiểm soát
+việc sử dụng lại mã QR trong kiến trúc.
 
 \subsubsection{Khả năng tương tác (Interoperability)}
 
-Khả năng tương tác được kiểm chứng thông qua việc trao đổi dữ liệu giữa
-hệ thống chấm công với Turnstile Control System và hệ thống HR/Payroll.
-Nhóm sử dụng API giả lập hoặc môi trường tích hợp thử nghiệm để kiểm tra
-cấu trúc dữ liệu gửi nhận, kết quả phản hồi, tình huống hết thời gian
-chờ và cơ chế gửi lại yêu cầu khi xảy ra lỗi. Các chỉ số cần theo dõi
-bao gồm tỷ lệ trao đổi dữ liệu thành công, tính chính xác của dữ liệu
-và thời điểm hoàn tất quá trình chuyển dữ liệu. Tiêu chí đánh giá là
-dữ liệu phải tuân thủ hợp đồng giao tiếp đã thống nhất, việc gửi lại
-yêu cầu không tạo bản ghi trùng và dữ liệu chấm công hằng tháng phải
-sẵn sàng trước 12:00 ngày 1 hằng tháng theo yêu cầu nghiệp vụ.
+Khả năng tương tác liên quan đến việc trao đổi dữ liệu giữa
+hệ thống chấm công với hệ thống điều khiển cổng xoay
+(Turnstile Control System) và hệ thống HR/Payroll.
+
+Đối với Turnstile Control System, nhóm đã xây dựng mock
+tại \texttt{code/mocks/turnstile-api/} để hỗ trợ mô phỏng
+giao tiếp giữa kiosk và bộ điều khiển cổng. Tuy nhiên,
+các lượt kiểm thử T48--T50 chưa đo trực tiếp thời gian
+và kết quả của toàn bộ chặng từ kiosk đến lệnh điều khiển
+cổng. Riêng T50 tập trung đo API phía server và không
+dựng turnstile-mock trong stack đo tải.
+
+Đối với HR/Payroll, phần export chưa được hiện thực trong
+phạm vi mã nguồn kiểm thử M2; thư mục
+\texttt{code/mocks/hr-api/} hiện mới có tài liệu README.
+Do đó, chưa có số liệu kiểm thử thực tế về cấu trúc dữ liệu,
+phản hồi xác nhận hoặc thời gian hoàn tất quá trình truyền
+dữ liệu sang HR/Payroll.
+
+Như vậy, trong phạm vi M2, khả năng tương tác đã được
+xác định về mặt thiết kế và có thành phần mock hỗ trợ
+mô phỏng giao tiếp với turnstile, nhưng chưa có kết quả
+đo định lượng cho hai luồng tích hợp đầu cuối. Các phép
+kiểm chứng tiếp theo cần tập trung vào hợp đồng API,
+tính chính xác dữ liệu gửi nhận, xử lý timeout, gửi lại
+yêu cầu và bảo đảm không tạo bản ghi trùng.
 
 \subsubsection{Tính sẵn sàng (Availability)}
 
-Tính sẵn sàng được đánh giá bằng cách mô phỏng tình huống mất kết nối
-WAN trong khi kiosk và edge server cục bộ vẫn hoạt động. Nhóm kiểm tra
-khả năng tiếp tục thực hiện các chức năng chấm công được hỗ trợ, lưu
-các sự kiện phát sinh vào bộ lưu trữ cục bộ và đồng bộ dữ liệu sau khi
-kết nối được khôi phục. Các sự cố mất mạng nội bộ, edge server hoặc
-thiết bị điều khiển cổng được kiểm thử riêng nhằm xác định phạm vi
-chịu lỗi của hệ thống. Tiêu chí đánh giá là hệ thống tiếp tục thực hiện
-được các chức năng cục bộ đã thiết kế khi chỉ mất kết nối WAN, các sự
-kiện được bảo toàn và quá trình đồng bộ được hoàn tất sau khi kết nối
-phục hồi. Kết quả kiểm thử cần phân biệt rõ giữa mất kết nối WAN và
-các sự cố khiến thành phần xử lý cục bộ không còn hoạt động.
+Tính sẵn sàng được đánh giá thông qua khả năng duy trì
+hoạt động của kiosk và edge khi kết nối đến các thành phần
+phía trên bị gián đoạn. Nhóm kiểm tra khả năng tiếp tục
+ghi nhận sự kiện tại kiosk, lưu dữ liệu vào outbox cục bộ
+và đồng bộ dữ liệu sau khi kết nối được khôi phục.
 
-Các kết quả kiểm thử được sử dụng để đánh giá mức độ đáp ứng của thiết
-kế kiến trúc đối với các yêu cầu đã xác định. Đối với những chỉ số chưa
-có ngưỡng định lượng cụ thể trong yêu cầu, chẳng hạn tỷ lệ giao dịch
-thất bại tối đa hoặc thời gian hoàn tất đồng bộ, nhóm cần thống nhất
-tiêu chí chấp nhận trước khi nghiệm thu. Kết quả trong môi trường M2
-là cơ sở kiểm chứng thiết kế, nhưng không thay thế việc đánh giá hệ
-thống trong điều kiện triển khai thực tế tại nhà máy.
+Trong kiểm thử T48, các tình huống L1, L3 và L4 cung cấp
+kết quả liên quan đến khả năng hoạt động khi xảy ra sự cố:
+
+\begin{itemize}
+    \item \textbf{L1 -- Dừng backend trong quá trình quét:}
+    Kiosk vẫn thực hiện mở cổng theo cơ chế xử lý cục bộ.
+    Outbox tăng lên 114 sự kiện trong thời gian gián đoạn,
+    trong đó có 113 sự kiện được ghi nhận ở trạng thái
+    \texttt{recordedOffline}. Sau khi dịch vụ hoạt động trở lại,
+    outbox được xử lý về 0 và 150/150 sự kiện được chuyển
+    đến core.
+
+    \item \textbf{L3 -- Dừng core:}
+    Edge tại Long An tiếp tục tiếp nhận 100 sự kiện và lưu
+    trong hàng đợi bền vững khi core không hoạt động.
+    Sau khi core được khởi động lại, toàn bộ 100 sự kiện
+    được chuyển đến core.
+
+    \item \textbf{L4 -- Dừng RabbitMQ:}
+    Edge vẫn tiếp nhận sự kiện trong thời gian RabbitMQ
+    ngừng hoạt động. Outbox lưu giữ 100 sự kiện chờ gửi;
+    sau khi RabbitMQ hoạt động trở lại, các sự kiện được
+    tiếp tục xử lý và outbox trở về 0.
+
+\end{itemize}
+
+Các kết quả trên cho thấy kiosk và edge có thể duy trì
+một số chức năng cục bộ trong các tình huống gián đoạn
+được kiểm thử. Cơ chế lưu trữ bền vững và đồng bộ lại
+hỗ trợ tiếp tục xử lý các sự kiện sau khi thành phần
+phụ thuộc được khôi phục.
+
+Phạm vi kết quả trên chỉ phản ánh các tình huống L1, L3
+và L4 đã thực hiện trong T48; không được suy rộng thành
+khả năng chịu lỗi đối với mọi sự cố mạng, thiết bị hoặc
+thành phần phần cứng. Các tình huống mất LAN, hỏng edge
+hoặc lỗi thiết bị điều khiển cổng cần được đánh giá riêng.
