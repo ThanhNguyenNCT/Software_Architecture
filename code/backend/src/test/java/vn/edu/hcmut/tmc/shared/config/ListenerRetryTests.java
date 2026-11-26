@@ -97,9 +97,9 @@ class ListenerRetryTests {
 
         send();
 
-        // 1 lần đầu + 3 lần thử lại, chờ 1 + 2 + 4 s
-        await().atMost(Duration.ofSeconds(15)).until(() -> deadLetterCount() == 1);
-        assertThat(calls.get()).isEqualTo(4);
+        // 1 lần đầu + 4 lần thử lại, chờ 1 + 2 + 4 + 8 s
+        await().atMost(Duration.ofSeconds(25)).until(() -> deadLetterCount() == 1);
+        assertThat(calls.get()).isEqualTo(5);
     }
 
     private AtomicInteger listen(IntConsumer onCall) {

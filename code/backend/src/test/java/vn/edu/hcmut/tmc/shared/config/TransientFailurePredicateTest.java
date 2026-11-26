@@ -21,7 +21,20 @@ class TransientFailurePredicateTest {
                 wrapped(new CannotGetJdbcConnectionException("pool cạn")),
                 wrapped(new CannotCreateTransactionException("không mở được giao dịch")),
                 wrapped(new QueryTimeoutException("timeout")),
-                wrapped(new IllegalStateException("bọc ngoài", new SQLTransientConnectionException("mất kết nối"))));
+                wrapped(new IllegalStateException("bọc ngoài", new SQLTransientConnectionException("mất kết nối"))),
+                // Rollback lỗi sau khi DB cắt connection (chuỗi thật, xem RealDbFailureClassificationTests)
+                wrapped(new org.springframework.orm.jpa.JpaSystemException(new org.hibernate.TransactionException(
+                        "Unable to rollback against JDBC Connection", new java.sql.SQLException("Connection is closed")))),
+                wrapped(new java.sql.SQLException("terminating connection due to administrator command", "57P01")),
+                wrapped(new java.sql.SQLException("connection failure", "08006")));
+    }
+
+    @Test
+    void cyclicCauseChainTerminates() {
+        RuntimeException a = new RuntimeException("a");
+        RuntimeException b = new RuntimeException("b", a);
+        a.initCause(b);
+        assertThat(MessagingConfig.IS_TRANSIENT).rejects(a);
     }
 
     @Test
