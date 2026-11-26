@@ -311,7 +311,62 @@ giữ \texttt{@Disabled} cho tới khi sửa.
 
 \subsubsection{Đo tải (T50)}
 
-\todo{T50 (TV6) chưa xong. Điền: kịch bản k6 (800 lượt quét / 30 phút / nhà máy, gửi lô \texttt{events:batch} và \texttt{scan-claims}), máy chạy, số request, tỉ lệ lỗi, p95 thời gian phản hồi của \texttt{scan-claims} và \texttt{events:batch}, so với yêu cầu kiosk phản hồi $\le$ 2 s; đường dẫn script k6 trong repo.}
+T50 đo \textbf{phần server} của QA-01: Device API của edge mà kiosk gọi.
+Công cụ là k6 2.4.0 chạy trong Docker
+(\ghsrc{code/infra/t50/load.js}{load.js}, chạy bằng
+\ghsrc{code/infra/t50/run.sh}{run.sh}). Mỗi lượt quét gồm ký một mã QR v1
+bằng khóa \textbf{chỉ dùng để test}, gọi \texttt{scan-claims}, rồi gửi lô
+\texttt{events:batch} một sự kiện, giống kiosk khi còn LAN. Mỗi nhà máy giả
+định có 4 kiosk. Hợp đồng cho kiosk chờ \texttt{scan-claims} tối đa 800 ms,
+quá thì kiosk chuyển sang fail-open. Vì vậy ngưỡng của server là
+p95 $<$ 800 ms, không phải 2 s. Các kịch bản chạy ngày 24/11/2026 trên một
+laptop (i7-12700H, 32 GB RAM); k6, backend, PostgreSQL và RabbitMQ chạy cùng
+máy.
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|c|>{\raggedright\arraybackslash}X|c|r|r|r|r|}
+  \caption{Đo tải \texttt{scan-claims} của edge (T50), đơn vị ms. Mọi kịch bản: 0 request lỗi, 0 lượt quá 800 ms, 0 sự kiện mất, 0 trùng}\label{tab:impl-t50}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Nhà máy} & \textbf{Lượt} & \textbf{p50} & \textbf{p95} & \textbf{max} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Nhà máy} & \textbf{Lượt} & \textbf{p50} & \textbf{p95} & \textbf{max} \\ \hline
+  \endhead
+  S1 & Đúng đề: 800 lượt đều trong 30 phút & BD & 800 & 9,4 & 14 & 28 \\ \hline
+  S2 & Hai nhà máy cùng lúc, mỗi nơi 800 lượt / 30 phút & BD & 800 & 8,1 & 10 & 22 \\ \hline
+  S2 & & LA & 800 & 8,5 & 12 & 42 \\ \hline
+  S3 & Tải đỉnh đổi ca: 800 lượt / 5 phút mỗi nhà máy (gấp 6 lần) & BD & 800 & 7,3 & 8,9 & 28 \\ \hline
+  S3 & & LA & 800 & 7,4 & 9,0 & 28 \\ \hline
+  S4 & Như S3, thêm 4 kiosk có mạng lại và xả 800 sự kiện tồn & BD & 800 & 7,0 & 8,6 & 37 \\ \hline
+  S4 & 30 s đầu lúc xả outbox & BD & 80 & 7,1 & 9,6 & 31 \\ \hline
+\end{xltabular}}
+
+\texttt{scan-claims} có p95 dưới 15 ms ở mọi kịch bản, khoảng 1/50 ngân sách
+800 ms. Tăng tải từ 0,44 lên 2,7 lượt/s mỗi nhà máy, hay thêm nhà máy thứ hai,
+không làm thời gian phản hồi tăng. Xả 800 sự kiện tồn cũng không làm lượt quét
+mới chậm đi. Lô \texttt{events:batch} một sự kiện có p95 7,5--13 ms. Lô 100
+sự kiện tồn mất khoảng 500 ms, tức khoảng 5 ms mỗi sự kiện để xác minh lại chữ
+ký và ghi \texttt{edge\_event} với \texttt{outbox}. Đối chiếu DB sau mỗi kịch
+bản cho thấy đủ 800/800 sự kiện mỗi nhà máy ở cả edge lẫn core, kể cả 800 sự
+kiện tồn ở S4. Từ edge lên core mất p95 khoảng 1,9 s, chủ yếu là thời gian chờ
+lần chạy kế tiếp của relay outbox (chu kỳ 2 s). Số liệu đầy đủ và file kết quả
+k6 nằm ở \ghsrc{docs/testing/t50-do-tai.md}{t50-do-tai.md}.
+
+Ba giới hạn của kết quả này:
+\begin{itemize}
+  \item \textbf{Mốc 2 s của cả lượt quét chưa đo.} QA-01 tính từ khi kiosk nhận
+    dữ liệu QR tới khi hiển thị kết quả, gồm cả xác minh Ed25519 cục bộ, ghi
+    outbox IndexedDB và mở cổng. k6 không chạy được trình duyệt nên T50 chỉ cho
+    biết phần server. Mốc 2 s vì vậy \textbf{chưa được kiểm chứng}.
+  \item \textbf{Khởi động nguội.} Lần chạy lại trên một máy Linux ngay sau khi
+    bật backend cho max 798 ms, sát ngưỡng 800 ms, ở vài lượt đầu khi JVM và
+    pool kết nối còn nguội. Trước buổi demo cần quét vài lượt khởi động.
+  \item \textbf{Môi trường.} Bên tạo tải và hệ thống được đo chạy chung một
+    laptop, mạng là network ảo của Docker, k6 gọi thẳng edge, không qua proxy
+    HTTPS. Kết quả cho thấy thiết kế đủ sức ở tải đề bài và gấp 6 lần, chưa
+    phải dung lượng tối đa.
+\end{itemize}
 
 \subsection{Ảnh demo}\label{subsec:impl-screens}
 
