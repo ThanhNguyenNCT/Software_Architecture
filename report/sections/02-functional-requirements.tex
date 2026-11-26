@@ -76,9 +76,9 @@ Cột ``Nguồn'' ghi ``Đề bài'' cho yêu cầu đề bài nêu trực tiế
   \hline
   \rowcolor{gray!20}\textbf{Mã} & \textbf{Quy tắc} & \textbf{Use case} \\ \hline
   \endhead
-  BR-01 & Mã QR động chứa \texttt{employeeId}, số thứ tự chu kỳ 30 giây (\texttt{timeStep}), phiên bản khóa (\texttt{keyVersion}) và chữ ký HMAC-SHA256 của ba trường trên. Mã không chứa họ tên hay thông tin liên lạc (GT-01). & UC-01, UC-20 \\ \hline
+  BR-01 & Mã QR động có dạng \texttt{v1.<payload>.<chữ ký>} (base64url). Payload 18 byte gồm \texttt{employeeId}, số thứ tự chu kỳ 30 giây (\texttt{timeStep}), phiên bản khóa (\texttt{keyVersion}) và \texttt{nonce} ngẫu nhiên 8 byte. Core Service ký Ed25519 bằng private key; kiosk chỉ giữ public key theo \texttt{keyVersion} và tự xác minh, không gọi server. Mã không chứa họ tên hay thông tin liên lạc (GT-01). Định dạng chi tiết: \ghsrc{docs/api/qr-format.md}{qr-format.md}. & UC-01, UC-20 \\ \hline
   BR-02 & Kiosk chấp nhận \texttt{timeStep} bằng chu kỳ hiện tại hoặc lệch $\pm$1 chu kỳ. Một mã có hiệu lực tối đa 90 giây. & UC-20 \\ \hline
-  BR-03 & Mỗi mã chỉ được chấp nhận một lần. Kiosk lưu các mã đã chấp nhận trong cửa sổ 90 giây và từ chối lần quét lại. Cùng một mã được chấp nhận ở hai kiosk khác nhau thì server phát hiện khi nhận sự kiện, gắn cờ và cảnh báo (rủi ro đã nêu ở Mục~\ref{subsec:assumptions}). & UC-20, UC-23 \\ \hline
+  BR-03 & Mỗi mã chỉ được chấp nhận một lần. Kiosk lưu \texttt{nonce} của các mã đã chấp nhận trong cửa sổ 90 giây và từ chối lần quét lại. Khi LAN còn hoạt động, kiosk claim mã tại edge server trước khi mở cổng, nên kiosk khác của cùng nhà máy từ chối mã đã claim. Mất LAN thì kiosk vẫn chấp nhận; cùng một mã được chấp nhận ở hai kiosk khác nhau thì server phát hiện khi nhận sự kiện theo \texttt{(employeeId, timeStep, nonce)}, gắn cờ và cảnh báo (rủi ro đã nêu ở Mục~\ref{subsec:assumptions}). & UC-20, UC-23 \\ \hline
   BR-04 & Mã QR tạm chỉ được cấp và in tại điểm quét sau khi nhân viên khai báo đầy đủ thông tin và được HR/người phụ trách có quyền xác minh trực tiếp; không gửi mã qua email. Mã có thời hạn 24 giờ, dùng được nhiều lượt trong thời hạn và vẫn chịu anti-passback. Cấp mã tạm mới thì mã tạm cũ của cùng nhân viên bị thu hồi (GT-02). & UC-02, UC-20 \\ \hline
   BR-05 & Hướng vào hoặc ra của sự kiện lấy theo làn của kiosk, khai báo khi đăng ký kiosk. Kiosk không hỏi server để xác định hướng (GT-03). & UC-10, UC-20 \\ \hline
   BR-06 & Anti-passback: không chấp nhận hai lượt cùng hướng liên tiếp của một nhân viên tại cùng nhà máy. Kiosk từ chối khi phát hiện trên dữ liệu nó có. Vi phạm giữa các kiosk khác nhau được server phát hiện sau khi nhận sự kiện. & UC-21 \\ \hline
@@ -171,7 +171,7 @@ sáu chức năng nhóm bổ sung và use case đặc tả từng chức năng.
   \hline
   \rowcolor{gray!20}\textbf{Chức năng} & \textbf{Nội dung} & \textbf{Lý do} & \textbf{Use case} \\ \hline
   \endhead
-  QR động & Mã đổi mỗi 30 giây, ký HMAC, chấp nhận lệch $\pm$1 chu kỳ, mỗi mã dùng một lần (BR-01 đến BR-03). & Ảnh chụp màn hình hết hạn sau tối đa 90 giây, không chuyển cho người khác dùng lại được. & UC-01, UC-20 \\ \hline
+  QR động & Mã đổi mỗi 30 giây, ký Ed25519 (kiosk chỉ giữ public key), chấp nhận lệch $\pm$1 chu kỳ, mỗi mã dùng một lần (BR-01 đến BR-03). & Ảnh chụp màn hình hết hạn sau tối đa 90 giây, không chuyển cho người khác dùng lại được. & UC-01, UC-20 \\ \hline
   QR tạm in tại điểm quét & HR/người kiểm soát có quyền xác minh trực tiếp thông tin khai báo và in mã tạm 24 giờ tại điểm quét (BR-04). & Cấp mã cho đúng người có mặt tại trạm; không phát hành QR từ xa qua email. & UC-02 \\ \hline
   Anti-passback & Không chấp nhận hai lượt cùng hướng liên tiếp tại cùng nhà máy (BR-06). & Chống quẹt hộ: một người quét vào rồi đưa mã cho người khác quét vào tiếp. & UC-21 \\ \hline
   Mở cổng thủ công & Bảo vệ mở cổng khi kiosk hoặc cổng lỗi, khẩn cấp; bắt buộc lý do (BR-07). & Cổng phải thông suốt khi thiết bị lỗi, nhưng mọi lần mở ngoài quy trình đều truy vết được. & UC-12 \\ \hline
