@@ -17,7 +17,7 @@ M2 thay mã tĩnh bằng QR động có chữ ký Ed25519. Core tạo payload nh
 Mã được ký cho một bước thời gian 30 giây. Kiosk chấp nhận bước hiện tại hoặc lệch một bước để dung sai chênh lệch đồng hồ. Khi còn kết nối LAN, kiosk gửi yêu cầu \emph{scan-claim} tới edge để ngăn mã đã được một kiosk khác nhận. Khi mất kết nối, kiosk vẫn kiểm tra chữ ký, thời gian và danh sách thu hồi đã lưu; bộ nhớ nonce cục bộ ngăn cùng kiosk nhận lại một mã. Kiosk ghi sự kiện vào outbox trước khi gọi mở cổng, rồi đồng bộ khi kết nối trở lại.
 
 Core gửi public key, phiên bản khóa và trạng thái thu hồi xuống edge qua ảnh chụp cấu hình. Kiosk lấy keyset và danh sách thu hồi từ edge, lưu để tiếp tục xác minh offline. Hình~\ref{fig:issue2-flow} tóm tắt các bước.
-\placeholderfig{Luồng sinh mã, quét và kiểm tra 6 bước}{fig:issue2-flow}
+\diagram{13-issue2-flow.png}{Luồng ký, xác minh và ghi nhận QR}{fig:issue2-flow}{0.95}
 
 \subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue2-why}
 

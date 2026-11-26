@@ -1,0 +1,34 @@
+flowchart LR
+    subgraph Backend["Backend modules in one codebase"]
+        shared["shared"]
+        identity["identity"]
+        qr["qr"]
+        gate["gate"]
+        attendance["attendance"]
+        edgesync["edgesync"]
+        audit["audit"]
+        identity -->|"uses"| shared
+        qr -->|"uses"| shared
+        gate -->|"uses"| shared
+        attendance -->|"uses"| shared
+        edgesync -->|"uses"| shared
+        identity -->|"publishes revocations"| edgesync
+        qr -->|"publishes keys"| edgesync
+        gate -->|"publishes kiosk config"| edgesync
+        gate -->|"uses QR API"| qr
+        attendance -->|"uses QR API"| qr
+        gate -->|"records actions"| audit
+        attendance -->|"records actions"| audit
+    end
+    subgraph Kiosk["Kiosk TypeScript packages"]
+        kioskScan["src scan"]
+        kioskQR["src qr"]
+        kioskOutbox["src outbox"]
+        kioskScan -->|"verifies"| kioskQR
+        kioskScan -->|"persists events"| kioskOutbox
+    end
+    edgeAPI["Edge REST API"]
+    turnstile["Turnstile Gateway"]
+    kioskScan -->|"scan claims"| edgeAPI
+    kioskOutbox -->|"event batches"| edgeAPI
+    kioskScan -->|"opens gate"| turnstile
