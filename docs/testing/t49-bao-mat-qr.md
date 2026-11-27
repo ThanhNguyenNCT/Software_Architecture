@@ -82,7 +82,7 @@ Người có key không giả được sự kiện GRANTED nếu không có mã 
 
 ## 4. Ca chờ T42
 
-Các ca này cần core phát mã thật (`GET /api/qr/current`), đăng nhập và `GET /api/kiosk/keys`. W1–W4 chạy ngày 28/11/2026 trên `main` sau PR #121, theo hai cách:
+Các ca này cần core phát mã thật (`GET /api/qr/current`), đăng nhập và `GET /api/kiosk/keys`. W1–W4 chạy ngày 28/11/2026 trên nhánh của PR #124 (`main` sau PR #121 cộng ba test W2–W4), theo hai cách:
 
 - Test tự động (Testcontainers) trong `QrSecurityTests` và `TmcApplicationTests`. Core ký bằng khóa test sinh lúc chạy (`QrTestKeys`, keyVersion 3), giống cấu hình của `TmcApplicationTests`.
 - Chạy tay trên stack Docker Compose theo đúng phụ lục chạy demo: tạo khóa bằng `scripts/generate-qr-signing-key.java`, `INSERT` public key, restart backend, rồi gọi API qua proxy HTTPS (`https://localhost`) bằng `curl`.
@@ -92,10 +92,27 @@ Các ca này cần core phát mã thật (`GET /api/qr/current`), đăng nhập 
 | W1 | Nhân viên bị thu hồi không lấy được mã mới, không đăng nhập được | C | `GET /api/qr/current` 403 (hoặc phiên bị hủy); đăng nhập bị từ chối | Đạt. Phiên đang mở gọi `GET /api/qr/current` sau khi thu hồi: 403 `employee-revoked`. Đăng nhập của nhân viên đã thu hồi: 403 `employee-revoked`. Trên Docker, E900 của seed demo không có tài khoản nên đăng nhập trả 401 `unauthenticated`, cũng không lấy được mã | `TmcApplicationTests.currentQrIsSignedAndNotCachedAndStopsAfterRevocation`, `revokedEmployeeCannotLogin` (có từ T42) |
 | W2 | Xoay khóa end-to-end | C, E, K | Core ký bằng `keyVersion` mới; kiosk tải keyset qua `GET /api/kiosk/keys` (ETag/304); mã ký bằng khóa `RETIRED` vẫn qua tới `notAfter`; thu hồi khóa → kiosk nhận `revokedKeyVersions` và chặn cả khi offline | Đạt. Edge/kiosk (tự động): thêm khóa 9 ACTIVE, chuyển khóa 8 sang RETIRED → `If-None-Match` với ETag cũ trả 200 và keyset mới (8 RETIRED, 9 ACTIVE); mã của khóa 8 và khóa 9 đều claim 201; thu hồi khóa 8 → claim 400 `key-unknown`, `revokedKeyVersions` có 8. Core (Docker): tạo khóa 2, `INSERT`, chuyển khóa 1 sang RETIRED, đổi `TMC_QR_KEY_VERSION=2` và `TMC_QR_PRIVATE_KEY_PATH` trong `.env`, `docker compose up -d backend` → `GET /api/qr/current` trả `keyVersion: 2`; mã keyVersion 1 lấy trước khi đổi vẫn claim 201. Kiosk chặn khóa bị thu hồi khi offline đã kiểm ở K-05 | `QrSecurityTests.keyRotationReachesKioskKeysetAndRetiredKeyStillVerifies`; chạy tay trên Docker |
 | W3 | Mã do core phát đi được qua kiosk và edge | C, E, K | Mã từ `GET /api/qr/current` qua bước 1–6; hai lần gọi trong cùng bước 30 s ra nonce khác nhau (CSPRNG) hoặc cùng mã theo thiết kế của T42; `expiresAt` khớp `timeStep` | Đạt. Hai lần gọi liền nhau ra nonce khác nhau (CSPRNG). `expiresAt` = (`timeStep` + 1) × 30 s. Có `Cache-Control: no-store`. Mã claim ở edge 201, claim lần hai 409 `code-already-used`, sự kiện GRANTED của mã được edge xác minh lại (`accepted`) và lên `core.attendance_event` với đúng `kiosk_id`, `employee_id`. Trên Docker cho kết quả giống hệt (kiosk `BD-K01`, nhân viên E001). Bước quét bằng camera của kiosk nằm ở W5 | `QrSecurityTests.coreIssuedCodePassesEdgeAndReachesCore`; chạy tay trên Docker |
-| W4 | `GET /api/kiosk/keys` không lộ khóa riêng | E | Chỉ có public key 32 byte, không có trường seed/PKCS#8 | Đạt. Mỗi phần tử có đúng sáu trường `keyVersion`, `alg`, `publicKey`, `notBefore`, `notAfter`, `status`; `publicKey` giải mã ra đúng 32 byte; body không chứa chữ `private`, `seed`, `pkcs`. Trên Docker: một khóa, đúng sáu trường, `If-None-Match` với ETag đang dùng trả 304 | `QrSecurityTests.kioskKeysetContainsOnlyRaw32BytePublicKeys`; `TmcApplicationTests.kioskEndpointsUseApiKey` |
+| W4 | `GET /api/kiosk/keys` không lộ khóa riêng | E | Chỉ có public key 32 byte, không có trường seed/PKCS#8 | Đạt. Mỗi phần tử có đúng sáu trường `keyVersion`, `alg`, `publicKey`, `notBefore`, `notAfter`, `status`; `publicKey` giải mã ra đúng 32 byte, nên không có trường khóa riêng/seed/PKCS#8 nào. Trên Docker: một khóa, đúng sáu trường, `If-None-Match` với ETag đang dùng trả 304 | `QrSecurityTests.kioskKeysetContainsOnlyRaw32BytePublicKeys`; `TmcApplicationTests.kioskEndpointsUseApiKey` |
 | W5 | Demo thật trên hai điện thoại: chụp màn hình QR gửi người khác | K, E | Như C5 khi LAN còn; như C6 khi tắt backend (`docker compose stop backend`) | Chờ kiosk camera (PR #97) và web-portal (PR #108) (bằng chứng ảnh/video cho báo cáo) | — |
 
-Ghi chú khi chạy tay trên Linux: script tạo khóa đặt file khóa riêng quyền `0600`, chủ là user của máy (uid 1000). Container backend chạy bằng user `tmc` (uid 999) nên không đọc được, `GET /api/qr/current` trả 500 (`AccessDeniedException` trong log). Trên Windows (máy demo) script không đặt quyền POSIX nên không gặp. Cách xử lý ghi ở mục Sự cố thường gặp của `code/infra/README.md`.
+Trích kết quả chạy tay trên Docker (28/11/2026, `curl` qua `https://localhost` và `http://localhost:8080`):
+
+```text
+# W3: đăng nhập E001 → GET /api/qr/current → claim → batch → core
+cache-control: no-store
+nonce1 96e13db53effc2dd   nonce2 1fe856ca9257d516
+{"kioskId":"BD-K01","gateId":"BD-G01",...}                       claim 201
+{"type":"https://tmc.example/problems/code-already-used",...}   claim-again 409
+{"accepted":["41c7a344-..."],"duplicates":[],"rejected":[]}     batch 200
+core.attendance_event: BD-K01 100001
+GET /api/kiosk/keys với If-None-Match = ETag hiện tại          304
+# W2 phía core: thêm khóa 2, khóa 1 → RETIRED, TMC_QR_KEY_VERSION=2, docker compose up -d backend
+trước: "keyVersion":1     sau: "keyVersion":2
+keyset: 1 RETIRED, 2 ACTIVE
+mã keyVersion 1 lấy trước khi đổi                               claim 201
+```
+
+Ghi chú khi chạy tay trên Linux: script tạo khóa đặt file khóa riêng quyền `0600`, chủ là user của máy (uid 1000). Container backend chạy bằng user `tmc` (uid 999) nên không đọc được, `GET /api/qr/current` trả 500 (`AccessDeniedException` trong log). Trên Windows (máy demo) script không đặt quyền POSIX nên không gặp. macOS chưa thử. Cách xử lý ghi ở mục Sự cố thường gặp của `code/infra/README.md`.
 
 ## 5. Phát hiện
 

@@ -199,5 +199,5 @@ Không service nào có restart policy: container chỉ chạy khi tự `up`/`st
 | Camera không bật | Phải mở bằng `https://`, không dùng `http://` hay IP không có trong cert |
 | `bind: address already in use` | Đổi cổng trong `.env` hoặc `docker-compose.override.yml` |
 | Flyway báo checksum sai | `V1__baseline.sql` đã đổi: `docker compose down -v` rồi chạy lại |
-| `GET /api/qr/current` trả 500, log backend có "Không có public key ACTIVE hợp lệ" | Chưa chạy `INSERT` khóa công khai, hoặc `key_version` trong SQL khác `TMC_QR_KEY_VERSION`. Sau `down -v` phải chạy lại `INSERT` |
-| `GET /api/qr/current` trả 500, log backend có `AccessDeniedException` (Linux/macOS) | Script đặt file khóa quyền `0600` cho user của máy, container chạy bằng user `tmc` (uid 999) nên không đọc được. Máy demo: `chmod 644 secrets/tmc-qr-private-key.pk8` (chỉ cho khóa demo). Windows không gặp |
+| `GET /api/qr/current` trả 500, log backend có "Không có public key ACTIVE hợp lệ" | Chưa chạy `INSERT` khóa công khai; `key_version` trong SQL khác `TMC_QR_KEY_VERSION`; khóa đó không còn `ACTIVE` (ví dụ đã chuyển `RETIRED` khi xoay khóa mà chưa đổi `TMC_QR_KEY_VERSION`) hoặc ngoài `not_before`/`not_after`. Sau `down -v` phải chạy lại `INSERT` |
+| `GET /api/qr/current` trả 500, log backend có `AccessDeniedException` (Linux) | Script đặt file khóa quyền `0600` cho user của máy, container chạy bằng user `tmc` (uid 999) nên không đọc được. Máy demo: `chmod 644 secrets/tmc-qr-private-key.pk8` (chỉ cho khóa demo). Windows không gặp; macOS chưa thử |

@@ -58,9 +58,11 @@ import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
  * <p>Các ca W1--W4 (chờ T42) dùng mã do core phát thật qua {@code GET /api/qr/current}; core ký bằng khóa
  * test của {@link QrTestKeys} ở keyVersion 3, giống {@link TmcApplicationTests}.
  *
- * <p>Cùng cấu hình Spring với {@link TmcApplicationTests} nên dùng lại context (một cặp container
- * PostgreSQL + RabbitMQ Testcontainers, không cổng cố định). Dùng kiosk riêng {@code S-K0x} để không đụng
- * dữ liệu của lớp kia; mọi thay đổi ở {@code core.*} được trả lại trong {@code finally}.
+ * <p>Dùng chung cặp container PostgreSQL + RabbitMQ Testcontainers với {@link TmcApplicationTests} (container
+ * tĩnh, không cổng cố định) nhưng là một Spring context riêng: mỗi lớp khai báo {@code @DynamicPropertySource}
+ * của mình nên khóa cache context khác nhau. Dùng kiosk {@code S-K0x}, nhân viên {@code S-E49} và keyVersion
+ * 7--9 riêng để không đụng dữ liệu của lớp kia; khóa ký và trạng thái kiosk đổi trong test được trả lại trong
+ * {@code finally}. Nhân viên S-E49 và sự kiện chấm công của W3 được giữ lại (không test nào đếm các bảng này).
  */
 @SpringBootTest(properties = "tmc.edge-config.republish-interval=1h")
 @ActiveProfiles({"core", "edge"})
@@ -100,7 +102,7 @@ class QrSecurityTests {
     private static final long EMPLOYEE_ID = 100049;
     private static final String EMPLOYEE_CODE = "S-E49";
 
-    /** Giống {@link TmcApplicationTests}: core ký bằng khóa test, keyVersion 3 (để hai lớp dùng chung context). */
+    /** Giống {@link TmcApplicationTests}: core ký bằng khóa test của JVM ({@link QrTestKeys}), keyVersion 3. */
     @DynamicPropertySource
     static void qrSigningKeyProperties(DynamicPropertyRegistry registry) {
         registry.add("tmc.qr.private-key-path", QrTestKeys::privateKeyPath);
@@ -159,8 +161,8 @@ class QrSecurityTests {
 
     /**
      * W3: mã do core phát ({@code GET /api/qr/current}) đi hết đường quét: edge nhận claim (201), sự kiện GRANTED
-     * của mã đó được edge xác minh lại, lên core. Hai lần gọi liền nhau cho nonce khác nhau (CSPRNG);
-     * {@code expiresAt} là cuối bước 30 s của {@code timeStep}.
+     * của mã đó được edge xác minh lại, lên core. Claim lần hai cùng mã: 409 code-already-used. Hai lần gọi liền
+     * nhau cho nonce khác nhau (CSPRNG); {@code expiresAt} là cuối bước 30 s của {@code timeStep}; không cache.
      */
     @Test
     void coreIssuedCodePassesEdgeAndReachesCore() throws Exception {
@@ -181,6 +183,9 @@ class QrSecurityTests {
         mvc.perform(kioskPost(KEY_A, "/api/kiosk/scan-claims", claim(eventId, code)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.kioskId").value("S-K01"));
+        mvc.perform(kioskPost(KEY_B, "/api/kiosk/scan-claims", claim(code)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "code-already-used"));
         mvc.perform(kioskPost(KEY_A, "/api/kiosk/events:batch", "{\"events\":[" + grantedEvent(eventId, code,
                         Instant.now()).replace("\"recordedOffline\":true", "\"recordedOffline\":false") + "]}"))
                 .andExpect(status().isOk())
@@ -267,8 +272,6 @@ class QrSecurityTests {
             assertThat(key.get("alg").asText()).isEqualTo("Ed25519");
             assertThat(Base64.getUrlDecoder().decode(key.get("publicKey").asText())).hasSize(32);
         }
-        assertThat(body).doesNotContainIgnoringCase("private").doesNotContainIgnoringCase("seed")
-                .doesNotContainIgnoringCase("pkcs");
     }
 
     /** E-01: mã ký đúng nhưng timeStep ngoài ±1 bước theo đồng hồ edge → 400 qr-expired; ±1 → 201. */
@@ -466,8 +469,10 @@ class QrSecurityTests {
     }
 
     private JsonNode currentQr(MockHttpSession session) throws Exception {
-        return JSON.readTree(mvc.perform(get("/api/qr/current").session(session))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var response = mvc.perform(get("/api/qr/current").session(session))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertThat(response.getHeader("Cache-Control")).contains("no-store");
+        return JSON.readTree(response.getContentAsString());
     }
 
     private void upsertKey(int version, KeyPair pair, String status) {
