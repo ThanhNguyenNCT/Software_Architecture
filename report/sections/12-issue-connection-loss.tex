@@ -145,7 +145,11 @@ Bảng~\ref{tab:issue1-evidence} ghép từng điểm đứt với bằng chứn
 Giải pháp không thêm container mới. Nó thêm một connector (cấu hình từ trung
 tâm xuống edge), thêm một API ở edge, và hiện thực các cơ chế M1 mới chỉ
 thiết kế. Bảng~\ref{tab:issue1-changes} liệt kê từng thay đổi và chỗ của nó
-trong mã nguồn.
+trong mã nguồn. Trên C\&C view (Mục~\ref{subsec:views-cc}), C1 và C2 dùng hai
+connector HTTP từ kiosk tới edge là \texttt{scan-claims} và
+\texttt{events:batch}; C3 và C4 là hai connector RabbitMQ
+\texttt{tmc.attendance} (edge $\rightarrow$ trung tâm) và
+\texttt{tmc.edge-config} (trung tâm $\rightarrow$ edge).
 
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}X|}
   \caption{Thay đổi kiến trúc cho Issue 1 so với M1}\label{tab:issue1-changes}\\
