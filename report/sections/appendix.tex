@@ -88,6 +88,7 @@ trong \ghsrc{code/infra/README.md}{code/infra/README.md}.
   \item Tạo chứng chỉ bằng hai lệnh dưới, rồi chép \texttt{rootCA.pem}
     vào \texttt{certs/}. Không chép \texttt{rootCA-key.pem}.
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+mkdir certs
 mkcert -install
 mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP> localhost 127.0.0.1
 \end{lstlisting}
@@ -97,6 +98,7 @@ mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP> localhost 127.0
     gitignore, không commit) và in ra một câu \texttt{INSERT} đăng ký khóa
     công khai.
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+cd ../backend
 mkdir ../infra/secrets
 java ./scripts/generate-qr-signing-key.java 1 ../infra/secrets/tmc-qr-private-key.pk8
 \end{lstlisting}
@@ -105,19 +107,26 @@ java ./scripts/generate-qr-signing-key.java 1 ../infra/secrets/tmc-qr-private-ke
     Không chạy lại script để thay khóa đang dùng; script từ chối ghi đè
     file đã có.
   \item Chạy hệ thống (từ \texttt{code/infra}). Lần đầu, khởi động
-    PostgreSQL, RabbitMQ và backend trước để Flyway tạo schema, chạy câu
-    \texttt{INSERT} do script in ra, khởi động lại backend rồi mới bật các
-    service còn lại:
+    PostgreSQL, RabbitMQ và backend trước để Flyway tạo schema. Đợi backend
+    sẵn sàng (khoảng 20--40 giây, \url{http://localhost:8080/actuator/health}
+    trả \texttt{UP}) rồi mới chạy câu \texttt{INSERT} do script in ra; chạy
+    sớm hơn sẽ báo lỗi bảng \texttt{core.signing\_key} chưa có. Sau đó khởi
+    động lại backend để edge nhận khóa công khai, rồi bật các service còn lại:
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+cd ../infra
 cp .env.example .env
 docker compose up -d --build postgres rabbitmq backend
+# wait until /actuator/health returns UP, then run the next line
 docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
 docker compose restart backend
 docker compose up -d --build
 \end{lstlisting}
     Câu \texttt{INSERT} chỉ chạy một lần cho mỗi database; những lần sau
-    chỉ cần \texttt{docker compose up -d}. Backend sẵn sàng sau khoảng
-    20--40 giây; kiểm tra bằng \url{https://<IP>/actuator/health}.
+    chỉ cần \texttt{docker compose up -d}. Nên lưu lại câu \texttt{INSERT}:
+    sau \texttt{docker compose down -v} database bị xóa và phải chạy lại nó,
+    mà script không in lại được vì không ghi đè file khóa đã có (muốn tạo
+    khóa mới thì xóa file \texttt{.pk8} rồi chạy lại script). Kiểm tra từ
+    điện thoại bằng \url{https://<IP>/actuator/health}.
   \item Trên cả hai điện thoại, mở \url{http://<IP>/rootCA.pem} và cài
     chứng chỉ gốc (iOS cần bật thêm \emph{full trust}).
   \item Điện thoại B mở \url{https://<IP>:8443} (kiosk), cho phép camera.
