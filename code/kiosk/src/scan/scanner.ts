@@ -8,8 +8,6 @@ import type { ScanClaimer } from './claim';
 import type { UsableConfig } from './config';
 import type { TurnstileGateway } from './turnstile';
 
-export const EMPLOYEE_REPEAT_GUARD_MS = 35_000;
-
 export type ScanOutcome =
   /** Cổng đã mở (hoặc đã ghi GRANTED nhưng cổng không phản hồi: `gateOpened = false`). */
   | { outcome: 'granted'; event: AttendanceEvent; gateOpened: boolean }
@@ -30,18 +28,11 @@ export interface ScannerDeps {
   now?: () => number;
   newEventId?: () => string;
   verify?: Ed25519Verifier;
-  /** Chặn cùng employee trong khoảng thời gian này; mặc định tắt để scanner phục vụ các luồng quét độc lập. */
-  employeeRepeatGuardMs?: number;
 }
 
 export function createScanner(deps: ScannerDeps) {
   const now = deps.now ?? Date.now;
   const newEventId = deps.newEventId ?? (() => crypto.randomUUID());
-  // Guard chỉ bật ở UI kiosk; các luồng scanner độc lập/test nghiệp vụ không bị chặn quét liên tiếp.
-  // Mỗi scanner gắn với một direction nên IN và OUT có bộ nhớ riêng.
-  const repeatGuardMs = Math.max(0, deps.employeeRepeatGuardMs ?? 0);
-  const recentGrants = new Map<number, number>();
-
   /**
    * Ghi DENIED rồi báo cổng. Sau bước 6 phải truyền `eventId` đã gửi lên scan-claims: openapi.yaml
    * yêu cầu dùng đúng id đó cho AttendanceEvent của lượt quét, để audit ghép được claim và sự kiện.
@@ -97,20 +88,6 @@ export function createScanner(deps: ScannerDeps) {
     // Bước 2–5 lỗi.
     if (!verification.valid) return deny(verification.problem, base);
 
-    if (repeatGuardMs > 0) {
-      // Dọn các mốc đã hết hạn, tránh giữ dữ liệu nhân viên cũ trong bộ nhớ.
-      for (const [employeeId, grantedAt] of recentGrants) {
-        if (scannedAt.getTime() - grantedAt >= repeatGuardMs) recentGrants.delete(employeeId);
-      }
-
-      // Chặn cùng nhân viên quét lại bằng QR mới (nonce mới) trong khoảng đã cấu hình.
-      // Chỉ cache sau khi lượt GRANTED được ghi thành công vào outbox.
-      const lastGrantedAt = recentGrants.get(payload.employeeId);
-      if (lastGrantedAt !== undefined && scannedAt.getTime() - lastGrantedAt < repeatGuardMs) {
-        return deny('code-already-used', base);
-      }
-    }
-
     // Cache nonce: cùng kiosk không nhận một mã hai lần, kể cả offline. Kiểm trước khi claim.
     if (await deps.outbox.isNonceUsed({ employeeId: payload.employeeId, qrTimeStep: payload.timeStep, nonce: payload.nonce })) {
       return deny('code-already-used', base);
@@ -146,7 +123,6 @@ export function createScanner(deps: ScannerDeps) {
       return { outcome: 'unavailable', reason: 'outbox-unavailable' };
     }
 
-    if (repeatGuardMs > 0) recentGrants.set(payload.employeeId, scannedAt.getTime());
     deps.onEnqueued?.();
 
     const gateOpened = await deps.turnstile.open({

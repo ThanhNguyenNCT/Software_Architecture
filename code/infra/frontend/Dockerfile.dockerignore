@@ -1,8 +1,8 @@
-node_modules
-dist
-coverage
-certs
-.vite
-*.tsbuildinfo
-.env
-.env.*
+**/node_modules
+**/certs
+**/.env*
+**/dist
+**/coverage
+**/.vite
+**/*.tsbuildinfo
+.git

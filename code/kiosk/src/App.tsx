@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 
 import { startQrCamera } from "./camera/qrCamera";
-import { EMPLOYEE_REPEAT_GUARD_MS } from "./scan/scanner";
+import { parseQrCode } from "./qr";
+import { shouldSuppressRecentGrant, formatGrantTime } from "./scan/recentGrantGuard";
 import {
   ConfigStore,
   createHttpHeartbeat,
@@ -118,6 +119,7 @@ export default function App() {
     null,
   );
   const scanningRef = useRef(false);
+  const recentSuccessfulGrantsRef = useRef<Map<number, number>>(new Map());
 
   const [initialized, setInitialized] = useState(false);
   const [configUsable, setConfigUsable] = useState(false);
@@ -133,7 +135,7 @@ export default function App() {
   const stopCamera = useCallback(() => {
     stopCameraRef.current?.();
     stopCameraRef.current = null;
-    scanningRef.current = false;
+    // Không mở khóa lượt scan đang chạy: finally của lượt đó sẽ giải phóng cờ.
     setCameraRunning(false);
   }, []);
 
@@ -152,6 +154,28 @@ export default function App() {
       return false;
     }
 
+    // Chỉ dùng employeeId đã parse để bỏ qua double-scan sau GRANTED;
+    // quyết định xác thực vẫn do scanner.verifyQr thực hiện như trước.
+    const parsedEmployeeId = parseQrCode(code)?.payload.employeeId;
+    const recentGrants = recentSuccessfulGrantsRef.current;
+    const recentGrantAt =
+      parsedEmployeeId === undefined
+        ? undefined
+        : recentGrants.get(parsedEmployeeId);
+    if (
+      parsedEmployeeId !== undefined &&
+      shouldSuppressRecentGrant(parsedEmployeeId, recentGrants, Date.now()) &&
+      recentGrantAt !== undefined
+    ) {
+      setScanMessage({
+        title: "Bạn vừa chấm công",
+        detail: `Bạn vừa chấm công lúc ${formatGrantTime(recentGrantAt)}.`,
+        success: true,
+      });
+      // Đánh dấu mã này đã được camera nhận để tránh lặp thông báo mỗi frame.
+      return true;
+    }
+
     // Chỉ nhận mã khi kiosk thực sự bắt đầu xử lý nó.
     scanningRef.current = true;
 
@@ -166,6 +190,17 @@ export default function App() {
         const result = await scanner(code);
 
         if (result.outcome === "granted") {
+          if (result.gateOpened) {
+            const grantedAt = Date.now();
+            const grants = recentSuccessfulGrantsRef.current;
+            // Giữ các GRANTED còn trong cửa sổ 10 giây cho từng nhân viên.
+            for (const [employeeId, timestamp] of grants) {
+              if (grantedAt - timestamp >= 10_000 || grantedAt < timestamp) {
+                grants.delete(employeeId);
+              }
+            }
+            grants.set(result.event.employeeId, grantedAt);
+          }
           setScanMessage({
             title: result.gateOpened
               ? "Chấm công thành công"
@@ -298,7 +333,6 @@ export default function App() {
           outbox,
           claim,
           turnstile,
-          employeeRepeatGuardMs: EMPLOYEE_REPEAT_GUARD_MS,
           onEnqueued: () => {
             void createdRuntime.requestSync();
           },
