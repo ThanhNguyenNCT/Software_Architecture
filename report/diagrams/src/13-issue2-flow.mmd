@@ -1,0 +1,21 @@
+flowchart LR
+    core["Core Service"]
+    signer["Ed25519 signer"]
+    phone["Phone displays signed QR"]
+    kiosk["Kiosk local verification"]
+    keyset["Cached public keys and revocations"]
+    edge["Edge scan claim"]
+    outbox[("Durable event outbox")]
+    gate["Turnstile"]
+    sync["Event sync"]
+
+    core -->|"signs time limited payload"| signer
+    signer -->|"signed QR only"| phone
+    phone -->|"camera scan"| kiosk
+    keyset -->|"verify offline"| kiosk
+    kiosk -->|"claim when online"| edge
+    kiosk -->|"persist before opening"| outbox
+    outbox -->|"then open"| gate
+    outbox -->|"sync when connected"| sync
+    sync -->|"event batch"| edge
+    edge -->|"event sync for duplicate detection"| core

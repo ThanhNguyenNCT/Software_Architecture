@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor Employee as Employee
+  participant Portal as Web Portal
+  participant Core as Core Service
+  participant Identity as Identity module
+  participant QR as QR module
+  participant Signer as Ed25519 signer
+  participant Kiosk
+  participant Verifier as Local verifier
+
+  Employee->>Portal: Request current QR
+  Portal->>Core: GET /api/qr/current with session
+  Core->>Identity: Check session and employee status
+  Identity-->>Core: Active employee
+  Core->>QR: Create payload with time step and nonce
+  QR->>Signer: Sign v1 payload
+  Signer-->>QR: Ed25519 signature
+  QR-->>Core: Signed QR
+  Core-->>Portal: Signed QR and expiry
+  Portal-->>Employee: Display dynamic QR
+  Employee->>Kiosk: Present QR to camera
+  Kiosk->>Verifier: QR string and cached keyset
+  Verifier->>Verifier: Check format, key, signature and time
+  Verifier-->>Kiosk: Valid or rejection reason

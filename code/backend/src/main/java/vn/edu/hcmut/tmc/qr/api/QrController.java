@@ -1,6 +1,8 @@
 package vn.edu.hcmut.tmc.qr.api;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,8 +24,10 @@ class QrController {
     }
 
     @GetMapping("/api/qr/current")
-    QrCodeResponse current(@AuthenticationPrincipal EmployeeUserDetails principal) {
+    ResponseEntity<QrCodeResponse> current(@AuthenticationPrincipal EmployeeUserDetails principal) {
         IssuedQrCode qr = issueQrCode.issue(principal.employeeId());
-        return new QrCodeResponse(qr.code(), qr.timeStep(), qr.expiresAt(), qr.keyVersion(), qr.serverTime());
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new QrCodeResponse(qr.code(), qr.timeStep(), qr.expiresAt(), qr.keyVersion(), qr.serverTime()));
     }
 }

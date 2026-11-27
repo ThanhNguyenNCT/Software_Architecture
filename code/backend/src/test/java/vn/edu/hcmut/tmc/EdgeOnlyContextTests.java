@@ -86,7 +86,7 @@ class EdgeOnlyContextTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.type").value("https://tmc.example/problems/kiosk-unauthenticated"));
         mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", KEY))
-                .andExpect(status().isNotImplemented());
+                .andExpect(status().isOk());
         // Không có đăng nhập ở edge: endpoint của core bị chặn.
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().is4xxClientError());
