@@ -10,7 +10,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.stereotype.Service;
@@ -56,7 +55,7 @@ class AuthService {
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
 
-        new CsrfAuthenticationStrategy(csrfTokenRepository).onAuthentication(authentication, httpRequest, httpResponse);
+        // Ghi đè cookie XSRF-TOKEN bằng token mới (một Set-Cookie); client đọc lại cookie sau khi đăng nhập.
         CsrfToken newToken = csrfTokenRepository.generateToken(httpRequest);
         csrfTokenRepository.saveToken(newToken, httpRequest, httpResponse);
     }
