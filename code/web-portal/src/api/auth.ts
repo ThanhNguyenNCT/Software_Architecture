@@ -1,3 +1,4 @@
+
 import type { components } from './schema'
 
 const API_BASE = '/api'
@@ -62,18 +63,25 @@ function getErrorMessage(
   switch (problem.type) {
     case 'https://tmc.example/problems/unauthenticated':
       return context === 'login'
-        ? 'Mã nhân viên hoặc mật khẩu không chính xác.'
-        : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+        ? 'Sai mã nhân viên hoặc mật khẩu.'
+        : 'Phiên đã hết hạn, đăng nhập lại.'
+
     case 'https://tmc.example/problems/employee-revoked':
-      return 'Tài khoản nhân viên đã bị thu hồi quyền truy cập.'
+      return context === 'qr'
+        ? 'Tài khoản đã bị khóa. Không thể tạo mã QR. Liên hệ phòng Nhân sự.'
+        : 'Tài khoản đã bị khóa. Liên hệ phòng Nhân sự.'
+
     case 'https://tmc.example/problems/forbidden':
-      return 'Yêu cầu bị từ chối. Vui lòng tải lại trang và thử lại.'
+      return 'Phiên làm việc đã hết hạn. Tải lại trang rồi đăng nhập lại.'
+
     case 'https://tmc.example/problems/validation-failed':
       return problem.detail || 'Thông tin gửi lên không hợp lệ.'
+
     default:
       if (status >= 500) {
         return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.'
       }
+
       return problem.detail || (
         context === 'logout'
           ? 'Không thể đăng xuất. Vui lòng thử lại.'
@@ -108,12 +116,47 @@ async function initializeCsrf(): Promise<string> {
   })
 
   const csrfToken = readCsrfCookie()
+
   if (!csrfToken) {
     throw new Error(
       'Không lấy được CSRF token. Hãy kiểm tra backend và kết nối API.',
     )
   }
+
   return csrfToken
+}
+
+async function postWithCsrfRetry(
+  path: string,
+  context: ErrorContext,
+  body?: string,
+): Promise<Response> {
+  let csrfToken = readCsrfCookie() ?? await initializeCsrf()
+
+  const send = (token: string) => fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      'X-XSRF-TOKEN': token,
+    },
+    ...(body === undefined ? {} : { body }),
+  })
+
+  let response = await send(csrfToken)
+
+  if (response.status === 403) {
+    const problem = await readProblem(response)
+
+    if (problem.type?.endsWith('/forbidden')) {
+      csrfToken = await initializeCsrf()
+      response = await send(csrfToken)
+    } else {
+      throw createApiError(problem, response.status, context)
+    }
+  }
+
+  return response
 }
 
 export async function login(request: LoginRequest): Promise<void> {
@@ -135,19 +178,18 @@ export async function login(request: LoginRequest): Promise<void> {
     return
   }
 
-  const csrfToken = await initializeCsrf()
-  const response = await fetch(`${API_BASE}/auth/login`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-XSRF-TOKEN': csrfToken,
-    },
-    body: JSON.stringify(request),
-  })
+  const response = await postWithCsrfRetry(
+    '/auth/login',
+    'login',
+    JSON.stringify(request),
+  )
 
   if (response.status !== 204) {
-    throw createApiError(await readProblem(response), response.status, 'login')
+    throw createApiError(
+      await readProblem(response),
+      response.status,
+      'login',
+    )
   }
 
   if (!readCsrfCookie()) {
@@ -160,6 +202,7 @@ export async function login(request: LoginRequest): Promise<void> {
 export async function getMe(): Promise<EmployeeProfile> {
   if (USE_MOCK_API) {
     await new Promise((resolve) => window.setTimeout(resolve, 150))
+
     if (!isMockLoggedIn()) {
       throw new ApiError(
         'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
@@ -167,6 +210,7 @@ export async function getMe(): Promise<EmployeeProfile> {
         401,
       )
     }
+
     return MOCK_EMPLOYEE
   }
 
@@ -177,14 +221,20 @@ export async function getMe(): Promise<EmployeeProfile> {
   })
 
   if (!response.ok) {
-    throw createApiError(await readProblem(response), response.status, 'session')
+    throw createApiError(
+      await readProblem(response),
+      response.status,
+      'session',
+    )
   }
+
   return (await response.json()) as EmployeeProfile
 }
 
 export async function getCurrentQr(): Promise<QrCodeData> {
   if (USE_MOCK_API) {
     await new Promise((resolve) => window.setTimeout(resolve, 200))
+
     if (!isMockLoggedIn()) {
       throw new ApiError(
         'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
@@ -194,15 +244,14 @@ export async function getCurrentQr(): Promise<QrCodeData> {
     }
 
     const now = Date.now()
-    const mockQr = {
+
+    return {
       code: `TMC-MOCK-${crypto.randomUUID()}`,
       timeStep: Math.floor(now / 30_000),
       expiresAt: new Date(now + 30_000).toISOString(),
       keyVersion: 1,
       serverTime: new Date(now).toISOString(),
     }
-
-    return mockQr
   }
 
   const response = await fetch(`${API_BASE}/qr/current`, {
@@ -213,8 +262,13 @@ export async function getCurrentQr(): Promise<QrCodeData> {
   })
 
   if (!response.ok) {
-    throw createApiError(await readProblem(response), response.status, 'qr')
+    throw createApiError(
+      await readProblem(response),
+      response.status,
+      'qr',
+    )
   }
+
   return (await response.json()) as QrCodeData
 }
 
@@ -224,16 +278,13 @@ export async function logout(): Promise<void> {
     return
   }
 
-  let csrfToken = readCsrfCookie()
-  if (!csrfToken) csrfToken = await initializeCsrf()
-
-  const response = await fetch(`${API_BASE}/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'X-XSRF-TOKEN': csrfToken },
-  })
+  const response = await postWithCsrfRetry('/auth/logout', 'logout')
 
   if (response.status !== 204) {
-    throw createApiError(await readProblem(response), response.status, 'logout')
+    throw createApiError(
+      await readProblem(response),
+      response.status,
+      'logout',
+    )
   }
 }

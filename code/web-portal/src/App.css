@@ -454,7 +454,7 @@
 }
 
 .qr-display-expired svg {
-  opacity: 0.3;
+  opacity: 1;
 }
 
 .qr-expired-overlay {
@@ -462,7 +462,11 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(255 255 255 / 35%);
+  background: rgb(255 255 255 / 88%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
 }
 
 .qr-expired-overlay span {
@@ -479,6 +483,26 @@
 .qr-placeholder {
   color: #555555;
   font-size: var(--text-sm);
+}
+
+.qr-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.session-loading {
+  min-height: 160px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  text-align: center;
+}
+
+.qr-expired-overlay small {
+  color: #111111;
+  font-size: var(--text-xs);
 }
 
 .qr-countdown {
