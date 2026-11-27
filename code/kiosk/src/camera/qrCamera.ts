@@ -3,7 +3,7 @@ import jsQR from "jsqr";
 
 export interface QrCameraOptions {
   video: HTMLVideoElement;
-  onCode: (code: string) => void;
+  onCode: (code: string) => boolean;
   onError?: (error: Error) => void;
 }
 
@@ -95,12 +95,14 @@ export async function startQrCamera({
         // Ghi nhận thời điểm QR được nhìn thấy gần nhất.
         lastSeenAt = now;
 
-        // Chỉ gửi mã khi nó khác mã đang được theo dõi.
+        // Chỉ đánh dấu đã nhận diện khi tầng xử lý chấp nhận mã.
+        // Nếu đang bận, giữ mã ở trạng thái chưa nhận để thử lại ở frame sau.
         if (detectedCode !== lastDetectedCode) {
-          lastDetectedCode = detectedCode;
-
           try {
-            onCode(detectedCode);
+            const accepted = onCode(detectedCode);
+            if (accepted) {
+              lastDetectedCode = detectedCode;
+            }
           } catch (error) {
             onError?.(
               error instanceof Error
