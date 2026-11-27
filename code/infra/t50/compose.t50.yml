@@ -1,0 +1,17 @@
+# T50: file ghép thêm vào docker-compose.yml cho stack đo tải. Chỉ dùng qua run.sh (project tmc-t50).
+# - Bỏ mọi port ra host: k6 gọi edge trong network của compose, seed và count dùng `compose exec`, nên không cần
+#   port nào. Nhờ vậy stack đo tải chạy được khi stack demo (tmc-attendance) hoặc project khác đang giữ 5432, 5672,
+#   15672, 8080, 8090.
+# - Tag image riêng: `./run.sh up` build lại backend mà không ghi đè tmc-backend:local của stack demo.
+# `!reset` cần Docker Compose 2.24 trở lên.
+services:
+  postgres:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  backend:
+    image: tmc-backend:t50
+    ports: !reset []
+  backend-edge2:
+    image: tmc-backend:t50
+    ports: !reset []
