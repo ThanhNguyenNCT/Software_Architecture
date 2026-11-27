@@ -150,8 +150,9 @@ từng loại sự cố thay vì gộp chung là ``mất mạng'' (GT-04, ADR-05
     kiosk; trường hợp này và anti-passback giữa các kiosk chỉ phát hiện sau.
     Public key và danh sách thu hồi không cập nhật. &
     Kiosk hiện biểu tượng cho bảo vệ; mất heartbeat thì cảnh báo; outbox
-    vượt 80\% thì cảnh báo (UC-11). Quá 24 giờ chưa cập nhật được cấu hình
-    thì kiosk từ chối mọi lượt quét. \\ \hline
+    vượt 80\% thì cảnh báo (UC-11) (thiết kế; M2 chưa có giới hạn outbox và
+    cảnh báo, Mục~\ref{subsec:issue1-risks}). Quá 24 giờ chưa cập nhật được
+    cấu hình thì kiosk từ chối mọi lượt quét. \\ \hline
   Cổng xoay lỗi &
     Kiosk không mở được cổng, sự kiện đã ghi được gắn ``cổng lỗi''
     (UC-20, E6) (thiết kế; M2 chưa hiện thực, Mục~\ref{subsec:issue1-risks}).
@@ -199,7 +200,10 @@ thống của TMC xác nhận:
 
 Bản demo dùng một laptop và hai điện thoại cùng một mạng Wi-Fi (GT-08,
 RB-09). Laptop chạy toàn bộ phía server bằng Docker Compose theo
-\texttt{code/infra/docker-compose.yml}. Điện thoại A mở \texttt{web-portal}
+\texttt{code/infra/docker-compose.yml}. Hai service phục vụ file tĩnh
+\texttt{kiosk} và \texttt{web-portal} nằm sau profile, nên được bật bằng
+\texttt{docker compose -{}-profile kiosk -{}-profile portal up -d}.
+Điện thoại A mở \texttt{web-portal}
 để hiện mã QR; điện thoại B chạy kiosk và quét bằng camera.
 Hình~\ref{fig:deployment-demo} là sơ đồ triển khai demo;
 Bảng~\ref{tab:demo-vs-real} so sánh với triển khai thật để tránh hiểu nhầm
