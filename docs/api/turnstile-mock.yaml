@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TMC Turnstile Mock API
-  version: 1.0.0
+  version: 1.1.0
   summary: API giả lập cổng xoay (turnstile-mock, port 8081).
   description: |
     App Spring Boot nhỏ, tách khỏi backend (T41 hiện thực). Thay cho API cổng thật
@@ -10,7 +10,7 @@ info:
     - Kiosk gọi `open` / `reject` sau khi đã ghi sự kiện vào outbox.
     - Kiosk gửi `heartbeat` định kỳ để trang mô phỏng hiện trạng thái online và outbox.
     - Trang mô phỏng cổng (file tĩnh của mock) nghe `GET /gates/stream` (SSE).
-    - `PUT /gates/config` chỉnh độ trễ và tỉ lệ lỗi để demo cổng chậm/hỏng.
+    - `GET` / `PUT /gates/config` đọc và chỉnh độ trễ, tỉ lệ lỗi để demo cổng chậm/hỏng.
 
     Không có xác thực: mock chỉ chạy trong LAN demo. Lỗi trả `application/problem+json`
     (RFC 9457), `type` = `https://tmc.example/problems/<slug>`.
@@ -40,9 +40,11 @@ paths:
       operationId: openGate
       summary: Mở cổng cho một lượt quét hợp lệ
       description: |
-        Mock chờ `latencyMs` (theo config) rồi trả kết quả. Với xác suất `failureRate`
-        trả 503 `gate-unavailable`. Gọi lại cùng `eventId` không mở thêm lần nữa,
-        trả lại kết quả lần đầu. Phát SSE `gate-opened`.
+        Mock chờ `latencyMs` (theo config lúc nhận request) rồi trả kết quả. Với xác suất `failureRate`
+        trả 503 `gate-unavailable` và phát SSE `gate-unavailable`; kết quả 503 không được ghi nhớ, gọi lại
+        cùng `eventId` có thể mở được. Gọi lại cùng `eventId` sau khi đã mở thành công không mở thêm lần
+        nữa: trả lại kết quả lần đầu, không chờ lại, không phát SSE. Request trùng `eventId` đến khi
+        request đầu chưa xong thì chờ và nhận cùng kết quả. Mở thành công phát SSE `gate-opened`.
       x-tmc-problems: [validation-failed, gate-unavailable]
       parameters:
         - $ref: '#/components/parameters/GateId'
@@ -169,6 +171,7 @@ paths:
         | `gate-opened` | `GateOpenedEvent` |
         | `gate-rejected` | `GateRejectedEvent` |
         | `kiosk-heartbeat` | `KioskHeartbeatEvent` |
+        | `gate-unavailable` | `GateUnavailableEvent` |
 
         Server gửi comment `: ping` mỗi 15 s để giữ kết nối qua proxy.
       x-tmc-problems: []
@@ -179,6 +182,8 @@ paths:
           $ref: '#/components/schemas/GateRejectedEvent'
         kiosk-heartbeat:
           $ref: '#/components/schemas/KioskHeartbeatEvent'
+        gate-unavailable:
+          $ref: '#/components/schemas/GateUnavailableEvent'
       responses:
         '200':
           description: Luồng SSE.
@@ -195,10 +200,28 @@ paths:
 
                 event: kiosk-heartbeat
                 data: {"kioskId":"BD-K01","online":false,"outboxSize":12,"lastSyncAt":"2026-11-11T00:58:40Z","at":"2026-11-11T01:01:15Z"}
+
+                event: gate-unavailable
+                data: {"gateId":"BD-G01","eventId":"7c1e4f0a-3b2d-4c5e-8f9a-0d1b2c3e4f5a","latencyMs":1500,"at":"2026-11-11T01:02:00.500Z"}
         '406':
           description: Client không chấp nhận `text/event-stream`.
 
   /gates/config:
+    get:
+      tags: [demo]
+      operationId: getGateConfig
+      summary: Cấu hình hiện tại của mock
+      x-tmc-problems: []
+      responses:
+        '200':
+          description: Cấu hình đang áp dụng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateConfig'
+              example:
+                latencyMs: 120
+                failureRate: 0
     put:
       tags: [demo]
       operationId: updateGateConfig
@@ -280,7 +303,12 @@ components:
           description: Không bắt buộc (ví dụ QR không đọc được thì chưa có sự kiện).
         reason:
           type: string
-          description: Slug problem của backend, ví dụ `qr-expired`, `code-already-used`.
+          minLength: 1
+          maxLength: 64
+          pattern: '^[a-z0-9-]+$'
+          description: >-
+            Slug problem của backend, ví dụ `qr-expired`, `code-already-used`, hoặc slug riêng
+            của kiosk như `timeout`, `http-503`.
           examples: [qr-expired]
     GateStatus:
       type: object
@@ -355,6 +383,20 @@ components:
           format: uuid
         reason:
           type: string
+        at:
+          type: string
+          format: date-time
+    GateUnavailableEvent:
+      type: object
+      required: [gateId, eventId, latencyMs, at]
+      properties:
+        gateId:
+          $ref: '#/components/schemas/GateId'
+        eventId:
+          type: string
+          format: uuid
+        latencyMs:
+          type: integer
         at:
           type: string
           format: date-time

@@ -14,11 +14,11 @@
 \ucflow{Luồng chính}
 \ucstep{1}{Ứng dụng gửi yêu cầu lấy mã QR kèm token phiên.}
 \ucstep{2}{Hệ thống kiểm tra phiên còn hiệu lực và chứng danh QR đang hoạt động.}
-\ucstep{3}{Hệ thống tạo mã theo BR-01: lấy \texttt{timeStep} của chu kỳ 30 giây hiện tại và ký HMAC bằng khóa có phiên bản mới nhất. Hệ thống trả về mã của chu kỳ hiện tại và chu kỳ kế tiếp.}
+\ucstep{3}{Hệ thống tạo mã theo BR-01: lấy \texttt{timeStep} của chu kỳ 30 giây hiện tại, sinh \texttt{nonce} ngẫu nhiên 8 byte và ký Ed25519 bằng private key có phiên bản mới nhất. Hệ thống trả về mã kèm thời điểm hết hạn (\texttt{expiresAt}) và giờ server (\texttt{serverTime}) để ứng dụng bù lệch đồng hồ.}
 \ucstep{4}{Ứng dụng hiển thị mã, đồng hồ đếm ngược đến hết chu kỳ và tên nhà máy của nhân viên.}
-\ucstep{5}{Hết chu kỳ, ứng dụng chuyển sang mã kế tiếp đã nhận và lấy thêm mã mới (lặp lại từ bước 1) trong khi màn hình còn mở.}
+\ucstep{5}{Đến \texttt{expiresAt}, ứng dụng lấy mã mới (lặp lại từ bước 1) trong khi màn hình còn mở.}
 \ucflow{Luồng thay thế}
-\ucbranch{A1 tại bước 1}{Mất kết nối tạm thời: ứng dụng tiếp tục hiển thị mã kế tiếp đã nhận. Hết mã còn hiệu lực thì ẩn mã và báo ``Đang kết nối lại''.}
+\ucbranch{A1 tại bước 1}{Mất kết nối tạm thời: ứng dụng giữ mã đang hiển thị, vì kiosk còn chấp nhận mã lệch một chu kỳ (BR-02). Hết thời gian đó thì ẩn mã và báo ``Đang kết nối lại''.}
 \ucflow{Ngoại lệ}
 \ucbranch{E1 tại bước 2}{Phiên hết hạn: ẩn mã, yêu cầu đăng nhập lại (UC-05).}
 \ucbranch{E2 tại bước 2}{Chứng danh bị khóa hoặc thu hồi: không cấp mã, hướng dẫn liên hệ HR. Ghi audit lần truy cập bị từ chối.}
@@ -29,8 +29,8 @@
 \ucfield{NFR liên quan}{NFR-SEC-01, NFR-PRIV-01}
 \ucfield{Ghi chú}{
 \begin{itemize}
-  \item Khóa HMAC không bao giờ được gửi xuống thiết bị của nhân viên; ứng dụng chỉ nhận mã đã ký.
-  \item Trả trước mã của chu kỳ kế tiếp giúp mã không bị gián đoạn khi đổi chu kỳ hoặc mạng chập chờn, nhưng không kéo dài cửa sổ hiệu lực quá 90 giây của BR-02.
+  \item Private key chỉ nằm ở Core Service, không bao giờ được gửi xuống thiết bị của nhân viên hay kiosk; ứng dụng chỉ nhận mã đã ký, kiosk chỉ giữ public key.
+  \item Mỗi lần gọi trả mã có \texttt{nonce} mới, nên hai lần lấy mã trong cùng chu kỳ cho hai mã khác nhau; mỗi mã chỉ dùng được một lần (BR-03). Cửa sổ chấp nhận vẫn không quá 90 giây của BR-02.
   \item Không gửi mã động qua email hay SMS. Mã tạm chỉ được in và bàn giao tại điểm quét sau xác minh trực tiếp (UC-02).
 \end{itemize}}
 \end{usecasespec}

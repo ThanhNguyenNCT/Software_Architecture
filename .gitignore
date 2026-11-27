@@ -56,3 +56,4 @@ tv2-conventions.md
 
 tmp/
 .devcontainer
+code/infra/secrets/

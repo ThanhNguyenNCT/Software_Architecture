@@ -32,7 +32,7 @@ cp .env.example .env
 docker compose up -d --build  # PostgreSQL + RabbitMQ + backend (core,edge, có dữ liệu mẫu) + proxy HTTPS
 ```
 
-Thêm edge thứ hai (database riêng): `docker compose --profile edge2 up -d`. `kiosk`, `web-portal`, `turnstile-mock`, `hr-mock` đang sau profile cho tới khi app có mã nguồn build được (T41, T44, T45); xem `infra/README.md`.
+Thêm edge thứ hai (database riêng): `docker compose --profile edge2 up -d`. `kiosk`, `web-portal`, `hr-mock` đang sau profile cho tới khi app có mã nguồn build được (T41, T44, T45); xem `infra/README.md`.
 
 Điện thoại cần cùng mạng wifi với laptop (dùng IP LAN của laptop, không dùng `localhost`).
 

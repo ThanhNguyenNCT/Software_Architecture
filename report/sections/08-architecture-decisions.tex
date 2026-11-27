@@ -1,12 +1,20 @@
 % =============================================================================
 % MỤC 8 — ARCHITECTURE DECISIONS (ADR)               Phụ trách: TV6 (ADR về style: TV4)
 % Task: T15 (danh sách), T26, T27  ·  Hạn: 21/10 (G3)  ·  Mục tiêu 8–10 ADR, dùng môi trường adr (mẫu: templates/adr-template.tex).  ·  ~5 trang
+% M2: T56 — ADR-02, ADR-03 sang Ed25519; ADR-04, ADR-05 khớp hiện thực; ADR-07 thêm chiều core -> edge
 % =============================================================================
 \section{Quyết định kiến trúc}\label{sec:adr}
 
 Mục này ghi lại các quyết định kiến trúc quan trọng của hệ thống dưới dạng
 ADR. Bảng~\ref{tab:adr-list}
 liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết định phục vụ.
+
+Ở Milestone~2, năm ADR được sửa và ghi rõ ở dòng trạng thái. ADR-02 và
+ADR-03 chuyển từ HMAC sang chữ ký Ed25519, nên kiosk không còn giữ khóa ký
+(quyết định ngày 06/11/2026, GT-01, GT-03). ADR-05 bỏ giả định ``đề bài không
+bắt buộc chạy offline'', vì đề M2 yêu cầu xử lý mất kết nối (GT-04). ADR-07
+thêm chiều từ server trung tâm xuống edge. ADR-04 được sửa cho khớp cách kiosk
+gọi cổng trong mã nguồn.
 
 \begin{xltabular}{\textwidth}{|p{1.5cm}|X|p{5cm}|}
   \caption{Danh sách quyết định kiến trúc}\label{tab:adr-list}\\
@@ -17,12 +25,12 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
   \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} \\ \hline
   \endhead
   ADR-01 & Chọn Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability \\ \hline
-  ADR-02 & Dùng mã QR động ký HMAC, đổi mỗi 30 giây & Security; NFR-SEC-01 \\ \hline
-  ADR-03 & Kiểm tra mã QR tại kiosk bằng secret lưu sẵn & Performance, Security; NFR-PER-01, NFR-SEC-01 \\ \hline
+  ADR-02 & Dùng mã QR động ký Ed25519, đổi mỗi 30 giây & Security; NFR-SEC-01 \\ \hline
+  ADR-03 & Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn & Performance, Security; NFR-PER-01, NFR-SEC-01 \\ \hline
   ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 \\ \hline
   ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox có \texttt{eventId} & Availability, Data Integrity; NFR-DUR-01 \\ \hline
   ADR-06 & Triển khai on-premise: edge server tại mỗi nhà máy và server trung tâm nối VPN & Availability, Security; NFR-PRIV-01, NFR-PER-01 \\ \hline
-  ADR-07 & Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm & Data Integrity, Interoperability; NFR-DUR-01 \\ \hline
+  ADR-07 & Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống & Data Integrity, Interoperability; NFR-DUR-01 \\ \hline
   ADR-08 & Gửi dữ liệu HR/Payroll: tự đẩy 00:30 ngày 1 và API cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 \\ \hline
   ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 \\ \hline
   ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Security; NFR-PRIV-01 \\ \hline
@@ -108,22 +116,27 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     ADR-10.}
 \end{adr}
 
-\begin{adr}{ADR-02}{Dùng mã QR động ký HMAC, đổi mỗi 30 giây}{Chấp nhận}
+\begin{adr}{ADR-02}{Dùng mã QR động ký Ed25519, đổi mỗi 30 giây}{Chấp nhận. Sửa ở M2: Ed25519 thay cho HMAC-SHA256}
   \adrfield{Bối cảnh}{Nhân viên được nhận diện tại cổng bằng mã QR trên
     điện thoại (RB-05). Mã cố định có thể bị chụp màn hình và đưa cho người
-    khác quét hộ. Đặc tính bị ảnh hưởng: Security. Giả định liên quan:
-    GT-01, GT-02.}
-  \adrfield{Quyết định}{Hệ thống sẽ dùng mã QR động gồm \texttt{employeeId},
-    số thứ tự chu kỳ 30 giây (\texttt{timeStep}) và phiên bản khóa
-    (\texttt{keyVersion}), ký bằng HMAC-SHA256 (BR-01). Server ký mã; ứng
-    dụng di động và web portal chỉ nhận mã đã ký của chu kỳ hiện tại và chu
-    kỳ kế tiếp, không bao giờ nhận khóa (UC-01). Kiosk chấp nhận lệch
-    $\pm$1 chu kỳ nên một mã có hiệu lực tối đa 90 giây (BR-02), và mỗi mã
-    chỉ được chấp nhận một lần (BR-03). Nhân viên quên hoặc hỏng điện thoại
-    dùng mã tạm 24 giờ in tại điểm quét sau khi HR/người phụ trách có
-    quyền xác minh trực tiếp thông tin khai báo (BR-04); không gửi QR qua email. Lý do chọn: ảnh chụp màn
-    hình nhanh chóng hết hạn mà không cần thêm phần cứng; HMAC là thuật toán
-    chuẩn, kiểm tra nhanh và kiosk tự kiểm tra được (ADR-03).}
+    khác quét hộ. Ở M1, mã được ký bằng HMAC-SHA256. Reviewer chỉ ra rằng với
+    HMAC, kiosk phải giữ đúng khóa dùng để ký: lấy được khóa từ một kiosk
+    là tạo được mã hợp lệ cho mọi nhân viên. Đặc tính bị ảnh hưởng:
+    Security. Giả định liên quan: GT-01, GT-02.}
+  \adrfield{Quyết định}{Hệ thống sẽ dùng mã QR động theo định dạng v1
+    (\texttt{docs/api/qr-format.md}). Payload 18 byte gồm bốn trường:
+    \texttt{employeeId}, số thứ tự chu kỳ 30 giây (\texttt{timeStep}),
+    phiên bản khóa (\texttt{keyVersion}) và \texttt{nonce} ngẫu nhiên 8
+    byte. Payload được ký bằng Ed25519 (BR-01). Khóa riêng chỉ nằm ở server
+    trung tâm; edge và kiosk chỉ giữ public key. Web portal chỉ nhận mã đã ký
+    của chu kỳ hiện tại, không bao giờ nhận khóa (UC-01). Kiosk chấp nhận
+    lệch $\pm$1 chu kỳ nên một mã có hiệu lực tối đa 90 giây (BR-02); mỗi mã
+    chỉ được chấp nhận một lần (BR-03, ADR-03). Nhân viên quên hoặc hỏng
+    điện thoại dùng mã tạm 24 giờ, in tại điểm quét sau khi HR hoặc người
+    phụ trách có quyền xác minh trực tiếp thông tin khai báo (BR-04); không
+    gửi QR qua email. Lý do chọn: ảnh chụp màn hình nhanh chóng hết hạn mà
+    không cần thêm phần cứng. Chữ ký bất đối xứng cho kiosk tự xác minh mã
+    (ADR-03) mà không giữ thứ gì đủ để tạo mã.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
       \item \textit{QR tĩnh}: đơn giản nhất. Loại vì chụp lại một lần là
@@ -134,102 +147,152 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
       \item \textit{Điện thoại tự sinh mã kiểu TOTP}: không cần mạng khi
         hiển thị. Loại vì phải đưa khóa xuống 1.400 điện thoại cá nhân,
         khó bảo vệ và khó thu hồi.
+      \item \textit{HMAC-SHA256 (phương án của M1)}: thuật toán chuẩn, kiểm
+        tra nhanh. Loại ở M2 vì mọi kiosk phải giữ chính khóa dùng để ký.
+      \item \textit{ECDSA P-256}: WebCrypto của các trình duyệt cũ cũng hỗ
+        trợ. Không chọn vì mỗi lần ký cần một số ngẫu nhiên tốt; số này lặp
+        lại hoặc đoán được thì lộ khóa riêng. Ed25519 ký tất định (không cần
+        số ngẫu nhiên khi ký), và JDK cũng hỗ trợ sẵn.
+      \item \textit{JWT/JWS}: định dạng phổ biến. Không chọn vì header và tên
+        trường làm chuỗi dài khoảng 195 ký tự so với 114 ký tự của v1, QR dày
+        hơn và camera đọc chậm hơn. JWT còn có lớp lỗi tin trường
+        \texttt{alg} do phía gửi đặt; v1 cố định thuật toán theo phiên bản.
     \end{itemize}}
   \adrfield{Hệ quả}{%
     \begin{itemize}
       \item \textit{Được}: ảnh chụp màn hình hết hạn sau tối đa 90 giây;
-        mã không chứa họ tên hay thông tin liên lạc; thay khóa bằng cách
-        tăng \texttt{keyVersion}.
+        mã không chứa họ tên hay thông tin liên lạc. Mất một kiosk không làm
+        lộ khả năng tạo mã. Thay khóa bằng cách tăng \texttt{keyVersion}.
       \item \textit{Đánh đổi}: điện thoại phải kết nối được tới server để
-        lấy mã mới, chậm nhất khoảng một phút một lần (đường truy cập ở
-        ADR-06). Đồng hồ của server và kiosk phải đồng bộ bằng NTP.
-      \item \textit{Rủi ro và cách giảm}: chỉ đổi mã theo thời gian thì
-        chưa chống được dùng lại trong 90 giây. Kiosk lưu các mã đã chấp
-        nhận trong cửa sổ này và từ chối lần quét lại (BR-03); trường hợp
-        cùng mã quét ở hai kiosk xử lý ở ADR-03. Mã tạm không đổi trong 24
+        lấy mã mới mỗi 30 giây (đường truy cập ở ADR-06). Đồng hồ của server
+        và kiosk phải đồng bộ bằng NTP. WebCrypto chỉ hỗ trợ Ed25519 ở trình
+        duyệt đời mới, nên kiosk mang thêm thư viện dự phòng
+        \texttt{@noble/ed25519}. Chữ ký 64 byte làm mã dài 114 ký tự, cần QR
+        version 7 ở mức sửa lỗi M.
+      \item \textit{Rủi ro và cách giảm}: khóa riêng ở server trung tâm trở
+        thành thứ cần bảo vệ nhất. Khóa là file riêng, không nằm trong cơ sở
+        dữ liệu hay image, được sao lưu mã hóa
+        (Mục~\ref{subsec:physical-resilience}); khi triển khai thật nên giữ
+        trong HSM. Lộ khóa thì thu hồi \texttt{keyVersion} đó và ký bằng khóa
+        mới (Mục~\ref{sec:issue-qr}). Chỉ đổi mã theo thời gian thì chưa
+        chống được dùng lại trong 90 giây; \texttt{nonce} làm mỗi mã khác
+        nhau, và việc chặn dùng lại nằm ở ADR-03. Mã tạm không đổi trong 24
         giờ nên dễ chia sẻ hơn; anti-passback (BR-06) và báo cáo số lần cấp
         mã tạm hạn chế việc này (UC-02).
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Bảo mật ở Mục~4: mã sai chữ ký,
     mã ngoài cửa sổ $\pm$1 chu kỳ và mã quét lần thứ hai đều bị từ chối
-    (kịch bản QA-03, Mục~\ref{subsec:quality-attribute-scenarios}). Review:
-    không API nào trả khóa HMAC cho ứng dụng của nhân viên.}
+    (kịch bản QA-03, Mục~\ref{subsec:quality-attribute-scenarios}). Ở M2, bộ
+    vector \texttt{docs/api/test-vectors/qr-v1.json} chạy ở cả JUnit (backend)
+    và Vitest (kiosk); các ca tấn công chạy thật ở
+    Mục~\ref{subsubsec:impl-t49}. Review: bảng khóa trong cơ sở dữ liệu chỉ
+    có public key; không API nào trả khóa riêng.}
   \adrfield{Liên quan}{NFR: NFR-SEC-01; FR/UC: FR-1.1, FR-1.2, UC-01,
     UC-02, UC-20; ADR: ADR-03, ADR-06; quy tắc: BR-01 đến BR-04; bảo mật mã
-    QR: Mục~\ref{subsec:qr-security}.}
+    QR: Mục~\ref{subsec:qr-security}, Mục~\ref{sec:issue-qr}; định dạng:
+    \texttt{docs/api/qr-format.md}.}
 \end{adr}
 
-\begin{adr}{ADR-03}{Kiểm tra mã QR tại kiosk bằng secret lưu sẵn}{Chấp nhận}
+\begin{adr}{ADR-03}{Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn}{Chấp nhận. Sửa ở M2: kiosk chỉ giữ public key; thêm bước hỏi edge mã đã dùng}
   \adrfield{Bối cảnh}{Kiosk phải phản hồi không quá 2 giây khi khoảng 800
     lượt quét dồn vào 30 phút đổi ca ở mỗi nhà máy (RB-01,
-    Mục~\ref{subsec:quantitative-load}). Nếu mỗi lần quét phải hỏi server
-    thì thời gian phản hồi và việc mở cổng phụ thuộc vào mạng và server.
+    Mục~\ref{subsec:quantitative-load}). Nếu mỗi lần quét phải chờ server
+    quyết định thì thời gian phản hồi và việc mở cổng phụ thuộc vào mạng và
+    server. Ở M1, kiosk tự kiểm tra bằng secret HMAC và không gọi server khi
+    quét. Reviewer nêu hai rủi ro của cách đó: mất kiosk là lộ khóa ký, và
+    cùng một mã có thể qua hai kiosk vì mỗi kiosk chỉ nhớ mã của riêng nó.
     Đặc tính bị ảnh hưởng: Performance, Security, Availability. Giả định
-    liên quan: GT-03.}
-  \adrfield{Quyết định}{Hệ thống sẽ để kiosk tự kiểm tra mã bằng khóa xác
-    minh lưu sẵn, không gọi server khi quét. Kiosk kiểm tra chữ ký theo
-    \texttt{keyVersion}, cửa sổ \texttt{timeStep} (BR-02), danh sách mã đã
-    chấp nhận trong 90 giây (BR-03) và danh sách thu hồi (BR-16). Kiosk
-    nhận khóa khi kích hoạt (UC-10) qua kênh TLS có chứng chỉ thiết bị và
-    nhận khóa mới từ edge server mỗi khi khóa được thay; khóa lưu mã hóa
-    trên đĩa kiosk. Khóa được thay định kỳ và thay ngay khi mất kiosk
-    (UC-42). Kiosk giữ khóa hiện tại và khóa liền trước để mã đã phát không
-    bị từ chối trong lúc chuyển. Lý do chọn: đường quét chỉ còn xử lý cục
-    bộ và một lệnh gọi cổng trong LAN (ADR-04), không phụ thuộc WAN hay
-    server.}
+    liên quan: GT-01, GT-03.}
+  \adrfield{Quyết định}{Hệ thống sẽ để kiosk tự xác minh mã bằng public key
+    lưu sẵn, rồi hỏi edge để giữ chỗ mã khi LAN còn:
+    \begin{itemize}
+      \item Kiosk kiểm tra năm bước cục bộ theo thứ tự: định dạng, tra khóa
+        theo \texttt{keyVersion}, chữ ký Ed25519, cửa sổ $\pm$1 chu kỳ
+        (BR-02), nhân viên không bị thu hồi (BR-16). Kiosk giữ cache
+        \texttt{nonce} trong IndexedDB nên không chấp nhận một mã hai lần,
+        kể cả khi mất kết nối.
+      \item Bước sáu: kiosk gọi \texttt{POST /api/kiosk/scan-claims}. Edge
+        xác minh lại mã theo đồng hồ của edge và chỉ cho một kiosk trong nhà
+        máy giữ mỗi mã; kiosk đến sau nhận 409 \texttt{code-already-used}
+        (BR-03).
+      \item Kiosk chờ edge tối đa 800~ms. Hết thời gian, lỗi kết nối hoặc
+        nhận 502, 503, 504 thì kiosk coi là mất kết nối, quyết định theo
+        năm bước cục bộ và đánh dấu sự kiện \texttt{recordedOffline}
+        (ADR-05). Mọi phản hồi khác 201 là từ chối.
+      \item Kiosk lấy keyset và danh sách thu hồi từ edge ít nhất 5 phút một
+        lần. Keyset gồm khóa \texttt{ACTIVE} và \texttt{RETIRED}, để mã ký
+        bằng khóa cũ không bị từ chối trong lúc thay khóa. Quá 24 giờ chưa
+        làm mới được thì kiosk từ chối mọi lượt quét.
+    \end{itemize}
+    Lý do chọn: kiosk không giữ thứ gì đủ để tạo mã. Khi LAN còn, edge chặn
+    được một mã dùng ở hai kiosk. Khi LAN hoặc edge hỏng, cổng vẫn chạy vì
+    bước sáu không bắt buộc phải thành công.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
-      \item \textit{Kiosk hỏi edge server mỗi lần quét}: edge giữ khóa và
-        trạng thái mã đã dùng chung cho cả nhà máy, chặn được việc quét
-        cùng mã ở hai kiosk. Loại vì đường quét phụ thuộc LAN và edge;
-        edge ngừng là mọi cổng của nhà máy ngừng.
-      \item \textit{Kiosk hỏi server trung tâm}: chỉ một nơi giữ khóa.
+      \item \textit{Kiosk giữ secret HMAC, không hỏi edge (phương án của
+        M1)}: đường quét không có lời gọi mạng nào ngoài cổng. Loại vì lộ
+        secret từ một kiosk là tạo được mã cho mọi nhân viên, và cùng một mã
+        qua hai kiosk chỉ phát hiện được sau.
+      \item \textit{Edge quyết định mọi lượt quét, không có đường dự phòng}:
+        chặn dùng lại tuyệt đối trong nhà máy. Loại vì edge ngừng là mọi
+        cổng của nhà máy ngừng.
+      \item \textit{Kiosk hỏi server trung tâm}: chỉ một nơi giữ trạng thái.
         Loại vì phụ thuộc WAN, khó bảo đảm 2 giây cho Long An, và mất WAN
         là không quét được.
-      \item \textit{Khóa riêng cho từng nhà máy}: lộ khóa ở một kiosk chỉ
-        ảnh hưởng một nhà máy. Chưa chọn vì nhân viên làm việc ở cả hai nhà
-        máy sẽ cần mã khác nhau tùy nơi quét. Nhóm giữ một khóa chung, dựa
-        vào việc thay khóa nhanh, và xem lại ở M2.
     \end{itemize}}
   \adrfield{Hệ quả}{%
     \begin{itemize}
-      \item \textit{Được}: thời gian quét không phụ thuộc mạng; kiosk vẫn
-        kiểm tra được mã khi mất LAN hoặc mất edge (ADR-05).
-      \item \textit{Đánh đổi}: khóa nằm trên nhiều thiết bị đặt ở cổng,
-        nơi kiểm soát vật lý kém hơn phòng máy. Trạng thái ``mã đã dùng''
-        chỉ có trong từng kiosk. Danh sách thu hồi trên kiosk có thể cũ
-        khi mất kết nối (UC-04).
-      \item \textit{Rủi ro và cách giảm}: \emph{Lộ khóa khi mất kiosk.}
-        Khóa lưu mã hóa; kiosk gửi heartbeat nên mất kiosk được phát hiện
-        qua UC-11. Quản trị viên thu hồi chứng chỉ kiosk (UC-23, E2) và
-        phát hành \texttt{keyVersion} mới (UC-42). Server ký mã bằng khóa
-        mới ngay, các kiosk còn lại nhận khóa mới qua edge, khóa cũ bị loại
-        sau thời gian chuyển. \emph{Cùng một mã quét ở hai kiosk trong 90
-        giây.} Nhóm chấp nhận rủi ro này để giữ đường quét cục bộ. Edge
-        server nhận sự kiện của mọi kiosk trong nhà máy sau vài giây nên
-        phát hiện được, gắn cờ và cảnh báo bảo vệ (BR-03, BR-06); HR xử lý
-        khi đối soát (UC-31).
+      \item \textit{Được}: mất kiosk chỉ lộ public key (vốn công khai) và API
+        key của chính kiosk đó, nên chỉ cần thu hồi kiosk, không phải thay
+        khóa ký. Khi LAN còn, một mã không qua được hai kiosk. Cổng vẫn
+        chạy khi mất LAN hoặc edge ngừng (ADR-05).
+      \item \textit{Đánh đổi}: đường quét có thêm một lời gọi trong LAN, tối
+        đa 800~ms, nằm trong ngân sách 2 giây. Khi mất kết nối, cùng một mã
+        vẫn có thể qua hai kiosk trong 90 giây. Danh sách thu hồi trên kiosk
+        cũ hơn bản của edge tối đa khoảng 5 phút khi LAN còn, và tới 24 giờ
+        khi mất LAN (UC-04). Bản của edge thì có thể cũ hơn server trung tâm
+        không giới hạn khi chặng trung tâm $\rightarrow$ edge đứt, và kiosk
+        không nhận ra vì giới hạn 24 giờ chỉ tính lần kiosk làm mới từ edge
+        (Mục~\ref{sec:issue-connection}).
+      \item \textit{Rủi ro và cách giảm}: \emph{Cắt mạng kiosk để lợi dụng
+        chế độ mất kết nối.} Bị giới hạn bởi cache \texttt{nonce} của từng
+        kiosk, cửa sổ $\pm$1 chu kỳ và giới hạn 24 giờ. Khi đồng bộ, server
+        trung tâm phát hiện mã dùng hai lần theo \texttt{(employeeId,
+        qrTimeStep, nonce)}, ghi audit và cảnh báo bảo vệ (BR-03, BR-06,
+        UC-21); HR xử lý khi đối soát (UC-31). Cổng nhạy cảm có thể cấu hình
+        từ chối khi mất kết nối. \emph{Mất kiosk.} Kiosk gửi heartbeat nên
+        mất kiosk được phát hiện qua UC-11. Quản trị viên thu hồi kiosk; edge
+        trả \texttt{kiosk-revoked} và kiosk đó ngừng quét.
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Hiệu năng ở Mục~4: đo từ lúc nhận
     dữ liệu quét đến lệnh mở cổng với tải 800 lượt trong 30 phút, kể cả khi
-    ngắt kết nối kiosk--edge (kịch bản QA-01). Fitness function Bảo mật:
-    quét cùng một mã ở hai kiosk phải sinh cờ và cảnh báo. Review: đường quét
-    của kiosk không có lời gọi mạng nào ngoài API cổng xoay.}
+    ngắt kết nối kiosk--edge (kịch bản QA-01). Ở M2, đo tải T50 cho
+    \texttt{scan-claims} p95 không quá 14~ms ở cả hai nhà máy, kể cả lúc
+    tải đỉnh đổi ca và lúc kiosk xả outbox; không lượt nào quá mức chờ
+    800~ms của kiosk (Bảng~\ref{tab:impl-t50}). Mốc 2 giây cho cả lượt quét
+    ở kiosk chưa đo. Fitness function Bảo mật: cùng một mã ở
+    hai kiosk khi LAN còn thì kiosk thứ hai bị từ chối; khi cả hai mất kết
+    nối thì server trung tâm ghi audit (Mục~\ref{subsubsec:impl-t49}).
+    Review: kiosk không giữ khóa riêng; đường quét chỉ có hai lời gọi mạng
+    là \texttt{scan-claims} và API cổng xoay.}
   \adrfield{Liên quan}{NFR: NFR-PER-01, NFR-SEC-01; FR/UC: FR-3.1, UC-10,
     UC-20, UC-21, UC-23, UC-42; ADR: ADR-02, ADR-04, ADR-05; giả định, ràng
-    buộc, quy tắc: GT-03, RB-01, BR-02, BR-03, BR-16.}
+    buộc, quy tắc: GT-01, GT-03, RB-01, BR-02, BR-03, BR-16; quy tắc xác
+    minh: \texttt{docs/api/qr-format.md}, mục 4.}
 \end{adr}
 
-\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Chấp nhận}
+\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Chấp nhận. Sửa ở M2: kiosk gọi lại một lần với cùng \texttt{eventId}}
   \adrfield{Bối cảnh}{Sau khi mã hợp lệ, cổng phải mở trong phần còn lại
     của ngân sách 2 giây (RB-01). Hệ thống cổng xoay có sẵn API nhận lệnh
     mở cho từng lượt trong LAN nhà máy và không được sửa (GT-07, RB-04).
     Đặc tính bị ảnh hưởng: Performance, Availability, Interoperability.}
   \adrfield{Quyết định}{Hệ thống sẽ để kiosk gọi API cổng xoay của làn mình
     trực tiếp qua LAN, không qua edge server hay server trung tâm. Kiosk ghi
-    sự kiện vào outbox trước rồi mới gửi lệnh mở (UC-20). Lệnh gọi có thời
-    gian chờ 1 giây và không tự thử lại, để tổng thời gian không vượt 2 giây
-    (UC-20, E6). Địa chỉ API và mã cổng được cấu hình khi đăng ký kiosk
+    sự kiện vào outbox trước rồi mới gửi lệnh mở (UC-20). Mỗi lệnh gọi có
+    thời gian chờ 1 giây; lỗi hoặc hết thời gian thì kiosk gọi lại đúng một
+    lần với cùng \texttt{eventId}. API cổng mở đúng một lần cho mỗi
+    \texttt{eventId}, nên lần gọi lại không làm cổng mở hai lần (UC-20, E6).
+    Địa chỉ API và mã cổng được cấu hình khi đăng ký kiosk
     (UC-10). Kiosk gọi cổng qua interface \texttt{TurnstileGateway}, nhờ đó
     dùng mock trong demo và API thật khi triển khai mà không đổi logic quét.
     Lý do chọn: đường từ quét đến mở cổng nằm trọn trong LAN và có ít thành
@@ -247,38 +310,52 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
       \item \textit{Được}: thời gian mở cổng chỉ phụ thuộc LAN; cổng vẫn mở
         được khi edge server hoặc WAN gặp sự cố.
       \item \textit{Đánh đổi}: mỗi kiosk giữ thông tin xác thực tới cổng của
-        mình; đổi cấu hình cổng phải đẩy tới từng kiosk.
+        mình; đổi cấu hình cổng phải đẩy tới từng kiosk. Lần gọi lại cho
+        cổng phản hồi chậm thêm một cơ hội mở thay vì báo lỗi ngay, nhưng khi
+        cổng chậm thì cả lượt quét có thể vượt 2 giây (chờ edge tối đa
+        800~ms cộng hai lần chờ cổng, mỗi lần 1 giây). Khi cổng phản hồi bình
+        thường thì không có lần gọi lại nào.
       \item \textit{Rủi ro và cách giảm}: cổng không phản hồi thì sự kiện đã
-        ghi được gắn kết quả ``cổng lỗi'', kiosk báo bảo vệ và gửi cảnh báo
-        qua UC-11; bảo vệ mở cổng thủ công theo UC-12 (BR-07). API thật của
+        ghi được gắn kết quả ``cổng lỗi'' (M2 chưa hiện thực nhãn này, xem
+        ADR-05), kiosk báo bảo vệ và gửi cảnh báo qua UC-11; bảo vệ mở cổng
+        thủ công theo UC-12 (BR-07). API thật của
         cổng chưa có đặc tả nên nhóm tự định nghĩa hợp đồng gọi trong
         \texttt{TurnstileGateway}; khi có đặc tả thật chỉ thay phần hiện
         thực của interface.
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Hiệu năng ở Mục~4 tính cả thời
     gian gọi cổng vào ngân sách 2 giây (kịch bản QA-01). Fitness function
-    Khả năng tương tác dùng mock cổng trả lỗi và trả chậm hơn 1 giây.}
+    Khả năng tương tác dùng mock cổng trả lỗi và trả chậm hơn 1 giây. Ở M2,
+    \texttt{turnstile-mock} chỉnh được độ trễ và tỉ lệ lỗi khi đang chạy
+    (Mục~\ref{subsec:physical-demo}); kiosk gọi cổng qua interface
+    \texttt{TurnstileGateway}.}
   \adrfield{Liên quan}{NFR: NFR-PER-01; FR/UC: FR-3.1, UC-10, UC-11, UC-12,
     UC-20; ADR: ADR-03, ADR-05; giả định, ràng buộc, quy tắc: GT-07, RB-01,
     RB-04, BR-07.}
 \end{adr}
 
-\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận}
+\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận. Sửa ở M2: đề M2 bắt buộc xử lý mất kết nối; ghi rõ khi nào kiosk coi là mất kết nối}
   \adrfield{Bối cảnh}{Đề bài yêu cầu không mất bản ghi chấm công (RB-02),
-    và cổng không được ách tắc vào giờ đổi ca. Kiosk, edge server, đường WAN
-    và cổng xoay có thể hỏng độc lập với nhau. Đề bài không bắt buộc chạy
-    offline nên nhóm chỉ xử lý ở mức tối thiểu (GT-04). Đặc tính bị ảnh
-    hưởng: Availability, Reliability / Data Integrity.}
+    và cổng không được ách tắc vào giờ đổi ca. Đề M2 yêu cầu xử lý trường hợp
+    mất kết nối khi đang xử lý giao dịch (GT-04,
+    Mục~\ref{sec:issue-connection}). Kiosk, edge server, đường WAN và cổng
+    xoay có thể hỏng độc lập với nhau. Đặc tính bị ảnh hưởng: Availability,
+    Reliability / Data Integrity.}
   \adrfield{Quyết định}{Hệ thống sẽ cho kiosk tiếp tục kiểm tra mã và mở
-    cổng khi không gửi được sự kiện lên edge server. Mỗi sự kiện có
-    \texttt{eventId} (UUID) do kiosk sinh (BR-08) và được ghi bền vào outbox
-    trên đĩa kiosk trước khi mở cổng; không ghi được thì không mở cổng
-    (UC-20, E5). Sự kiện chỉ bị xóa khỏi outbox khi server xác nhận đã lưu
-    (BR-09). Có kết nối lại thì kiosk gửi theo lô tối đa 100 sự kiện, server
-    bỏ qua \texttt{eventId} đã có (UC-23). Đồng bộ chỉ đi một chiều từ kiosk
-    lên; khóa, danh sách thu hồi và cấu hình đi chiều ngược lại bằng cơ chế
-    đẩy riêng. Lý do chọn: cổng không phụ thuộc mạng, bản ghi không mất, và
-    \texttt{eventId} làm cho việc gửi lại an toàn.}
+    cổng khi không liên lạc được với edge server. Kiosk chỉ coi là mất kết
+    nối khi lời gọi \texttt{scan-claims} quá 800~ms, lỗi kết nối hoặc nhận
+    502, 503, 504 (ADR-03); khi đó sự kiện mang cờ
+    \texttt{recordedOffline}. Mỗi sự kiện có \texttt{eventId} (UUID) do kiosk
+    sinh (BR-08) và được ghi bền vào outbox của kiosk (IndexedDB) trước khi
+    mở cổng; không ghi được thì không mở cổng (UC-20, E5). Sự kiện chỉ bị xóa
+    khỏi outbox khi edge xác nhận đã lưu (BR-09). Có kết nối lại thì kiosk
+    gửi theo lô tối đa 100 sự kiện, edge bỏ qua \texttt{eventId} đã có
+    (UC-23). Edge lưu sự kiện và dòng outbox của edge trong cùng một giao
+    dịch rồi mới xác nhận cho kiosk (ADR-07). Đồng bộ sự kiện chỉ đi một
+    chiều từ kiosk lên. Chiều ngược lại, kiosk tự lấy public key và danh
+    sách thu hồi từ edge, còn edge nhận ảnh chụp cấu hình từ server trung
+    tâm (ADR-07). Lý do chọn: cổng không phụ thuộc mạng, bản ghi không mất,
+    và \texttt{eventId} làm cho việc gửi lại an toàn.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
       \item \textit{Từ chối cho vào khi mất kết nối}: dữ liệu luôn nhất
@@ -308,20 +385,29 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         lỗi hoặc kiosk mất điện}: không ghi nhận một lượt qua cổng thành
         công. Nếu đã lưu outbox trước khi gọi cổng, giữ sự kiện với kết
         quả ``cổng lỗi'' để giám sát, không tính vào chấm công (UC-20, E6).
-        Việc mở cổng thủ công chỉ theo quy trình được cấp quyền (UC-12),
+        M2 chưa hiện thực nhãn này: sự kiện vẫn là GRANTED, kiosk chỉ nhận
+        kết quả cổng chưa mở (\texttt{gateOpened = false}) mà không ghi vào
+        sự kiện (Mục~\ref{subsec:issue1-risks}). Việc mở cổng thủ công chỉ theo quy trình được cấp quyền (UC-12),
         không thay thế lượt quét và không cho HR nhập bù chấm công.
         Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
         vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
-        thay vì ghi đè (UC-22, E1).
+        thay vì ghi đè (UC-22, E1). Hai quy tắc này là thiết kế: M2 chưa có
+        giới hạn dung lượng outbox và chưa có cảnh báo
+        (Mục~\ref{subsec:issue1-risks}). Kiosk mất kết nối quá 24 giờ thì ngừng
+        cho qua tới khi làm mới được cấu hình, để không mở cổng mãi theo danh
+        sách thu hồi cũ (GT-03).
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Độ bền và toàn vẹn dữ liệu và
     fitness function Tính sẵn sàng ở Mục~4: ngắt riêng từng kết nối (WAN,
     LAN kiosk--edge, cổng xoay), quét trong lúc ngắt, khôi phục rồi đối
     chiếu \texttt{eventId} giữa outbox và server, không được thiếu hay trùng
-    (kịch bản QA-02).}
+    (kịch bản QA-02). Ở M2, T48 chạy thật trên Docker Compose: dừng backend
+    trong lúc quét, làm mất xác nhận của lô, dừng RabbitMQ, và tắt server
+    trung tâm trong khi edge thứ hai vẫn nhận sự kiện. Mọi lượt đều 0 mất,
+    0 trùng (Bảng~\ref{tab:impl-t48}).}
   \adrfield{Liên quan}{NFR: NFR-DUR-01; FR/UC: FR-3.4, FR-3.5, UC-12, UC-20,
-    UC-22, UC-23; ADR: ADR-03, ADR-07; giả định, ràng buộc, quy tắc: GT-04,
-    RB-02, BR-08, BR-09.}
+    UC-22, UC-23; ADR: ADR-03, ADR-07; giả định, ràng buộc, quy tắc: GT-03,
+    GT-04, RB-02, BR-08, BR-09; Issue 1: Mục~\ref{sec:issue-connection}.}
 \end{adr}
 
 \begin{adr}{ADR-06}{Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm}{Chấp nhận}
@@ -335,8 +421,9 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     (Hình~\ref{fig:deployment}):
     \begin{itemize}
       \item \textit{Edge server tại mỗi nhà máy}, đặt trong LAN nhà máy:
-        phục vụ kiosk của nhà máy đó (nhận sự kiện, đẩy khóa, danh sách thu
-        hồi, cấu hình) và chuyển sự kiện lên server trung tâm (ADR-07).
+        phục vụ kiosk của nhà máy đó (nhận sự kiện, chặn mã đã dùng giữa các
+        kiosk, cấp public key, danh sách thu hồi và cấu hình) và chuyển sự
+        kiện lên server trung tâm (ADR-07).
       \item \textit{Server trung tâm đặt tại nhà máy Bình Dương}, là máy
         riêng, không dùng chung với edge server Bình Dương: giữ dữ liệu toàn
         công ty, ký mã QR (UC-01), chạy web portal, báo cáo và gửi dữ liệu
@@ -371,8 +458,9 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
       \item \textit{Rủi ro và cách giảm}: server trung tâm được sao lưu chéo
         sang máy sao lưu ở Long An qua VPN
         (Mục~\ref{subsec:physical-resilience}). Mất internet tại Bình Dương
-        thì điện thoại không lấy được mã mới; mã kế tiếp đã nhận dùng thêm
-        được khoảng một phút (UC-01, A1), sau đó HR cấp mã tạm (UC-02) hoặc
+        thì điện thoại không lấy được mã mới; mã đang hiển thị còn dùng được
+        tối đa khoảng một phút nhờ dung sai $\pm$1 chu kỳ (UC-01, A1), sau đó
+        HR cấp mã tạm (UC-02) hoặc
         bảo vệ hỗ trợ (UC-12). Nhóm đề xuất hai đường internet từ hai nhà
         cung cấp. Portal ra internet chỉ đi qua reverse proxy, bắt buộc TLS
         và đăng nhập (UC-05), giới hạn số yêu cầu theo tài khoản và địa chỉ
@@ -388,14 +476,18 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     RB-07; sơ đồ: Hình~\ref{fig:deployment}.}
 \end{adr}
 
-\begin{adr}{ADR-07}{Dùng RabbitMQ chuyển sự kiện từ edge lên server trung tâm}{Chấp nhận}
+\begin{adr}{ADR-07}{Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống}{Chấp nhận. Sửa ở M2: thêm chiều server trung tâm $\rightarrow$ edge; consumer thử lại khi cơ sở dữ liệu lỗi tạm thời}
   \adrfield{Bối cảnh}{Sự kiện từ hai nhà máy phải về server trung tâm qua
     WAN, mà WAN có thể gián đoạn. Lúc đổi ca, sự kiện dồn về theo đợt
     (Mục~\ref{subsec:quantitative-load}). Sự kiện không được mất và không
-    được ghi trùng (RB-02, BR-08). RB-08 đã đưa RabbitMQ vào stack; ADR này
-    nêu nhu cầu trước rồi mới giải thích vai trò của RabbitMQ, để tránh chọn
-    công nghệ rồi mới tìm chỗ dùng. Đặc tính bị ảnh hưởng: Reliability /
-    Data Integrity, Interoperability, Availability.}
+    được ghi trùng (RB-02, BR-08). Chiều ngược lại, edge cần public key,
+    danh sách kiosk và danh sách nhân viên bị thu hồi để phục vụ kiosk
+    (ADR-03). Các dữ liệu này do server trung tâm quản lý, mà edge không
+    được đọc thẳng bảng của trung tâm vì hai bên nằm trên máy khác nhau
+    (ADR-06). RB-08 đã đưa RabbitMQ vào stack; ADR này nêu nhu cầu trước rồi
+    mới giải thích vai trò của RabbitMQ, để tránh chọn công nghệ rồi mới tìm
+    chỗ dùng. Đặc tính bị ảnh hưởng: Reliability / Data Integrity,
+    Interoperability, Availability.}
   \adrfield{Quyết định}{Giữa edge và trung tâm, hệ thống cần ba khả năng:
     giữ sự kiện khi mất WAN; tự chuyển lại khi WAN phục hồi; để server
     trung tâm xử lý theo tốc độ của mình khi sự kiện dồn về. Hệ thống sẽ dùng
@@ -403,19 +495,37 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
     \begin{itemize}
       \item Edge server lưu sự kiện vào PostgreSQL tại edge và ghi vào bảng
         outbox trong cùng một giao dịch, rồi mới trả xác nhận cho kiosk. Một
-        tiến trình đọc bảng outbox và publish vào RabbitMQ tại edge, có
-        publisher confirm.
+        tiến trình đọc bảng outbox và publish vào exchange
+        \texttt{tmc.attendance} tại edge, có publisher confirm.
       \item Queue khai báo durable, message persistent. Plugin Shovel chuyển
         message từ RabbitMQ edge lên RabbitMQ trung tâm qua VPN (AMQP trên
         TLS) và tự kết nối lại khi WAN phục hồi.
       \item Consumer ở trung tâm lưu sự kiện theo \texttt{eventId}, bỏ qua
-        \texttt{eventId} đã có, rồi mới ack. Message sai định dạng chuyển
-        sang dead-letter queue, tương ứng vùng cách ly ở UC-23 (A1).
+        \texttt{eventId} đã có, rồi mới ack. Lỗi cơ sở dữ liệu tạm thời (ví dụ
+        mất kết nối, khởi động lại, hết connection) được thử lại 4 lần có backoff
+        (chờ 1, 2, 4, 8 giây). Hết lượt, hoặc gặp lỗi không tạm thời (message
+        sai định dạng, vi phạm ràng buộc), message mới chuyển sang
+        dead-letter queue, tương ứng vùng cách ly ở UC-23 (A1). Đẩy lại từ
+        dead-letter queue là an toàn vì consumer bỏ qua \texttt{eventId} đã
+        có.
+    \end{itemize}
+    Chiều ngược lại dùng chung hạ tầng này (module \texttt{edgesync}):
+    \begin{itemize}
+      \item Server trung tâm gửi \emph{ảnh chụp cấu hình} đầy đủ (public key,
+        danh sách kiosk, nhân viên bị thu hồi) vào exchange fanout
+        \texttt{tmc.edge-config}. Ảnh chụp được gửi khi khởi động, sau mỗi
+        thay đổi và định kỳ mỗi 60 giây.
+      \item Mỗi edge có một queue riêng (\texttt{edge.<mã nhà máy>.config})
+        chỉ giữ message mới nhất. Ảnh chụp mang \texttt{epoch} và
+        \texttt{version}. Edge áp ảnh chụp có \texttt{version} lớn hơn bản
+        đang giữ, hoặc có \texttt{epoch} khác (cơ sở dữ liệu trung tâm đã
+        được tạo lại). Ảnh chụp luôn là bản đầy đủ, nên mất hay trùng message
+        đều không làm sai cấu hình.
     \end{itemize}
     RabbitMQ không nằm trên đường quét, cũng không dùng giữa kiosk và edge
-    (kiosk gửi lên edge bằng HTTP trong LAN, UC-23). Lý do chọn: RabbitMQ đáp
+    (kiosk gọi edge bằng HTTPS trong LAN, UC-23). Lý do chọn: RabbitMQ đáp
     ứng đủ ba khả năng trên với tải nhỏ, đã có trong stack và chạy được bằng
-    Docker Compose.}
+    Docker Compose. Chiều cấu hình đi xuống không cần thêm hạ tầng mới.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
       \item \textit{Edge gọi REST đồng bộ lên trung tâm}: ít thành phần.
@@ -428,27 +538,43 @@ liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết đ
         broker. Loại vì khó cách ly sự kiện lỗi (UC-23, A1), khó chạy kiểm
         tra anti-passback khi nhận (UC-23, bước 6), và gộp hai nguồn về một
         đích phức tạp.
+      \item \textit{Edge đọc thẳng bảng cấu hình của trung tâm} (cho chiều
+        đi xuống): không cần message. Loại vì hỏng khi tách edge và trung tâm
+        ra hai máy (ADR-06), và mất WAN là edge không đọc được cấu hình.
+      \item \textit{Edge gọi REST sang trung tâm để lấy cấu hình}: dễ hiểu.
+        Loại vì edge phụ thuộc trung tâm còn chạy và phải tự lo retry, trong
+        khi đường RabbitMQ đã có sẵn.
     \end{itemize}}
   \adrfield{Hệ quả}{%
     \begin{itemize}
       \item \textit{Được}: mất WAN không làm mất sự kiện và không ảnh hưởng
         kiosk; đỉnh tải đổi ca được hàng đợi hấp thụ; gửi lại an toàn nhờ
-        \texttt{eventId}.
+        \texttt{eventId}. Khi mất WAN, edge vẫn chạy bằng ảnh chụp cấu hình
+        gần nhất.
       \item \textit{Đánh đổi}: thêm một thành phần phải vận hành và giám sát
         ở ba nơi. Dữ liệu ở trung tâm trễ hơn ở edge; báo cáo toàn công ty
-        có thể thiếu sự kiện phát sinh trong lúc mất WAN.
+        có thể thiếu sự kiện phát sinh trong lúc mất WAN. Thay đổi cấu hình
+        (thu hồi nhân viên, thay khóa) đến edge trễ khi mất WAN; Mục~\ref{sec:issue-connection} xử
+        lý điểm đứt này.
       \item \textit{Rủi ro và cách giảm}: mất WAN lâu làm queue ở edge phình
         to: giới hạn dung lượng queue theo đĩa và cảnh báo khi số message
         chờ vượt ngưỡng (UC-11). Một message có thể được giao lại nếu ack bị
-        mất: consumer bỏ qua \texttt{eventId} đã có (BR-08).
+        mất: consumer bỏ qua \texttt{eventId} đã có (BR-08). Queue cấu hình
+        không có dead-letter: ảnh chụp lỗi bị bỏ và ghi log mức lỗi, ảnh
+        chụp kế tiếp (chậm nhất 60 giây sau) thay thế.
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Độ bền và toàn vẹn dữ liệu ở
     Mục~4: ngắt VPN trong lúc phát tải đổi ca, khôi phục, rồi đối chiếu số
     \texttt{eventId} giữa PostgreSQL edge và trung tâm (kịch bản QA-02).
-    Review: mọi queue khai báo durable; consumer chỉ ack sau khi commit.}
-  \adrfield{Liên quan}{NFR: NFR-DUR-01; FR/UC: FR-3.5, UC-23; ADR: ADR-05,
-    ADR-06; ràng buộc, quy tắc: RB-02, RB-08, BR-08; sơ đồ:
-    Hình~\ref{fig:deployment}.}
+    Ở M2, T48 dừng RabbitMQ và tắt server trung tâm trong khi edge vẫn nhận
+    sự kiện; sau khi khôi phục, số sự kiện ở edge và trung tâm bằng nhau,
+    dead-letter queue rỗng (Bảng~\ref{tab:impl-t48}). Demo chỉ có một
+    RabbitMQ nên Shovel qua VPN chưa được thử
+    (Mục~\ref{subsec:physical-demo}). Review: mọi queue khai báo durable;
+    consumer chỉ ack sau khi commit.}
+  \adrfield{Liên quan}{NFR: NFR-DUR-01; FR/UC: FR-3.5, UC-04, UC-23; ADR:
+    ADR-03, ADR-05, ADR-06; ràng buộc, quy tắc: RB-02, RB-08, BR-08; sơ đồ:
+    Hình~\ref{fig:deployment}; Issue 1: Mục~\ref{sec:issue-connection}.}
 \end{adr}
 
 \begin{adr}{ADR-08}{Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại}{Chấp nhận}

@@ -23,6 +23,15 @@ spring:
     listener:
       simple:
         default-requeue-rejected: false   # không đẩy lại vô hạn; queue attendance có dead-letter queue, queue cấu hình edge thì log lỗi
+        # Lỗi DB tạm thời (DB khởi động lại, hết connection...) thì thử lại tại chỗ trước khi reject (#114).
+        # Chỉ lỗi tạm thời mới thử lại (MessagingConfig.IS_TRANSIENT); lỗi khác vào DLQ ngay.
+        # 1 lần đầu + 4 lần thử lại, chờ 1 s, 2 s, 4 s, 8 s (~15 s). Hết lượt thì reject -> DLQ như cũ.
+        retry:
+          enabled: true
+          max-retries: 4
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
     publisher-confirm-type: correlated
     publisher-returns: true
 

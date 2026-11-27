@@ -13,12 +13,12 @@ Trình duyệt chỉ cho dùng camera (`getUserMedia`) trên HTTPS, nên điện
 | Service | Có sẵn khi `docker compose up` | Cổng trên laptop | Ghi chú |
 |---|---|---|---|
 | `proxy` (nginx) | Có | `80`, `443`, `8443` (đổi trong `.env`) | Điện thoại chỉ cần các cổng này |
-| `backend` | Có | `127.0.0.1:8080` | Vai `core,edge`, nạp dữ liệu mẫu `db/dev` |
+| `backend` | Có | `127.0.0.1:8080` | Vai `core,edge`, nạp dữ liệu mẫu `db/dev`; cần provision khóa ký QR |
 | `postgres` | Có | `5432` | Volume `pgdata` |
 | `rabbitmq` | Có | `5672`, UI `15672` | |
 | `kiosk` | Profile `kiosk` | (qua proxy `:8443`) | Chờ T41 (PR #97) và T44, xem mục [Frontend](#frontend) |
 | `web-portal` | Profile `portal` | (qua proxy `:443`) | Chờ T41 và T45 |
-| `turnstile-mock` | Profile `turnstile` | `127.0.0.1:8081` | Chờ T41 phần turnstile thêm mã nguồn + Dockerfile |
+| `turnstile-mock` | Luôn chạy | `127.0.0.1:8081` | Trang cổng 3D `http://localhost:8081/`, panel `?panel=1` (T41) |
 | `hr-mock` | Profile `hr` | `127.0.0.1:8082` | Chỉ giữ chỗ, HR export chỉ mô tả trong báo cáo |
 | `backend-edge2`, `postgres-edge2` | Profile `edge2` | `127.0.0.1:8090` | Edge thứ hai, nhà máy `LA` |
 
@@ -92,14 +92,33 @@ Kiểm tra: mở `https://<IP>/actuator/health` trên điện thoại, không c�
 
 ## 3. Chạy
 
+### Provision khóa ký QR (mỗi môi trường một lần)
+
+Backend không chứa private key demo. Từ `code/backend`, tạo cặp Ed25519; script lưu private key vào thư mục đã gitignore và in câu lệnh SQL đăng ký public key:
+
+```powershell
+New-Item ..\infra\secrets -ItemType Directory -Force
+java .\scripts\generate-qr-signing-key.java 1 ..\infra\secrets\tmc-qr-private-key.pk8
+```
+
+Sau khi Flyway tạo schema lần đầu, chạy `INSERT` script in ra trên PostgreSQL demo. Với `.env.example` mặc định, `key_version` là `1`; nếu đổi phiên bản, cập nhật `TMC_QR_KEY_VERSION` trong `.env` đồng thời dùng cùng phiên bản trong SQL. Không xóa/ghi đè key đã provision bằng cách chạy script lần nữa; đường dẫn output được tạo mới (`CREATE_NEW`) để tránh vô tình thay private key đang hoạt động.
+
+### Khởi động stack
+
 ```bash
 cd code/infra
 cp .env.example .env            # chỉ lần đầu; mật khẩu trong đó là giá trị demo, đổi tùy ý
-docker compose up -d --build    # postgres + rabbitmq + backend + proxy
+docker compose up -d --build postgres rabbitmq backend
+# Lần đầu: sau khi backend/Flyway sẵn sàng, chạy INSERT do script khóa in ra rồi restart backend.
+# Ví dụ: docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
+docker compose restart backend
+docker compose up -d --build    # khởi động thêm proxy và các service mặc định còn lại
 docker compose ps
 curl https://localhost/actuator/health        # {"status":"UP",...}
 curl -H "X-Kiosk-Key: dev-kiosk-key-BD-K01" https://localhost/api/kiosk/revocations
 ```
+
+Chỉ cần provision public key một lần cho mỗi database. Điều chỉnh user/database trong lệnh psql nếu đã đổi trong `.env`. Có khóa hợp lệ, đăng nhập demo bằng tài khoản `E001` với mật khẩu `dev-password`, rồi gọi `GET /api/qr/current` bằng session của người dùng.
 
 Trên Windows, `curl` dùng kho cert của Windows nên tin cert mkcert sau `mkcert -install`. Backend khởi động mất khoảng 20–40 giây; trước đó proxy trả 502/504.
 
@@ -158,7 +177,7 @@ Nạp tự động từ `code/backend/src/main/resources/db/dev/R__dev_seed.sql`
 | Nhân viên đăng nhập web-portal | `E001`, `E002`, `E003` (EMPLOYEE), `G001` (GUARD), `A001` (ADMIN) — mật khẩu `dev-password` |
 | Nhân viên đã thu hồi | `E900` (id `100900`), xuất hiện trong `GET /api/kiosk/revocations` |
 | Kiosk | `BD-K01` / cổng `BD-G01` / key `dev-kiosk-key-BD-K01`; `BD-K02` / `BD-G02` / `dev-kiosk-key-BD-K02` |
-| Khóa ký QR | Chưa có, T42 thêm. Trước đó `GET /api/kiosk/keys` trả 501 |
+| Khóa ký QR | Không có trong seed; mỗi môi trường tự tạo theo mục "Provision khóa ký QR" |
 
 ## Dừng và dọn
 
@@ -180,3 +199,5 @@ Không service nào có restart policy: container chỉ chạy khi tự `up`/`st
 | Camera không bật | Phải mở bằng `https://`, không dùng `http://` hay IP không có trong cert |
 | `bind: address already in use` | Đổi cổng trong `.env` hoặc `docker-compose.override.yml` |
 | Flyway báo checksum sai | `V1__baseline.sql` đã đổi: `docker compose down -v` rồi chạy lại |
+| `GET /api/qr/current` trả 500, log backend có "Không có public key ACTIVE hợp lệ" | Chưa chạy `INSERT` khóa công khai; `key_version` trong SQL khác `TMC_QR_KEY_VERSION`; khóa đó không còn `ACTIVE` (ví dụ đã chuyển `RETIRED` khi xoay khóa mà chưa đổi `TMC_QR_KEY_VERSION`) hoặc ngoài `not_before`/`not_after`. Sau `down -v` phải chạy lại `INSERT` |
+| `GET /api/qr/current` trả 500, log backend có `AccessDeniedException` (Linux) | Script đặt file khóa quyền `0600` cho user của máy, container chạy bằng user `tmc` (uid 999) nên không đọc được. Máy demo: `chmod 644 secrets/tmc-qr-private-key.pk8` (chỉ cho khóa demo). Windows không gặp; macOS chưa thử |

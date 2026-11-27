@@ -41,10 +41,12 @@ sẵn sàng khi kết nối diện rộng bị gián đoạn.
     khỏi phản hồi tức thời tại cổng.
   \item \textbf{Xác định container và giao tiếp.} Các component được đặt
     vào Web Portal, Kiosk, Core Service và Edge Service. PostgreSQL và
-    RabbitMQ được thể hiện như các container hỗ trợ tương ứng; HR/Payroll
-    và Turnstile Control System nằm ngoài ranh giới hệ thống. Giao tiếp
-    đồng bộ được dùng cho thao tác cần phản hồi ngay, trong khi hàng đợi
-    được dùng cho chuyển sự kiện giữa edge và trung tâm.
+    RabbitMQ hỗ trợ lưu trữ và trao đổi bất đồng bộ; HR/Payroll và
+    Turnstile Control System nằm ngoài ranh giới hệ thống. Kiosk gọi API
+    edge trong LAN; edge chuyển sự kiện lên core qua exchange
+    \texttt{tmc.attendance}, còn core phát ảnh chụp cấu hình xuống edge
+    qua \texttt{tmc.edge-config}. Giao tiếp đồng bộ được dùng cho thao
+    tác cần phản hồi ngay.
   \item \textbf{Kiểm tra chéo và điều chỉnh.} Ranh giới component được
     đối chiếu với domain model, container diagram, các sequence diagram
     và ERD. Mỗi bước trong workflow phải có component thực hiện; dữ liệu
@@ -94,12 +96,12 @@ xử lý nghiệp vụ dùng chung như quản lý người dùng, ký QR, báo 
 chỉnh, audit và tích hợp HR/Payroll. Edge Service tiếp nhận sự kiện từ
 kiosk của nhà máy, lưu trữ cục bộ và chuyển sự kiện lên trung tâm.
 
-PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ hỗ trợ chuyển sự kiện từ
-edge lên trung tâm. Các kết nối đồng bộ và bất đồng bộ được phân biệt
-trên hình. Việc tách Kiosk khỏi các dịch vụ phía máy chủ cho phép luồng
-xác minh QR và mở cổng tiếp tục hoạt động khi WAN bị gián đoạn; các
-workflow cần dữ liệu toàn công ty hoặc trao đổi với HR/Payroll được xử
-lý qua Core Service.
+PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
+edge lên trung tâm và snapshot cấu hình từ core xuống edge. Các kết nối
+đồng bộ và bất đồng bộ được phân biệt trên hình. Việc tách Kiosk khỏi
+các dịch vụ phía máy chủ cho phép luồng xác minh QR và mở cổng tiếp tục
+hoạt động khi WAN bị gián đoạn; các workflow cần dữ liệu toàn công ty
+hoặc trao đổi với HR/Payroll được xử lý qua Core Service.
 
 \widediagram{06-container.png}{Sơ đồ container (C4 -- Level 2)}{fig:container}
 
@@ -114,9 +116,10 @@ component nghiệp vụ ghi audit khi có thao tác cần truy vết và truy c�
 dữ liệu qua lớp persistence.
 
 Trong Kiosk, scanner chuyển dữ liệu quét cho bộ xác minh cục bộ; kết quả
-hợp lệ được kiểm tra anti-passback trong phạm vi dữ liệu kiosk đang có,
-sau đó được ghi vào outbox bền vững. Từ outbox, kiosk gọi Turnstile
-Gateway và đồng bộ sự kiện khi kết nối tới edge được khôi phục. Tại
+hợp lệ được kiểm tra nonce trong cache của kiosk và, khi có mạng, được
+claim tại edge để chống dùng lại giữa các kiosk trong nhà máy. Sự kiện
+được ghi vào outbox bền vững trước lệnh mở cổng. Từ outbox, kiosk đồng
+bộ sự kiện tới edge khi kết nối khả dụng. Tại
 Edge Service, Device API xác thực thiết bị và tiếp nhận batch; event
 processor kiểm tra định dạng, chống trùng theo \texttt{eventId}, lưu
 sự kiện và chuyển tiếp qua broker. Ranh giới này tách công việc cần
@@ -127,27 +130,28 @@ phản hồi tại cổng khỏi việc xử lý liên nhà máy và các tác v
 \subsection{Các luồng xử lý chính}
 \subsubsection{Quét QR và mở cổng}
 
-Kiosk đọc payload QR, kiểm tra chữ ký HMAC, thời hạn, danh sách thu hồi
-và mã đã dùng; sau đó kiểm tra anti-passback theo dữ liệu cục bộ. Nếu
-được chấp nhận, kiosk tạo \texttt{eventId} và ghi sự kiện bền vững vào
-outbox trước khi gửi lệnh mở cổng. Turnstile Gateway gọi API của cổng
-trong LAN với thời gian chờ tối đa một giây. Kiosk chỉ báo nhân viên
-được qua khi nhận xác nhận mở cổng. Nếu ghi outbox thất bại thì không
-gửi lệnh mở; nếu cổng lỗi, sự kiện được giữ với kết quả lỗi để phục vụ
-giám sát nhưng không được tính là lượt qua cổng thành công.
+Kiosk đọc payload QR, kiểm tra chữ ký Ed25519, thời hạn, danh sách thu
+hồi và nonce đã dùng cục bộ. Khi còn kết nối, kiosk yêu cầu edge claim
+mã trước khi cho qua; nếu offline theo các điều kiện trong hợp đồng,
+kiosk tiếp tục bằng kết quả xác minh cục bộ. Kiosk tạo
+\texttt{eventId} và ghi sự kiện bền vững vào outbox trước khi gửi lệnh
+mở cổng. Turnstile Gateway gọi API của cổng trong LAN. Nếu ghi outbox
+thất bại thì không gửi lệnh mở; nếu cổng lỗi, sự kiện được giữ với kết
+quả lỗi để phục vụ giám sát nhưng không được tính là lượt qua cổng thành
+công.
 
 \diagram{06-seq-scan.png}{Sequence: quét QR và mở cổng}{fig:seq-scan}{0.95}
 
 \subsubsection{Sinh và kiểm tra QR động}
 
 Sau khi xác thực phiên đăng nhập và trạng thái chứng danh, Core Service
-tạo payload gồm mã nhân viên, chu kỳ thời gian 30 giây và phiên bản
-khóa, rồi ký bằng HMAC-SHA256. Web Portal chỉ nhận payload đã ký, không
-nhận khóa bí mật; ứng dụng hiển thị mã của chu kỳ hiện tại và chu kỳ kế
-tiếp. Khi quét, kiosk lựa chọn khóa theo phiên bản, kiểm tra chữ ký và
-chấp nhận mã có chu kỳ hiện tại hoặc lệch tối đa một chu kỳ. Mã sai
-chữ ký, hết hạn, thuộc chứng danh bị thu hồi hoặc đã được kiosk chấp
-nhận trước đó sẽ bị từ chối.
+tạo payload gồm mã nhân viên, bước thời gian 30 giây, phiên bản khóa và
+nonce ngẫu nhiên, rồi ký payload bằng Ed25519. Web Portal chỉ nhận mã đã
+ký, không nhận private key; ứng dụng hiển thị mã của chu kỳ hiện tại và
+chu kỳ kế tiếp. Khi quét, kiosk lựa chọn public key theo phiên bản,
+kiểm tra chữ ký và chấp nhận mã có bước thời gian hiện tại hoặc lệch tối
+đa một bước. Mã sai chữ ký, hết hạn, thuộc nhân viên hoặc khóa bị thu
+hồi, hay đã dùng tại kiosk sẽ bị từ chối.
 
 \diagram{06-seq-qr.png}{Sequence: sinh và kiểm tra QR động}{fig:seq-qr}{0.95}
 
@@ -174,8 +178,8 @@ lưu các \texttt{eventId} mới; sự kiện đã nhận trước đó không �
 bản ghi trùng. Server trả danh sách mã sự kiện đã nhận, sau đó kiosk
 chỉ xóa các mục tương ứng khỏi outbox. Nếu mất kết nối trước khi nhận
 xác nhận, kiosk giữ nguyên batch và gửi lại ở lần tiếp theo. Các sự
-kiện nhận được được kiểm tra anti-passback theo thời điểm phát sinh,
-không theo thời điểm đồng bộ.
+kiện nhận được được chống trùng theo \texttt{eventId}; core có thể phát
+hiện cùng QR được ghi nhận tại nhiều kiosk khi các sự kiện đã đồng bộ.
 
 \diagram{06-seq-outbox.png}{Sequence: đồng bộ outbox}{fig:seq-outbox}{0.95}
 

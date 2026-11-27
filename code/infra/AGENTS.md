@@ -12,7 +12,7 @@
 | `proxy` | `nginx:1.27-alpine` | `80`, `443`, `8443` (`.env`: `PROXY_HTTP_PORT`, `PORTAL_HTTPS_PORT`, `KIOSK_HTTPS_PORT`) | Same-origin HTTPS for the phones. Needs `certs/tmc.pem` + `certs/tmc-key.pem`, else exits with the mkcert command in the log |
 | `kiosk` | `frontend/Dockerfile`, context `../kiosk` → `tmc-kiosk:local` | via proxy `:8443` | Profile `kiosk` until T41 (PR #97) merges; build args from `.env` `KIOSK_KEY`, `KIOSK_GATE_ID`, `KIOSK_DIRECTION` → `VITE_*` |
 | `web-portal` | `frontend/Dockerfile`, context `../web-portal` | via proxy `:443` | Profile `portal` until T41 + T45 |
-| `turnstile-mock` | `../mocks/turnstile-api` (Dockerfile not there yet) | `127.0.0.1:8081` | Profile `turnstile` until T41 turnstile part (TV6, #43) adds code + Dockerfile |
+| `turnstile-mock` | `../mocks/turnstile-api` | `127.0.0.1:8081` | Always on (T41 turnstile part, TV6, #43). Env `TURNSTILE_DEFAULT_LATENCY_MS`, `TURNSTILE_DEFAULT_FAILURE_RATE` |
 | `hr-mock` | `../mocks/hr-api` (Dockerfile not there yet) | `127.0.0.1:8082` | Profile `hr`; HR export is report-only |
 | `backend-edge2` | `tmc-backend:local` | `127.0.0.1:8090` | Profile `edge2` only; role `edge`, site `LA`, own DB |
 | `postgres-edge2` | `postgres:16-alpine` | none | Profile `edge2` only; volume `pgdata-edge2` |

@@ -40,21 +40,21 @@ không lặp lại ở mọi dòng. Tên container và vị trí triển khai t�
   \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Thành phần chính} & \textbf{Phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
   \endhead
   \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
-  UC-01 & Hiển thị mã QR động & Trung tâm & QR issuance & Identity \& RBAC; Portal API client & -- \\ \hline
+  UC-01$^{\ast}$ & Hiển thị mã QR động & Trung tâm & QR issuance & Identity \& RBAC; Portal API client & -- \\ \hline
   UC-02 & Cấp và in QR tạm tại điểm quét & Điểm quét, Trung tâm & QR issuance & Identity \& RBAC; Portal API client & Máy in tại điểm quét \\ \hline
   UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
-  UC-04 & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Edge, Kiosk & QR issuance & Device API; Local QR verifier & -- \\ \hline
-  UC-05 & Đăng nhập / đăng xuất & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
+  UC-04$^{\ast}$ & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Edge, Kiosk & QR issuance & Device API; Local QR verifier & -- \\ \hline
+  UC-05$^{\ast}$ & Đăng nhập / đăng xuất & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
-  UC-10 & Đăng ký kiosk và cổng & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
-  UC-13 & Gán kiosk cho nhà máy & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
+  UC-10$^{\ast}$ & Đăng ký kiosk và cổng & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
+  UC-13$^{\ast}$ & Gán kiosk cho nhà máy & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
   UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & Device API & Reporting \& reconciliation; Portal API client & -- \\ \hline
   UC-12 & Mở cổng thủ công & Kiosk & Turnstile Gateway & Identity \& RBAC; Append-only audit & Turnstile \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
-  UC-20 & Quét QR vào/ra & Kiosk & Local QR verifier & QR scanner / camera; Local anti-passback cache; Encrypted durable outbox; Turnstile Gateway & Turnstile \\ \hline
+  UC-20$^{\ast}$ & Quét QR vào/ra & Kiosk & Local QR verifier & QR scanner / camera; Local anti-passback cache; Encrypted durable outbox; Turnstile Gateway & Turnstile \\ \hline
   UC-21 & Chống quẹt hộ (anti-passback) & Kiosk, Edge, Trung tâm & Local anti-passback cache & Event validation \& deduplication; Attendance \& anti-passback & -- \\ \hline
-  UC-22 & Ghi sự kiện khi không gửi được lên server & Kiosk & Encrypted durable outbox & Outbox sync agent & -- \\ \hline
-  UC-23 & Đồng bộ outbox & Kiosk, Edge, Trung tâm & Outbox sync agent & Device API; Event validation \& deduplication; Broker bridge / retry; Attendance \& anti-passback & -- \\ \hline
+  UC-22$^{\ast}$ & Ghi sự kiện khi không gửi được lên server & Kiosk & Encrypted durable outbox & Outbox sync agent & -- \\ \hline
+  UC-23$^{\ast}$ & Đồng bộ outbox & Kiosk, Edge, Trung tâm & Outbox sync agent & Device API; Event validation \& deduplication; Broker bridge / retry; Attendance \& anti-passback & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
   UC-30 & Xem báo cáo chấm công & Trung tâm & Reporting \& reconciliation & Portal API client & -- \\ \hline
   UC-31 & Đối soát chấm công & Trung tâm & Reporting \& reconciliation & Attendance \& anti-passback; Portal API client & -- \\ \hline
@@ -66,6 +66,8 @@ không lặp lại ở mọi dòng. Tên container và vị trí triển khai t�
   UC-41 & Cấu hình ca làm việc & Trung tâm & Attendance \& anti-passback & Portal API client & -- \\ \hline
   UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; HR batch coordinator; Portal API client & HR/\allowbreak Payroll \\ \hline
 \end{xltabular}}
+\noindent{\footnotesize $^{\ast}$ Use case có mã nguồn chạy được ở M2
+(Mục~\ref{subsubsec:trace-uc-code}).}
 
 Một số điểm cần giữ khi gán component:
 \begin{itemize}
@@ -83,6 +85,78 @@ Một số điểm cần giữ khi gán component:
   \item UC-33 do HR batch coordinator kích hoạt theo lịch; HR API adapter
     xử lý giao tiếp với hệ thống ngoài. Việc gửi tự động không phụ thuộc
     vào Portal API client hay việc có người mở Web Portal.
+\end{itemize}
+
+\subsubsection{Use case được hiện thực ở M2}\label{subsubsec:trace-uc-code}
+% T52 (M2) · Phụ trách: TV2 · Cập nhật: 27/11/2026 (sau khi T42 merge, PR #119)
+Ở M2, nhóm hiện thực module ghi nhận sự kiện chấm công. Các use case
+được đánh dấu $^{\ast}$ trong Bảng~\ref{tab:uc-component-traceability}
+có mã nguồn chạy được trong repo. Bảng~\ref{tab:uc-code-traceability}
+nối các use case đó với lớp hiện thực và kiểm thử tương ứng. Tên lớp là
+liên kết tới file trên GitHub. Cột \emph{Mức} ghi \emph{Đủ} khi luồng
+chính của đặc tả chạy được đầu cuối, \emph{Một phần} khi mới hiện thực
+một phần luồng chính: chỉ phần phục vụ đường quét, hoặc đã có backend
+nhưng chưa có giao diện.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{xltabular}{\textwidth}{|p{1.0cm}|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.8cm}|}
+  \caption{Truy vết use case -- lớp hiện thực -- kiểm thử (M2)}
+  \label{tab:uc-code-traceability}\\
+  \hline
+  \textbf{UC} & \textbf{Mức} & \textbf{Lớp / module hiện thực} & \textbf{Kiểm thử} \\ \hline
+  \endfirsthead
+  \hline
+  \textbf{UC} & \textbf{Mức} & \textbf{Lớp / module hiện thực} & \textbf{Kiểm thử} \\ \hline
+  \endhead
+  UC-01 & Một phần & Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/api/QrController.java}{QrController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/application/IssueQrCode.java}{IssueQrCode}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/Ed25519QrSigner.java}{Ed25519QrSigner}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/CoreSigningKeyCatalog.java}{CoreSigningKeyCatalog}; định dạng mã: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrCodec.java}{QrCodec}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrPayload.java}{QrPayload}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/TimeStep.java}{TimeStep}. \texttt{GET /api/qr/current} trả mã v1 ký Ed25519 theo bước 30 giây, không cho cache (\texttt{Cache-Control: no-store}) và từ chối nhân viên đã bị thu hồi. Màn hình hiển thị mã trên Web Portal chờ T45. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/application/IssueQrCodeTest.java}{IssueQrCodeTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/infrastructure/Ed25519QrSignerTest.java}{Ed25519QrSignerTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/domain/QrVectorsTest.java}{QrVectorsTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
+  UC-04 & Một phần & Phân phối danh sách thu hồi xuống edge và kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/RevokedEmployeesContributor.java}{RevokedEmployeesContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigPublisher.java}{EdgeConfigPublisher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigApplier.java}{EdgeConfigApplier}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/RevocationService.java}{RevocationService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskDeviceController.java}{KioskDeviceController}; kiosk: \ghsrc{code/kiosk/src/scan/config.ts}{config.ts}. Phát public key từ core xuống edge và kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/SigningKeyContributor.java}{SigningKeyContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/api/KioskKeysController.java}{KioskKeysController} (\texttt{GET /api/kiosk/keys} có ETag, trả 304 khi keyset không đổi). Nhân viên bị thu hồi không đăng nhập được và không lấy được mã mới (\texttt{AuthService}, \texttt{IssueQrCode}). Chưa có màn hình khóa/mở khóa chứng danh. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/identity/AuthServiceTest.java}{AuthServiceTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/application/IssueQrCodeTest.java}{IssueQrCodeTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts} \\ \hline
+  UC-05 & Một phần & Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/AuthController.java}{AuthController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/AuthService.java}{AuthService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/EmployeeUserDetailsService.java}{EmployeeUserDetailsService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/shared/config/SecurityConfig.java}{SecurityConfig}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/shared/config/CsrfCookieFilter.java}{CsrfCookieFilter}. Đăng nhập bằng mã nhân viên và mật khẩu, đổi session id và CSRF token sau khi đăng nhập, \texttt{GET /api/me} trả thông tin người dùng, đăng xuất luôn trả 204. Màn hình đăng nhập trên Web Portal chờ T45. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/identity/AuthServiceTest.java}{AuthServiceTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
+  UC-10 & Một phần & Kiosk được nạp sẵn (seed), xác thực bằng khóa API \texttt{X-Kiosk-Key}, quản trị viên thu hồi kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskApiKeyFilter.java}{KioskApiKeyFilter}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ApiKeyHasher.java}{ApiKeyHasher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/AdminKioskController.java}{AdminKioskController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskAdminService.java}{KioskAdminService}. Chưa có luồng kích hoạt bằng mã một lần. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests} \\ \hline
+  UC-13 & Một phần & Việc gán kiosk cho nhà máy nằm trong seed và được đồng bộ xuống edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskContributor.java}{KioskContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/GateConfigReplica.java}{GateConfigReplica}. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
+  UC-20 & Một phần & Kiosk: \ghsrc{code/kiosk/src/qr/verifyQr.ts}{verifyQr.ts}, \ghsrc{code/kiosk/src/qr/qrCode.ts}{qrCode.ts}, \ghsrc{code/kiosk/src/qr/ed25519.ts}{ed25519.ts}, \ghsrc{code/kiosk/src/scan/scanner.ts}{scanner.ts}, \ghsrc{code/kiosk/src/scan/claim.ts}{claim.ts}, \ghsrc{code/kiosk/src/scan/turnstile.ts}{turnstile.ts}. Edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ScanClaimService.java}{ScanClaimService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/application/VerifyQrCode.java}{VerifyQrCode}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrVerifier.java}{QrVerifier}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskDeviceController.java}{KioskDeviceController}. Luồng kiosk và edge đã đủ (cổng xoay mô phỏng); kiosk tải public key từ edge qua \texttt{GET /api/kiosk/keys} (\texttt{config.ts}) và đã có mã thật để quét (UC-01). Còn thiếu giao diện camera (T41) để chạy đầu cuối trên điện thoại. & \ghsrc{code/kiosk/src/qr/verifyQr.test.ts}{verifyQr.test.ts}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/domain/QrVectorsTest.java}{QrVectorsTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests} \\ \hline
+  UC-22 & Đủ & Kiosk: \ghsrc{code/kiosk/src/outbox/outbox.ts}{outbox.ts}, \ghsrc{code/kiosk/src/outbox/db.ts}{db.ts}, \ghsrc{code/kiosk/src/outbox/event.ts}{event.ts} (IndexedDB, ghi trước khi mở cổng). Outbox chưa được mã hóa như thiết kế ở Bảng~\ref{tab:uc-component-traceability}. & \ghsrc{code/kiosk/src/outbox/outbox.test.ts}{outbox.test.ts}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/connectionLoss.test.ts}{connection\allowbreak Loss.test.ts} \\ \hline
+  UC-23 & Đủ & Kiosk: \ghsrc{code/kiosk/src/outbox/sync.ts}{sync.ts}, \ghsrc{code/kiosk/src/scan/runtime.ts}{runtime.ts}. Edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/api/KioskEventsController.java}{KioskEventsController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/api/EventParser.java}{EventParser}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatch.java}{IngestEventBatch}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcEventStore.java}{JdbcEventStore}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/OutboxRelayJob.java}{OutboxRelayJob}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/RabbitEventPublisher.java}{RabbitEventPublisher}. Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/AttendanceEventListener.java}{AttendanceEventListener}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/RecordAttendance.java}{RecordAttendance}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcAttendanceLedger.java}{JdbcAttendanceLedger}. & \ghsrc{code/kiosk/src/outbox/outbox.test.ts}{outbox.test.ts}, \ghsrc{code/kiosk/src/scan/runtime.test.ts}{runtime.test.ts}, \ghsrc{code/kiosk/src/scan/connectionLoss.test.ts}{connection\allowbreak Loss.test.ts}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/api/EventParserTest.java}{EventParserTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatchTest.java}{IngestEventBatchTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
+\end{xltabular}}
+
+Các test tích hợp trong \texttt{TmcApplicationTests} (chạy với PostgreSQL
+và RabbitMQ thật qua Testcontainers) ứng với từng use case như sau:
+{\raggedright
+\begin{itemize}
+  \item UC-01: \texttt{currentQrIsSignedAndNotCachedAndStopsAfterRevocation}.
+  \item UC-04: \texttt{revokedEmployeeGets403ButKioskKeepsWorking}, \texttt{snapshotWithNewEpochAndLowerVersionIsApplied}, \texttt{kioskEndpointsUseApiKey} (phát public key, ETag và 304).
+  \item UC-05: \texttt{sessionEndpointsNeedLoginAndSetCsrfCookie}, \texttt{loginRequiresCsrfToken}, \texttt{revokedEmployeeCannotLogin}, \texttt{rolesAreEnforced}, \texttt{logoutAlwaysReturns204}.
+  \item UC-10, UC-13: \texttt{kioskEndpointsUseApiKey}, \texttt{kioskRevokedAtCoreIsBlockedAtEdge}, \texttt{kioskApiIgnoresSessionCookie}, \texttt{kioskRecreatedUnderNewIdWithSameKeyDoesNotBreakSnapshot}.
+  \item UC-20: \texttt{scanClaimIsValidated}, \texttt{scanClaimIsSingleUseAcrossKiosks}, \texttt{scanClaimRejectsBadCodesWithExactSlug}, \texttt{concurrentClaimsNeverReturn5xx}.
+  \item UC-23: \texttt{eventBatchIsIdempotentAndReachesCore}, \texttt{republishedOutboxRowIsNotDuplicatedAtCore}, \texttt{sameCodeGrantedAtTwoKiosksIsAudited}, \texttt{kioskPostNeedsNoCsrfAndBatchIsLimited}, \texttt{wrongJsonTypeInOneEventIsRejectedNotWholeBatch}, \texttt{brokerOutageKeepsEventsInEdgeOutbox\-AndRelaysEachOnceAfterRecovery}.
+\end{itemize}}
+
+Các test bảo mật QR trong \texttt{QrSecurityTests} (T49, cũng chạy với
+PostgreSQL và RabbitMQ thật qua Testcontainers) ứng với từng use case như sau:
+{\raggedright
+\begin{itemize}
+  \item UC-04: \texttt{employeeRevokedAtCoreIsBlockedAtEdge}, \texttt{keyVersionRevokedAtCoreIsRejectedAtEdge}.
+  \item UC-10: \texttt{revokedKioskCannotClaimOrUploadEvents}.
+  \item UC-20: \texttt{codeOutsideOneStepSkewIsExpiredAtEdge}, \texttt{forgedSignatureIsRejectedAtEdge}, \texttt{offlineGrantThenOnlineClaimAtSecond\-KioskIsOnlyDetectedAtCore}; 1 test tạm bỏ qua (F1): \texttt{grantedEventWithScannedAtFar\-FromQrTimeStepIsRejected}.
+\end{itemize}}
+
+Một số điểm cần lưu ý khi đọc bảng:
+\begin{itemize}
+  \item Kiosk và backend dùng chung bộ vector
+    \ghsrc{docs/api/test-vectors/qr-v1.json}{qr-v1.json}: cả
+    \texttt{verifyQr.test.ts} và \texttt{QrVectorsTest} phải cho cùng kết
+    quả với mọi mã hợp lệ và không hợp lệ, nên mã ký Ed25519 theo định
+    dạng v1 luôn được kiosk và edge xác minh giống nhau (BR-01).
+  \item UC-21 chưa được hiện thực: kiosk chưa kiểm tra hai lượt cùng
+    hướng (BR-06). Phần đã có là chặn dùng lại cùng một mã (BR-03): cache
+    \texttt{nonce} tại kiosk, claim tại edge khi LAN còn hoạt động, và
+    \texttt{RecordAttendance} ghi audit khi hai kiosk cùng chấp nhận một
+    mã lúc mất LAN.
+  \item \texttt{ArchitectureTest}, \texttt{CoreOnlyContextTests} và
+    \texttt{EdgeOnlyContextTests} không gắn với use case nào; chúng kiểm
+    tra ranh giới module và việc profile \texttt{core}, \texttt{edge} chạy
+    độc lập.
+  \item Các use case còn lại (UC-02, UC-03, UC-11, UC-12, UC-21, UC-30
+    đến UC-35, UC-40 đến UC-42) chỉ được đặc tả và thiết kế trong báo cáo.
 \end{itemize}
 
 \subsubsection{Kiểm tra độ phủ}

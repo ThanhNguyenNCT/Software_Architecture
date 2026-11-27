@@ -1,0 +1,47 @@
+name: turnstile-mock-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/mocks/turnstile-api/**"
+      - ".github/workflows/turnstile-mock-ci.yml"
+      - "docs/design/gates/gate-b.html"
+      - "docs/design/tokens.css"
+  pull_request:
+    paths:
+      - "code/mocks/turnstile-api/**"
+      - ".github/workflows/turnstile-mock-ci.yml"
+      # StaticPageTest so trang cổng với hai file này
+      - "docs/design/gates/gate-b.html"
+      - "docs/design/tokens.css"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: turnstile-mock-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: code/mocks/turnstile-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: code/mocks/turnstile-api/pom.xml
+
+      - name: Verify
+        run: chmod +x mvnw && ./mvnw -B verify
+
+      - name: Docker build
+        run: docker build -t tmc-turnstile-mock:ci .
