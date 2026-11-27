@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,21 +30,33 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import vn.edu.hcmut.tmc.edgesync.EdgeConfigPublisher;
 import vn.edu.hcmut.tmc.qr.domain.QrCodec;
 import vn.edu.hcmut.tmc.qr.domain.QrPayload;
+import vn.edu.hcmut.tmc.qr.domain.TimeStep;
+import vn.edu.hcmut.tmc.support.QrTestKeys;
 import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
 
 /**
  * T49 — kiểm thử bảo mật QR ở lớp edge (bằng chứng cho Issue 2 "lộ QR"). Bảng ca kiểm thử và kết quả:
  * {@code docs/testing/t49-bao-mat-qr.md}. Lớp này chỉ thêm các ca chưa có trong {@link TmcApplicationTests};
  * mỗi test ghi mã ca E-xx tương ứng trong bảng.
+ *
+ * <p>Các ca W1--W4 (chờ T42) dùng mã do core phát thật qua {@code GET /api/qr/current}; core ký bằng khóa
+ * test của {@link QrTestKeys} ở keyVersion 3, giống {@link TmcApplicationTests}.
  *
  * <p>Cùng cấu hình Spring với {@link TmcApplicationTests} nên dùng lại context (một cặp container
  * PostgreSQL + RabbitMQ Testcontainers, không cổng cố định). Dùng kiosk riêng {@code S-K0x} để không đụng
@@ -76,11 +90,37 @@ class QrSecurityTests {
     @Autowired
     EdgeConfigPublisher publisher;
 
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
     MockMvc mvc;
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    /** Nhân viên riêng của lớp này (W3), để không đụng E001 mà {@link TmcApplicationTests} thu hồi rồi trả lại. */
+    private static final long EMPLOYEE_ID = 100049;
+    private static final String EMPLOYEE_CODE = "S-E49";
+
+    /** Giống {@link TmcApplicationTests}: core ký bằng khóa test, keyVersion 3 (để hai lớp dùng chung context). */
+    @DynamicPropertySource
+    static void qrSigningKeyProperties(DynamicPropertyRegistry registry) {
+        registry.add("tmc.qr.private-key-path", QrTestKeys::privateKeyPath);
+        registry.add("tmc.qr.key-version", () -> "3");
+    }
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        jdbc.sql("""
+                INSERT INTO core.employee (id, employee_code, full_name, status)
+                VALUES (:id, :code, 'Nhân viên T49', 'ACTIVE')
+                ON CONFLICT (id) DO UPDATE SET status = 'ACTIVE'
+                """).param("id", EMPLOYEE_ID).param("code", EMPLOYEE_CODE).update();
+        jdbc.sql("""
+                INSERT INTO core.app_user (employee_id, password_hash, enabled) VALUES (:id, :hash, true)
+                ON CONFLICT (employee_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, enabled = true
+                """).param("id", EMPLOYEE_ID).param("hash", passwordEncoder.encode("dev-password")).update();
+        jdbc.sql("INSERT INTO core.user_role (employee_id, role) VALUES (:id, 'EMPLOYEE') ON CONFLICT DO NOTHING")
+                .param("id", EMPLOYEE_ID).update();
         for (String table : new String[] {"core.kiosk", "edge.kiosk"}) {
             jdbc.sql("INSERT INTO " + table + " (id, gate_id, api_key_hash, status) VALUES"
                             + " ('S-K01', :gate, encode(sha256(convert_to(:a, 'UTF8')), 'hex'), 'ACTIVE'),"
@@ -99,7 +139,136 @@ class QrSecurityTests {
                 .param("pk", Base64.getUrlDecoder().decode(TEST_PUBLIC_KEY))
                 .param("pk2", Base64.getUrlDecoder().decode(REVOKED_PUBLIC_KEY))
                 .update();
+        jdbc.sql("""
+                INSERT INTO core.signing_key (key_version, public_key, status, not_before, not_after)
+                VALUES (3, :pk, 'ACTIVE', :nb, :na)
+                ON CONFLICT (key_version) DO UPDATE SET public_key = EXCLUDED.public_key,
+                    status = EXCLUDED.status, not_before = EXCLUDED.not_before, not_after = EXCLUDED.not_after
+                """)
+                .param("pk", QrTestKeys.rawPublicKey())
+                .param("nb", java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(1))))
+                .param("na", java.sql.Timestamp.from(Instant.now().plus(Duration.ofDays(365))))
+                .update();
         syncConfigToEdge();
+    }
+
+    /*
+     * W1 (nhân viên bị thu hồi không lấy được mã mới, không đăng nhập được) đã có ở TmcApplicationTests:
+     * currentQrIsSignedAndNotCachedAndStopsAfterRevocation và revokedEmployeeCannotLogin. Không lặp lại ở đây.
+     */
+
+    /**
+     * W3: mã do core phát ({@code GET /api/qr/current}) đi hết đường quét: edge nhận claim (201), sự kiện GRANTED
+     * của mã đó được edge xác minh lại, lên core. Hai lần gọi liền nhau cho nonce khác nhau (CSPRNG);
+     * {@code expiresAt} là cuối bước 30 s của {@code timeStep}.
+     */
+    @Test
+    void coreIssuedCodePassesEdgeAndReachesCore() throws Exception {
+        awaitSafeDistanceFromStepBoundary();
+        MockHttpSession session = login();
+        JsonNode first = currentQr(session);
+        JsonNode second = currentQr(session);
+
+        String code = first.get("code").asText();
+        QrPayload payload = QrCodec.decode(code).payload();
+        assertThat(payload.employeeId()).isEqualTo(EMPLOYEE_ID);
+        assertThat(payload.keyVersion()).isEqualTo(3).isEqualTo(first.get("keyVersion").asInt());
+        assertThat(payload.timeStep()).isEqualTo(first.get("timeStep").asLong());
+        assertThat(Instant.parse(first.get("expiresAt").asText())).isEqualTo(TimeStep.end(payload.timeStep()));
+        assertThat(nonceOf(second.get("code").asText())).isNotEqualTo(nonceOf(code));
+
+        String eventId = UUID.randomUUID().toString();
+        mvc.perform(kioskPost(KEY_A, "/api/kiosk/scan-claims", claim(eventId, code)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kioskId").value("S-K01"));
+        mvc.perform(kioskPost(KEY_A, "/api/kiosk/events:batch", "{\"events\":[" + grantedEvent(eventId, code,
+                        Instant.now()).replace("\"recordedOffline\":true", "\"recordedOffline\":false") + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted[0]").value(eventId));
+        await().atMost(Duration.ofSeconds(20)).until(() -> jdbc.sql(
+                        "SELECT count(*) FROM core.attendance_event WHERE event_id = CAST(:id AS uuid)"
+                                + " AND employee_id = :emp AND kiosk_id = 'S-K01'")
+                .param("id", eventId).param("emp", EMPLOYEE_ID).query(Integer.class).single() == 1);
+    }
+
+    /**
+     * W2: xoay khóa đi tới edge và kiosk. Thêm khóa mới (ACTIVE) và chuyển khóa cũ sang RETIRED ở core:
+     * keyset của kiosk đổi ETag (If-None-Match cũ không còn 304), mã ký bằng khóa RETIRED vẫn claim được
+     * trong [notBefore, notAfter], mã của khóa mới claim được. Thu hồi khóa cũ: claim 400 key-unknown và
+     * {@code revokedKeyVersions} báo khóa đó để kiosk chặn khi offline. Phía core đổi khóa ký bằng cấu hình
+     * ({@code TMC_QR_KEY_VERSION} + file PKCS#8) rồi khởi động lại, nên không kiểm trong context này.
+     */
+    @Test
+    void keyRotationReachesKioskKeysetAndRetiredKeyStillVerifies() throws Exception {
+        int oldVersion = 8;
+        int newVersion = 9;
+        KeyPair oldPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        KeyPair newPair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        try {
+            upsertKey(oldVersion, oldPair, "ACTIVE");
+            syncConfigToEdge();
+            String etagBefore = mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", KEY_A))
+                    .andExpect(status().isOk()).andReturn().getResponse().getHeader("ETag");
+            mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", KEY_A).header("If-None-Match", etagBefore))
+                    .andExpect(status().isNotModified());
+
+            upsertKey(newVersion, newPair, "ACTIVE");
+            jdbc.sql("UPDATE core.signing_key SET status = 'RETIRED' WHERE key_version = :v")
+                    .param("v", oldVersion).update();
+            syncConfigToEdge();
+
+            String etagAfter = mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", KEY_A)
+                            .header("If-None-Match", etagBefore))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.keys[?(@.keyVersion == 8)].status").value("RETIRED"))
+                    .andExpect(jsonPath("$.keys[?(@.keyVersion == 9)].status").value("ACTIVE"))
+                    .andReturn().getResponse().getHeader("ETag");
+            assertThat(etagAfter).isNotEqualTo(etagBefore);
+
+            awaitSafeDistanceFromStepBoundary();
+            mvc.perform(kioskPost(KEY_A, "/api/kiosk/scan-claims", claim(code(100042, oldVersion, 0, oldPair.getPrivate()))))
+                    .andExpect(status().isCreated());
+            mvc.perform(kioskPost(KEY_A, "/api/kiosk/scan-claims", claim(code(100042, newVersion, 0, newPair.getPrivate()))))
+                    .andExpect(status().isCreated());
+
+            jdbc.sql("UPDATE core.signing_key SET status = 'REVOKED' WHERE key_version = :v")
+                    .param("v", oldVersion).update();
+            syncConfigToEdge();
+            mvc.perform(kioskPost(KEY_A, "/api/kiosk/scan-claims", claim(code(100042, oldVersion, 0, oldPair.getPrivate()))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value(PROBLEM + "key-unknown"));
+            mvc.perform(get("/api/kiosk/revocations").header("X-Kiosk-Key", KEY_A))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.revokedKeyVersions[?(@ == 8)]").exists())
+                    .andExpect(jsonPath("$.revokedKeyVersions[?(@ == 9)]").doesNotExist());
+        } finally {
+            jdbc.sql("DELETE FROM core.signing_key WHERE key_version IN (:a, :b)")
+                    .param("a", oldVersion).param("b", newVersion).update();
+            syncConfigToEdge();
+        }
+    }
+
+    /**
+     * W4: keyset cho kiosk chỉ có public key: mỗi phần tử đúng sáu trường của hợp đồng, {@code publicKey} giải mã
+     * ra đúng 32 byte (Ed25519 thô), không có trường seed/PKCS#8/khóa riêng nào.
+     */
+    @Test
+    void kioskKeysetContainsOnlyRaw32BytePublicKeys() throws Exception {
+        String body = mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", KEY_A))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode root = JSON.readTree(body);
+        assertThat(root.properties()).extracting(java.util.Map.Entry::getKey).containsExactly("keys");
+        assertThat(root.get("keys")).isNotEmpty();
+        for (JsonNode key : root.get("keys")) {
+            Set<String> fields = new java.util.HashSet<>();
+            key.fieldNames().forEachRemaining(fields::add);
+            assertThat(fields).containsExactlyInAnyOrder(
+                    "keyVersion", "alg", "publicKey", "notBefore", "notAfter", "status");
+            assertThat(key.get("alg").asText()).isEqualTo("Ed25519");
+            assertThat(Base64.getUrlDecoder().decode(key.get("publicKey").asText())).hasSize(32);
+        }
+        assertThat(body).doesNotContainIgnoringCase("private").doesNotContainIgnoringCase("seed")
+                .doesNotContainIgnoringCase("pkcs");
     }
 
     /** E-01: mã ký đúng nhưng timeStep ngoài ±1 bước theo đồng hồ edge → 400 qr-expired; ±1 → 201. */
@@ -287,6 +456,35 @@ class QrSecurityTests {
     }
 
     // ---- hỗ trợ ----
+
+    private MockHttpSession login() throws Exception {
+        var result = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"employeeCode\":\"" + EMPLOYEE_CODE + "\",\"password\":\"dev-password\"}"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    private JsonNode currentQr(MockHttpSession session) throws Exception {
+        return JSON.readTree(mvc.perform(get("/api/qr/current").session(session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+    }
+
+    private void upsertKey(int version, KeyPair pair, String status) {
+        byte[] x509 = pair.getPublic().getEncoded();
+        Instant now = Instant.now();
+        jdbc.sql("""
+                INSERT INTO core.signing_key (key_version, public_key, status, not_before, not_after)
+                VALUES (:v, :pk, :s, :nb, :na)
+                ON CONFLICT (key_version) DO UPDATE SET public_key = EXCLUDED.public_key, status = EXCLUDED.status,
+                    not_before = EXCLUDED.not_before, not_after = EXCLUDED.not_after
+                """)
+                .param("v", version).param("pk", Arrays.copyOfRange(x509, x509.length - 32, x509.length))
+                .param("s", status)
+                .param("nb", java.sql.Timestamp.from(now.minus(Duration.ofDays(1))))
+                .param("na", java.sql.Timestamp.from(now.plus(Duration.ofDays(1))))
+                .update();
+    }
 
     /** Gửi ảnh chụp cấu hình ngay và chờ edge áp xong. */
     private void syncConfigToEdge() {

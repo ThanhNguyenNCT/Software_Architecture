@@ -177,7 +177,7 @@ Nạp tự động từ `code/backend/src/main/resources/db/dev/R__dev_seed.sql`
 | Nhân viên đăng nhập web-portal | `E001`, `E002`, `E003` (EMPLOYEE), `G001` (GUARD), `A001` (ADMIN) — mật khẩu `dev-password` |
 | Nhân viên đã thu hồi | `E900` (id `100900`), xuất hiện trong `GET /api/kiosk/revocations` |
 | Kiosk | `BD-K01` / cổng `BD-G01` / key `dev-kiosk-key-BD-K01`; `BD-K02` / `BD-G02` / `dev-kiosk-key-BD-K02` |
-| Khóa ký QR | Chưa có, T42 thêm. Trước đó `GET /api/kiosk/keys` trả 501 |
+| Khóa ký QR | Không có trong seed; mỗi môi trường tự tạo theo mục "Provision khóa ký QR" |
 
 ## Dừng và dọn
 
@@ -199,3 +199,5 @@ Không service nào có restart policy: container chỉ chạy khi tự `up`/`st
 | Camera không bật | Phải mở bằng `https://`, không dùng `http://` hay IP không có trong cert |
 | `bind: address already in use` | Đổi cổng trong `.env` hoặc `docker-compose.override.yml` |
 | Flyway báo checksum sai | `V1__baseline.sql` đã đổi: `docker compose down -v` rồi chạy lại |
+| `GET /api/qr/current` trả 500, log backend có "Không có public key ACTIVE hợp lệ" | Chưa chạy `INSERT` khóa công khai, hoặc `key_version` trong SQL khác `TMC_QR_KEY_VERSION`. Sau `down -v` phải chạy lại `INSERT` |
+| `GET /api/qr/current` trả 500, log backend có `AccessDeniedException` (Linux/macOS) | Script đặt file khóa quyền `0600` cho user của máy, container chạy bằng user `tmc` (uid 999) nên không đọc được. Máy demo: `chmod 644 secrets/tmc-qr-private-key.pk8` (chỉ cho khóa demo). Windows không gặp |
