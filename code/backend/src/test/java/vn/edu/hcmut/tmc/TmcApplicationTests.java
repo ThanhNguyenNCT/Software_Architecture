@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -28,19 +29,26 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import vn.edu.hcmut.tmc.edgesync.EdgeConfigPublisher;
+import vn.edu.hcmut.tmc.qr.domain.QrCodec;
+import vn.edu.hcmut.tmc.qr.domain.TimeStep;
+import vn.edu.hcmut.tmc.support.QrTestKeys;
 import vn.edu.hcmut.tmc.support.TestcontainersConfiguration;
 
 /**
  * Khởi động đủ hai vai (core,edge) trên PostgreSQL + RabbitMQ thật (Testcontainers), Flyway chạy
- * V1, và chuỗi security chặn đúng chỗ. Endpoint chưa hiện thực (T42) trả 501.
+ * V1, and exercises core authentication and QR issuance with generated test-only key material.
  */
 @SpringBootTest(properties = "tmc.edge-config.republish-interval=1h")
 @ActiveProfiles({"core", "edge"})
@@ -74,11 +82,39 @@ class TmcApplicationTests {
     @Autowired
     EdgeConfigPublisher publisher;
 
+    @Autowired
+    RabbitMQContainer rabbit;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
     MockMvc mvc;
+
+    @DynamicPropertySource
+    static void qrSigningKeyProperties(DynamicPropertyRegistry registry) {
+        registry.add("tmc.qr.private-key-path", QrTestKeys::privateKeyPath);
+        registry.add("tmc.qr.key-version", () -> "3");
+    }
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        jdbc.sql("""
+                INSERT INTO core.employee (id, employee_code, full_name, status)
+                VALUES (100001, 'E001', 'Nguyễn Văn An', 'ACTIVE'),
+                       (100900, 'E900', 'Võ Văn Thu Hồi', 'REVOKED')
+                ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status
+                """).update();
+        String passwordHash = passwordEncoder.encode("dev-password");
+        jdbc.sql("""
+                INSERT INTO core.app_user (employee_id, password_hash, enabled)
+                VALUES (100001, :hash, true), (100900, :hash, true)
+                ON CONFLICT (employee_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, enabled = true
+                """).param("hash", passwordHash).update();
+        jdbc.sql("""
+                INSERT INTO core.user_role (employee_id, role) VALUES (100001, 'EMPLOYEE'), (100900, 'EMPLOYEE')
+                ON CONFLICT DO NOTHING
+                """).update();
         // core.kiosk là sổ gốc; edge.kiosk là bản sao. Ghi cả hai để ảnh chụp định kỳ không ghi đè.
         for (String table : new String[] {"core.kiosk", "edge.kiosk"}) {
             jdbc.sql("INSERT INTO " + table + " (id, gate_id, api_key_hash, status) VALUES"
@@ -102,6 +138,16 @@ class TmcApplicationTests {
                 """)
                 .param("pk", java.util.Base64.getUrlDecoder().decode(TEST_PUBLIC_KEY))
                 .param("pk2", java.util.Base64.getUrlDecoder().decode(REVOKED_PUBLIC_KEY))
+                .update();
+        jdbc.sql("""
+                INSERT INTO core.signing_key (key_version, public_key, status, not_before, not_after)
+                VALUES (3, :pk, 'ACTIVE', :notBefore, :notAfter)
+                ON CONFLICT (key_version) DO UPDATE SET public_key = EXCLUDED.public_key,
+                    status = EXCLUDED.status, not_before = EXCLUDED.not_before, not_after = EXCLUDED.not_after
+                """)
+                .param("pk", QrTestKeys.rawPublicKey())
+                .param("notBefore", java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(1))))
+                .param("notAfter", java.sql.Timestamp.from(Instant.now().plus(Duration.ofDays(365))))
                 .update();
         // Chờ edge áp một ảnh chụp chứa các kiosk trên. Nếu không, ảnh chụp cũ còn trên đường đi (gửi lúc
         // context khởi động, khi core.kiosk còn trống) có thể tới sau và chuyển T-K01 sang REVOKED.
@@ -142,12 +188,59 @@ class TmcApplicationTests {
 
     @Test
     void loginRequiresCsrfToken() throws Exception {
-        String body = "{\"employeeCode\":\"E001\",\"password\":\"x\"}";
+        String body = "{\"employeeCode\":\"E001\",\"password\":\"dev-password\"}";
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "forbidden"));
-        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isNotImplemented());
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"employeeCode\":\"E001\",\"password\":\"wrong\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "unauthenticated"));
+        var result = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().exists("XSRF-TOKEN"))
+                .andReturn();
+        assertThat(result.getRequest().getSession(false)).isNotNull();
+        mvc.perform(get("/api/me").session((MockHttpSession) result.getRequest().getSession(false)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.employeeId").value(100001))
+                .andExpect(jsonPath("$.employeeCode").value("E001"))
+                .andExpect(jsonPath("$.roles[0]").value("EMPLOYEE"));
+    }
+
+    @Test
+    void revokedEmployeeCannotLogin() throws Exception {
+        mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"employeeCode\":\"E900\",\"password\":\"dev-password\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "employee-revoked"));
+    }
+
+    @Test
+    void currentQrIsSignedAndNotCachedAndStopsAfterRevocation() throws Exception {
+        MockHttpSession session = loginEmployee();
+        var response = mvc.perform(get("/api/qr/current").session(session))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse();
+        assertThat(response.getHeader("Cache-Control")).contains("no-store");
+
+        String code = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.getContentAsString())
+                .get("code").asText();
+        QrCodec.DecodedQr decoded = QrCodec.decode(code);
+        assertThat(decoded.payload().employeeId()).isEqualTo(100001);
+        assertThat(decoded.payload().keyVersion()).isEqualTo(3);
+        assertThat(Math.abs(decoded.payload().timeStep() - TimeStep.of(Instant.now()))).isLessThanOrEqualTo(1);
+        java.security.Signature verifier = java.security.Signature.getInstance("Ed25519");
+        verifier.initVerify(QrTestKeys.publicKey());
+        verifier.update(decoded.signingInput());
+        assertThat(verifier.verify(decoded.signature())).isTrue();
+
+        jdbc.sql("UPDATE core.employee SET status = 'REVOKED' WHERE id = 100001").update();
+        mvc.perform(get("/api/qr/current").session(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value(PROBLEM + "employee-revoked"));
     }
 
     @Test
@@ -187,8 +280,19 @@ class TmcApplicationTests {
         mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", REVOKED_KEY))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.type").value(PROBLEM + "kiosk-revoked"));
-        mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", ACTIVE_KEY))
-                .andExpect(status().isNotImplemented());
+        var response = mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", ACTIVE_KEY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keys.length()").value(3))
+                .andExpect(jsonPath("$.keys[2].keyVersion").value(3))
+                .andExpect(jsonPath("$.keys[2].publicKey").value(QrTestKeys.publicKeyBase64()))
+                .andExpect(jsonPath("$.keys[2].privateKey").doesNotExist())
+                .andReturn()
+                .getResponse();
+        String etag = response.getHeader("ETag");
+        assertThat(etag).isNotBlank();
+        mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", ACTIVE_KEY).header("If-None-Match", etag))
+                .andExpect(status().isNotModified())
+                .andExpect(content().string(""));
     }
 
     @Test
@@ -322,7 +426,7 @@ class TmcApplicationTests {
         assertThat(jdbc.sql("SELECT status FROM edge.kiosk WHERE id = 'T-K-NEW'").query(String.class).single())
                 .isEqualTo("ACTIVE");
         mvc.perform(get("/api/kiosk/keys").header("X-Kiosk-Key", key))
-                .andExpect(status().isNotImplemented());   // xác thực được, là kiosk mới
+                .andExpect(status().isOk());   // xác thực được, là kiosk mới
     }
 
     /**
@@ -387,6 +491,63 @@ class TmcApplicationTests {
                         "SELECT count(*) FROM edge.outbox WHERE event_id = CAST(:id AS uuid) AND published_at IS NOT NULL")
                 .param("id", id).query(Integer.class).single() == 1);
         assertThat(countWhere("core.attendance_event", id, id)).isEqualTo(1);
+    }
+
+    /**
+     * T48 điểm đứt (c), chặng edge → trung tâm: broker không phản hồi (container RabbitMQ bị pause) trong lúc
+     * edge vẫn nhận lô từ kiosk. Edge vẫn trả 200 và giữ sự kiện trong edge.outbox; core không nhận gì. Broker
+     * trở lại thì relay tự gửi hết (có thể gửi lại các message đã ra socket nhưng chưa có confirm), core có
+     * đúng một dòng cho mỗi eventId: 0 mất, 0 trùng.
+     */
+    @Test
+    void brokerOutageKeepsEventsInEdgeOutboxAndRelaysEachOnceAfterRecovery() throws Exception {
+        int n = 20;
+        List<String> ids = new java.util.ArrayList<>();
+        StringBuilder batch = new StringBuilder("{\"events\":[");
+        for (int i = 0; i < n; i++) {
+            String id = UUID.randomUUID().toString();
+            ids.add(id);
+            String code = freshCode(100042, 1);
+            long step = vn.edu.hcmut.tmc.qr.domain.QrCodec.decode(code).payload().timeStep();
+            batch.append(i == 0 ? "" : ",").append(i % 4 == 3
+                    ? event(id, "T-G01", 100042, code, "DENIED", "qr-expired")
+                            .replace("\"qrTimeStep\":59811960", "\"qrTimeStep\":" + step)
+                    : eventAt(id, 100042, code, step));
+        }
+        String body = batch.append("]}").toString();
+        var docker = rabbit.getDockerClient();
+
+        docker.pauseContainerCmd(rabbit.getContainerId()).exec();
+        try {
+            mvc.perform(kioskPost("/api/kiosk/events:batch", body))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accepted.length()").value(n))
+                    .andExpect(jsonPath("$.rejected.length()").value(0));
+            // Nhiều lượt relay (2 s/lượt, chờ confirm 5 s) trôi qua mà không dòng nào được đánh dấu đã gửi.
+            await().during(Duration.ofSeconds(8)).atMost(Duration.ofSeconds(12))
+                    .until(() -> countIn("edge.outbox", ids, "published_at IS NULL") == n);
+            assertThat(countIn("core.attendance_event", ids, "true")).isZero();
+        } finally {
+            docker.unpauseContainerCmd(rabbit.getContainerId()).exec();
+        }
+
+        await().atMost(Duration.ofSeconds(60))
+                .until(() -> countIn("edge.outbox", ids, "published_at IS NULL") == 0
+                        && countIn("core.attendance_event", ids, "true") == n);
+        // Kiosk gửi lại cả lô (mất ack ở điểm đứt b) sau khi mọi thứ đã về: chỉ thành duplicates.
+        mvc.perform(kioskPost("/api/kiosk/events:batch", body))
+                .andExpect(jsonPath("$.accepted.length()").value(0))
+                .andExpect(jsonPath("$.duplicates.length()").value(n));
+        await().during(Duration.ofSeconds(5)).atMost(Duration.ofSeconds(8))
+                .until(() -> countIn("core.attendance_event", ids, "true") == n);
+        assertThat(countIn("edge.edge_event", ids, "true")).isEqualTo(n);
+        assertThat(jdbc.sql("SELECT count(DISTINCT event_id) FROM core.attendance_event WHERE event_id::text IN (:ids)")
+                .param("ids", ids).query(Integer.class).single()).isEqualTo(n);
+    }
+
+    private int countIn(String table, List<String> ids, String condition) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE event_id::text IN (:ids) AND " + condition)
+                .param("ids", ids).query(Integer.class).single();
     }
 
     /** T43: claim mới 201; cùng kiosk + cùng eventId 201 claim gốc; khác eventId hoặc khác kiosk 409. */
@@ -577,5 +738,13 @@ class TmcApplicationTests {
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
                 new SecurityContextImpl(auth));
         return session;
+    }
+
+    private MockHttpSession loginEmployee() throws Exception {
+        var result = mvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"employeeCode\":\"E001\",\"password\":\"dev-password\"}"))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 }

@@ -2,27 +2,378 @@
 % MỤC 14 (MỚI M2) — HIỆN THỰC VÀ KIỂM THỬ
 % Phụ trách: TV1 (T62)  ·  Hạn: 24/11 (G9)  ·  Số liệu: T47–T50  ·  ~4 trang
 % Đề M2 Task 2: code ít nhất 1 module chính + kiểm thử; nộp kèm link GitHub.
+% Số liệu lấy từ CI trên main (commit f024360, 17/11/2026) và docs/testing/.
 % =============================================================================
 \section{Hiện thực và kiểm thử}\label{sec:implementation}
 
 \subsection{Phạm vi hiện thực}\label{subsec:impl-scope}
 
-Mã nguồn: \url{https://github.com/ThanhNguyenNCT/Software_Architecture}.
+Mã nguồn: \url{https://github.com/ThanhNguyenNCT/Software_Architecture}, thư
+mục \texttt{code/}. Số liệu trong mục này lấy từ nhánh \texttt{main} ngày
+17/11/2026 (commit \texttt{f024360}).
 
-\todo{T62: Module ghi nhận sự kiện chấm công end-to-end (web-portal hiện QR, kiosk PWA quét, backend qr + attendance, turnstile-mock); phần chỉ mô tả (HR, báo cáo, quản trị).}
+Module được hiện thực là \textbf{ghi nhận sự kiện chấm công}, theo luồng sau:
+
+{\raggedright
+\begin{enumerate}
+  \item Điện thoại nhân viên hiện mã QR động \texttt{v1.<payload>.<sig>}, ký
+    bằng Ed25519 ở core, đổi mỗi 30 giây.
+  \item Kiosk tự xác minh mã khi không có mạng: định dạng, \texttt{keyVersion}
+    trong keyset đã cache, chữ ký Ed25519, cửa sổ thời gian $\pm 1$ bước, danh
+    sách nhân viên bị thu hồi, rồi cache nonce cục bộ để cùng kiosk không nhận
+    một mã hai lần.
+  \item Khi LAN còn, kiosk gọi \texttt{scan-claims} ở edge để chặn cùng một mã
+    ở kiosk khác. Edge không trả lời trong thời hạn thì kiosk vẫn cho qua
+    (fail-open) và đánh dấu sự kiện \texttt{recordedOffline}.
+  \item Kiosk ghi sự kiện vào outbox IndexedDB \emph{trước} khi mở cổng. Ghi
+    outbox lỗi thì không mở cổng.
+  \item Kiosk gửi outbox lên edge theo lô tối đa 100 sự kiện
+    (\texttt{POST /api/kiosk/events:batch}) và chỉ xóa các \texttt{eventId} có
+    trong phản hồi (\texttt{accepted}, \texttt{duplicates}, \texttt{rejected}).
+  \item Edge ghi \texttt{edge.edge\_event} và \texttt{edge.outbox} trong một
+    giao dịch; một job relay đẩy outbox lên RabbitMQ (exchange
+    \texttt{tmc.attendance}) và chỉ đánh dấu đã gửi khi có publisher confirm
+    (transactional outbox, ADR-07). Core nhận và ghi
+    \texttt{core.attendance\_event} với \texttt{ON CONFLICT (event\_id) DO
+    NOTHING}.
+  \item Chiều ngược lại, core gửi ảnh chụp cấu hình (public key, kiosk, nhân
+    viên bị thu hồi) xuống các edge qua exchange fanout
+    \texttt{tmc.edge-config} (module \texttt{edgesync}).
+\end{enumerate}\par}
+
+Bảng~\ref{tab:impl-status} ghi rõ phần nào đã chạy và kiểm được, phần nào
+còn chờ. Các chức năng xuất dữ liệu cho HR, báo cáo chấm công và quản trị
+(ngoài thu hồi kiosk) chỉ được mô tả trong báo cáo, không hiện thực.
+
+{\small
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.6cm}|}
+  \caption{Trạng thái hiện thực các thành phần (main, 17/11/2026)}\label{tab:impl-status}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Đã có} & \textbf{Trạng thái} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Đã có} & \textbf{Trạng thái} \\ \hline
+  \endhead
+  Backend, vai edge & Device API cho kiosk (\texttt{X-Kiosk-Key}), \texttt{scan-claims}, nhận lô sự kiện, relay outbox, áp ảnh chụp cấu hình, thu hồi kiosk & Xong (T43, T49) \\ \hline
+  Backend, vai core & Consumer ghi sổ chấm công, audit \texttt{ATTENDANCE\_CODE\_REUSED}, gửi ảnh chụp cấu hình, API admin thu hồi kiosk & Xong (T43) \\ \hline
+  Backend, phát QR và đăng nhập & \texttt{IssueQrCode}, \texttt{Ed25519QrSigner}, \texttt{AuthService}, \texttt{GET /api/kiosk/keys} còn là stub ném lỗi \texttt{"T42"}, API trả 501 & Chờ T42 (TV5) \\ \hline
+  Kiosk, phần logic & Xác minh QR, cache nonce, outbox IndexedDB, đồng bộ lô, runtime đồng bộ định kỳ, \texttt{TurnstileGateway} & Xong (T44, T47--T49) \\ \hline
+  Kiosk, giao diện và camera & PWA quét bằng camera điện thoại & Chờ PR \#97 (T41, T44) \\ \hline
+  Web-portal & Đăng nhập, hiện QR & Chờ T45 \\ \hline
+  Turnstile-mock, cổng 3D & Hợp đồng \texttt{docs/api/turnstile-mock.yaml} & Chờ T41 \\ \hline
+  Môi trường demo & Docker Compose, proxy nginx HTTPS (mkcert), dữ liệu mẫu, profile \texttt{edge2} & Xong (T46) \\ \hline
+\end{xltabular}}
+
+\todo{T62: Khi T42, PR \#97, T45 và turnstile-mock đã merge: cập nhật cột Trạng thái của Bảng~\ref{tab:impl-status} và câu ``chạy end-to-end'' cho luồng điện thoại $\rightarrow$ kiosk $\rightarrow$ cổng.}
 
 \subsection{Công nghệ và cấu trúc mã nguồn}\label{subsec:impl-stack}
 
-\todo{T62: Tóm tắt từ docs/design/tech-stack.md: một codebase hai vai core/edge, package theo domain, lý do chọn; tham chiếu Mục~\ref{sec:views}. Đề Task 2 yêu cầu code tuân theo SOLID: trỏ về bảng SOLID ở Mục~\ref{sec:design-principles}.}
+Lựa chọn công nghệ và các phương án đã loại được ghi ở
+\ghsrc{docs/design/tech-stack.md}{tech-stack.md} (thư mục \texttt{docs/design}). Tóm tắt:
+
+\begin{itemize}
+  \item \textbf{Backend:} Java 21, Spring Boot 4.1 (Spring MVC, virtual
+    threads), Spring Security (session cookie cho nhân viên, API key theo
+    thiết bị cho kiosk), Spring Data JPA cho bảng cấu hình và
+    \texttt{JdbcClient} cho ghi sự kiện, Flyway, Spring AMQP, Spring Modulith.
+    Chữ ký Ed25519 dùng API có sẵn của JDK.
+  \item \textbf{Kiosk:} TypeScript, \texttt{@noble/ed25519} để xác minh chữ
+    ký, \texttt{idb} cho IndexedDB. Giao diện PWA quét bằng camera đang ở PR \#97.
+  \item \textbf{Hạ tầng:} PostgreSQL 16, RabbitMQ 3.13, Docker Compose, nginx
+    làm proxy HTTPS.
+  \item \textbf{Hợp đồng API:} contract-first ở
+    \ghsrc{docs/api/openapi.yaml}{docs/api/openapi.yaml}; định dạng QR v1 và
+    bộ test vector dùng chung cho backend và kiosk ở
+    \ghsrc{docs/api/test-vectors/qr-v1.json}{qr-v1.json}.
+  \item \textbf{Kiểm thử:} JUnit 5, Testcontainers (PostgreSQL và RabbitMQ
+    thật), ArchUnit và Spring Modulith \texttt{verify()} cho ranh giới module;
+    Vitest + \texttt{fake-indexeddb} cho kiosk; JaCoCo và Vitest coverage (v8).
+    CI chạy cả hai bộ test ở mỗi PR.
+\end{itemize}
+
+Backend là \emph{một codebase với hai vai}: profile \texttt{core} (trung tâm)
+và \texttt{edge} (mỗi nhà máy). Demo chạy \texttt{core,edge} trong một
+container; edge thứ hai chạy bằng \texttt{-{}-profile edge2}. Mã chia package
+theo domain; trong \texttt{qr} và \texttt{attendance} mỗi package có các lớp
+\texttt{api}, \texttt{application}, \texttt{domain} (Java thuần, không phụ thuộc
+Spring) và \texttt{infrastructure}. Code edge không đọc bảng \texttt{core.*} và
+ngược lại; ranh giới này được kiểm bằng test kiến trúc. Bảng~\ref{tab:impl-code}
+chỉ ra các lớp chính của luồng trên.
+
+{\small
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Các lớp chính của module ghi nhận sự kiện chấm công}\label{tab:impl-code}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Package} & \textbf{Lớp / file} & \textbf{Vai trò} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Package} & \textbf{Lớp / file} & \textbf{Vai trò} \\ \hline
+  \endhead
+  kiosk \texttt{qr} & \ghsrc{code/kiosk/src/qr/verifyQr.ts}{verifyQr.ts} & Xác minh offline bước 1--5 \\ \hline
+  kiosk \texttt{scan} & \ghsrc{code/kiosk/src/scan/scanner.ts}{scanner.ts}, \ghsrc{code/kiosk/src/scan/runtime.ts}{runtime.ts} & Thứ tự: cấu hình còn hạn, xác minh, cache nonce, claim, ghi outbox, mở cổng; đồng bộ định kỳ \\ \hline
+  kiosk \texttt{outbox} & \ghsrc{code/kiosk/src/outbox/outbox.ts}{outbox.ts}, \ghsrc{code/kiosk/src/outbox/sync.ts}{sync.ts} & Outbox IndexedDB, gửi lô, chỉ xóa khi có ack \\ \hline
+  \texttt{gate} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ScanClaimService.java}{ScanClaimService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskApiKeyFilter.java}{KioskApiKeyFilter} & Chặn dùng lại mã giữa các kiosk; xác thực kiosk, thu hồi \\ \hline
+  \texttt{attendance} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatch.java}{IngestEventBatch}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/RelayOutbox.java}{RelayOutbox}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/RecordAttendance.java}{RecordAttendance} & Nhận lô ở edge, relay outbox, ghi sổ ở core \\ \hline
+  \texttt{qr} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrVerifier.java}{QrVerifier}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrCodec.java}{QrCodec} & Xác minh mã ở edge (cùng test vector với kiosk) \\ \hline
+  \texttt{edgesync} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigPublisher.java}{EdgeConfigPublisher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigListener.java}{EdgeConfigListener} & Ảnh chụp cấu hình core $\rightarrow$ edge \\ \hline
+\end{xltabular}}
+
+Cấu trúc package theo các view kiến trúc được trình bày ở
+Mục~\ref{sec:views}. Việc áp dụng SOLID trong code (ví dụ
+\texttt{TurnstileGateway}, các port \texttt{EventStore},
+\texttt{EventPublisher}) được đối chiếu ở Mục~\ref{sec:design-principles}.
 
 \subsection{Cách chạy demo}\label{subsec:impl-run}
 
-\todo{T62: Thiết bị (laptop + 2 điện thoại), docker compose up, mkcert; chi tiết ở phụ lục (T63).}
+Demo dùng một laptop chạy toàn bộ backend, PostgreSQL, RabbitMQ và proxy HTTPS
+bằng Docker Compose, cùng hai điện thoại trong cùng mạng: điện thoại A hiện QR,
+điện thoại B là kiosk. Các bước (cài mkcert, \texttt{docker compose up}, cài
+chứng chỉ gốc trên điện thoại, thử mất kết nối) ở Phụ lục~\ref{sec:run-guide};
+hướng dẫn đầy đủ và xử lý sự cố ở
+\ghsrc{code/infra/README.md}{code/infra/README.md}. Chạy kiểm thử:
+\texttt{./mvnw -B verify} trong \texttt{code/backend} (cần JDK 21 và Docker),
+\texttt{npm ci \&\& npm test} trong \texttt{code/kiosk}.
 
 \subsection{Kết quả kiểm thử}\label{subsec:impl-tests}
 
-\todo{T62: Bảng kết quả: unit/integration (T47, số test, coverage), mất kết nối (T48), bảo mật QR (T49), đo tải k6 (T50, p95). Mỗi ca: mong đợi | thực tế.}
+\subsubsection{Unit test và integration test (T47)}
+
+Số liệu lấy từ lần chạy CI trên \texttt{main} ngày 17/11/2026 (commit
+\texttt{f024360}, workflow \texttt{backend-ci} và \texttt{kiosk-ci} của GitHub
+Actions). Coverage backend tính từ \texttt{jacoco.csv} trong artifact
+\texttt{backend-coverage} của lần chạy đó bằng
+\texttt{code/backend/scripts/coverage\_summary.py};
+coverage kiosk là bảng \texttt{vitest -{}-coverage} trong log CI.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|r|r|r|}
+  \hline
+  \rowcolor{gray!20}\textbf{Phần} & \textbf{Bộ test} & \textbf{Test} & \textbf{Đạt} & \textbf{Bỏ qua} \\ \hline
+  Backend & 10 lớp JUnit: Testcontainers (\texttt{TmcApplicationTests} 22, \texttt{QrSecurityTests} 7, hai test context \texttt{core}/\texttt{edge}), unit (\texttt{QrVectorsTest} 26, \texttt{EventParserTest} 22, \texttt{IngestEventBatchTest} 9, \dots), \texttt{ArchitectureTest} 3 & 104 & 103 & 1 \\ \hline
+  Kiosk & 6 file Vitest: \texttt{verifyQr}, \texttt{outbox}, \texttt{scan}, \texttt{runtime}, \texttt{connectionLoss}, \texttt{qrSecurity} & 234 & 234 & 0 \\ \hline
+\end{tabularx}
+\caption{Kết quả unit/integration test trên CI (main, 17/11/2026)}\label{tab:impl-unit}
+\end{table}
+
+Test bỏ qua duy nhất là \texttt{QrSecurityTests.grantedEventWithScannedAtFar\-FromQrTimeStepIsRejected},
+đang \texttt{@Disabled} có chủ đích vì nó ghi lại phát hiện F1
+(Mục~\ref{subsubsec:impl-t49}).
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|r|r|r|}
+  \hline
+  \rowcolor{gray!20}\textbf{Module backend} & \textbf{Line} & \textbf{Branch} & \textbf{Dòng đã chạy / tổng} \\ \hline
+  \texttt{attendance} & 99,7\% & 92,2\% & 300 / 301 \\ \hline
+  \texttt{gate} & 98,2\% & 96,2\% & 168 / 171 \\ \hline
+  \texttt{qr} & 89,1\% & 93,8\% & 180 / 202 \\ \hline
+  \texttt{edgesync} & 87,0\% & 77,8\% & 87 / 100 \\ \hline
+  \texttt{shared} & 93,0\% & 50,0\% & 120 / 129 \\ \hline
+  \texttt{audit} & 100\% & 100\% & 10 / 10 \\ \hline
+  \texttt{identity} & 32,8\% & -- & 21 / 64 \\ \hline
+  \textbf{Tổng backend} & \textbf{90,5\%} & \textbf{91,0\%} & 887 / 980 \\ \hline
+  \rowcolor{gray!20}\textbf{Kiosk (\texttt{src/})} & \textbf{Line} & \textbf{Branch} & \textbf{Statement / Function} \\ \hline
+  \textbf{Tổng kiosk} & \textbf{97,65\%} & \textbf{92,63\%} & 95,92\% / 93,87\% \\ \hline
+\end{tabular}
+\caption{Coverage theo module (JaCoCo, Vitest v8)}\label{tab:impl-coverage}
+\end{table}
+
+Coverage của \texttt{identity} và một phần \texttt{qr} thấp vì đăng nhập và phát mã còn là
+stub chờ T42. Package gốc (lớp \texttt{TmcApplication}, 3 dòng) không đưa vào
+bảng; tổng đã tính cả nó.
+
+\subsubsection{Mất kết nối (T48)}
+
+Chi tiết ở \ghsrc{docs/testing/t48-mat-ket-noi.md}{docs/testing/t48-mat-ket-noi.md}.
+Tiêu chí đạt là \emph{0 bản ghi mất} (mỗi lượt quét đã ghi outbox có mặt ở
+\texttt{edge.edge\_event} và \texttt{core.attendance\_event}) và \emph{0 bản ghi
+trùng} (mỗi \texttt{eventId} một dòng, đếm thêm theo
+\texttt{(qr\_time\_step, nonce)}). Các điểm đứt được kiểm:
+
+\begin{itemize}
+  \item \textbf{(a1)} trước hoặc trong lúc ghi outbox: giao dịch IndexedDB
+    rollback, cổng không mở.
+  \item \textbf{(a2)} sau khi ghi outbox, trước khi gửi: outbox bền qua tải lại
+    trang, cổng vẫn mở, đồng bộ khi có mạng.
+  \item \textbf{(b)} edge đã ghi lô nhưng kiosk mất phản hồi: kiosk gửi lại,
+    edge trả \texttt{duplicates}.
+  \item \textbf{(c)} edge $\rightarrow$ core khi RabbitMQ hoặc core tắt:
+    transactional outbox, publisher confirm, queue durable, core chống trùng.
+\end{itemize}
+
+Kiểm tự động: 7 test Vitest (\ghsrc{code/kiosk/src/scan/connectionLoss.test.ts}{connectionLoss.test.ts},
+edge giả có các chế độ \texttt{down}, \texttt{lose-response}, \texttt{timeout})
+và 1 test JUnit mới (RabbitMQ bị \texttt{docker pause} khi edge đang nhận lô 20
+sự kiện), cùng hai test JUnit có sẵn cho (b) và (c). Tất cả đạt. Kết quả chạy
+thật trên Docker Compose ngày 17/11/2026, kiosk được giả lập bằng
+\ghsrc{code/infra/t48/kiosk-sim.mjs}{kiosk-sim.mjs}:
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|c|c|>{\raggedright\arraybackslash}X|r|r|c|}
+  \caption{Kiểm thử mất kết nối chạy thật (T48). Cột Edge, Core: số dòng, bằng số \texttt{eventId} khác nhau và số mã khác nhau}\label{tab:impl-t48}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Điểm} & \textbf{Kịch bản} & \textbf{Edge} & \textbf{Core} & \textbf{Mất / trùng} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Điểm} & \textbf{Kịch bản} & \textbf{Edge} & \textbf{Core} & \textbf{Mất / trùng} \\ \hline
+  \endhead
+  L0 & -- & Đối chứng, 60 lượt quét, không đứt & 60 & 60 & 0 / 0 \\ \hline
+  L1 & (a2) & 150 lượt, 1 lượt / 200 ms; \texttt{docker compose stop backend} ở giây $\sim$7, \texttt{start} ở giây $\sim$24; kiosk offline từ giây 8,1 tới 53,5 (backend khởi động lại mất $\sim$30 s), outbox lên tới 114 sự kiện rồi về 0 & 150 & 150 & 0 / 0 \\ \hline
+  L2 & (b) & 300 lượt, bỏ 75 phản hồi dù edge đã ghi; edge trả 212 \texttt{accepted} + 88 \texttt{duplicates} & 300 & 300 & 0 / 0 \\ \hline
+  L3 & (c) & Dừng backend (core và edge thứ nhất), 100 lượt vào edge thứ hai; 100 message chờ trong queue durable, backend bật lại thì core nhận đủ & 100 & 100 & 0 / 0 \\ \hline
+  L4 & (c) & Tắt RabbitMQ, 100 lượt; 100 dòng nằm trong \texttt{edge.outbox}, broker bật lại thì relay hết & 100 & 100 & 0 / 0 \\ \hline
+\end{xltabular}}
+
+Tổng ở core là 713 dòng: 710 sự kiện của L0--L4 cộng 3 sự kiện DENIED của lượt
+thăm dò chạy trước L0. Không có message nào vào dead-letter queue.
+
+Hai điều kiện của lần chạy này cần ghi rõ. Thứ nhất, T42 chưa seed khóa ký, nên
+trước khi chạy phải thêm thủ công một public key \textbf{chỉ dùng để test}
+(\texttt{keyVersion} 1 của \texttt{qr-v1.json}) vào \texttt{core.signing\_key};
+lượt thăm dò trước đó cho thấy khi chưa có khóa, edge từ chối mọi sự kiện
+GRANTED với \texttt{signature-invalid}. Khóa này không được dùng cho demo.
+Thứ hai, kiosk là script giả lập chạy cùng quy tắc với \texttt{src/outbox} của
+kiosk, không phải ứng dụng trên điện thoại.
+
+\todo{T62: Ba kịch bản P1--P3 trên điện thoại (tắt Wi-Fi kiosk, dừng backend khi quét bằng camera, tải lại PWA khi offline) chờ T42 và PR \#97; điền số liệu và ảnh khi chạy xong.}
+
+\subsubsection{Bảo mật mã QR (T49)}\label{subsubsec:impl-t49}
+
+Chi tiết ở \ghsrc{docs/testing/t49-bao-mat-qr.md}{docs/testing/t49-bao-mat-qr.md}.
+T49 thêm 23 test Vitest (\ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts})
+và 7 test JUnit (\ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests.java}),
+dùng lại các test có sẵn của T43, T44. Mã QR trong test được ký bằng khóa test
+hoặc khóa sinh lúc chạy, không qua core. Lớp: K = kiosk, E = edge, C = core.
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{xltabular}{\textwidth}{|c|>{\raggedright\arraybackslash}X|c|>{\raggedright\arraybackslash}p{5.4cm}|}
+  \caption{Ca kiểm thử bảo mật QR (T49)}\label{tab:impl-t49}\\
+  \hline
+  \rowcolor{gray!20}\textbf{\#} & \textbf{Ca} & \textbf{Lớp} & \textbf{Kết quả} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{\#} & \textbf{Ca} & \textbf{Lớp} & \textbf{Kết quả} \\ \hline
+  \endhead
+  C1 & Mã hết hạn (lệch 2 bước) & K, E & Đạt: \texttt{qr-expired} \\ \hline
+  C2 & Replay ở cùng kiosk, LAN còn & E & Đạt: 409 \texttt{code-already-used} \\ \hline
+  C3 & Replay ở cùng kiosk, offline, kể cả sau tải lại trang & K & Đạt: chặn ở cache nonce \\ \hline
+  C4 & Chữ ký giả (sửa payload, lật bit, khóa lạ, base64url không chuẩn) & K, E & Đạt: \texttt{signature-invalid} / \texttt{qr-malformed} \\ \hline
+  C5 & Cùng mã ở 2 kiosk, LAN còn & E, K & Đạt: đúng một claim 201, còn lại 409 \\ \hline
+  C6 & Cùng mã ở 2 kiosk, cả hai offline & K, C & Đạt theo thiết kế: cả hai mở cổng, core ghi audit (R1) \\ \hline
+  C7 & Kiosk A offline, kiosk B còn LAN & E, C & Đạt theo thiết kế: B claim 201, core ghi audit (R2) \\ \hline
+  C8 & Kiosk bị thu hồi & C, E, K & Đạt: 403 \texttt{kiosk-revoked}, kiosk ngừng quét, giữ outbox \\ \hline
+  C9 & Nhân viên bị thu hồi & C, E, K & Đạt: 403 \texttt{employee-revoked}, kiosk vẫn quét người khác \\ \hline
+  C10 & \texttt{keyVersion} lạ, bị thu hồi, ngoài cửa sổ hiệu lực & K, E, C & Đạt: \texttt{key-unknown} \\ \hline
+  C11 & Lộ \texttt{X-Kiosk-Key}, giả sự kiện GRANTED & E & Đạt: \texttt{rejected signature-invalid} \\ \hline
+  C12 & Lộ \texttt{X-Kiosk-Key} + mã thật, \texttt{scannedAt} lệch xa giờ ký & E & \textbf{Không đạt}: edge nhận (F1) \\ \hline
+  C13 & Kiosk offline quá 24 giờ & K & Đạt: \texttt{config-stale} \\ \hline
+  C14 & Mã sai định dạng, phiên bản lạ & K, E & Đạt: \texttt{qr-malformed} / \texttt{validation-failed} \\ \hline
+\end{xltabular}}
+
+Tổng: 14 ca, 13 đạt, 1 không đạt. C6 và C7 đạt theo nghĩa hệ thống làm đúng
+thiết kế, nhưng cổng vẫn mở hai lần; đó là rủi ro còn lại.
+
+\textbf{Rủi ro còn lại} được chấp nhận cho M2 (phân tích ở
+Mục~\ref{sec:issue-qr}):
+\begin{itemize}
+  \item \textbf{R1.} Hai kiosk cùng offline nhận cùng một mã trong cửa sổ
+    $\pm 1$ bước (tối đa khoảng 90 giây). Chỉ phát hiện sau, bằng audit ở core.
+  \item \textbf{R2.} Kiosk A cho qua offline, kiosk B còn LAN vẫn nhận claim
+    vì edge chỉ đối chiếu claim, không đối chiếu sự kiện offline. Phát hiện ở
+    core như R1.
+  \item \textbf{R3.} Chụp màn hình QR khi LAN còn: hệ thống chặn lượt thứ
+    hai nhưng không biết ai cầm điện thoại.
+  \item \textbf{R4.} Kiosk offline dùng danh sách thu hồi đã cache trong tối đa
+    24 giờ.
+  \item \textbf{R5.} API key kiosk nằm trong bundle JS (biến build
+    \texttt{VITE\_KIOSK\_KEY}); ai mở được trang kiosk trong LAN đều đọc được.
+\end{itemize}
+
+\textbf{Phát hiện F1 (giới hạn đã biết, chưa sửa).} Khi nhận sự kiện
+GRANTED, edge xác minh chữ ký và bốn trường của mã nhưng không so
+\texttt{scannedAt} do kiosk khai với giờ ký \texttt{qrTimeStep} $\times$ 30 s
+(\ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatch.java}{IngestEventBatch}).
+Người có cả API key kiosk (R5) lẫn một mã thật chụp được có thể gửi sự kiện
+chấm công với giờ tùy chọn mà không có mặt ở cổng. Hướng sửa đề xuất là edge
+từ chối GRANTED khi $|\texttt{scannedAt} - \texttt{qrTimeStep} \times 30\,\mathrm{s}|$
+vượt ngưỡng lệch đồng hồ, nhưng việc này đổi hợp đồng API nên đang chờ nhóm
+quyết định. Test \texttt{grantedEventWithScannedAtFarFromQrTimeStepIsRejected}
+giữ \texttt{@Disabled} cho tới khi sửa.
+
+\todo{T62: Năm ca W1--W5 của T49 (nhân viên bị thu hồi không lấy được mã mới, xoay khóa end-to-end, mã do core phát qua được kiosk và edge, \texttt{GET /api/kiosk/keys} không lộ khóa riêng, demo hai điện thoại) chờ T42; bổ sung kết quả vào Bảng~\ref{tab:impl-t49}. Cập nhật đoạn F1 nếu nhóm chốt cách sửa.}
+
+\subsubsection{Đo tải (T50)}\label{subsubsec:impl-t50}
+
+T50 đo \textbf{phần server} của QA-01: Device API của edge mà kiosk gọi.
+Công cụ là k6 2.4.0 chạy trong Docker
+(\ghsrc{code/infra/t50/load.js}{load.js}, chạy bằng
+\ghsrc{code/infra/t50/run.sh}{run.sh}). Mỗi lượt quét gồm ký một mã QR v1
+bằng khóa \textbf{chỉ dùng để test}, gọi \texttt{scan-claims}, rồi gửi lô
+\texttt{events:batch} một sự kiện, giống kiosk khi còn LAN. Mỗi nhà máy giả
+định có 4 kiosk. Hợp đồng cho kiosk chờ \texttt{scan-claims} tối đa 800 ms,
+quá thì kiosk chuyển sang fail-open. Vì vậy ngưỡng của server là
+p95 $<$ 800 ms, không phải 2 s. Các kịch bản chạy ngày 24/11/2026 trên một
+laptop (i7-12700H, 32 GB RAM), image backend build từ commit \texttt{52e96f7};
+k6, backend, PostgreSQL và RabbitMQ chạy cùng máy. Kết quả ở
+Bảng~\ref{tab:impl-t50}.
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|c|>{\raggedright\arraybackslash}X|c|r|r|r|r|}
+  \caption{Đo tải \texttt{scan-claims} của edge (T50), đơn vị ms. Mọi kịch bản: 0 request lỗi, 0 lượt quá 800 ms, 0 sự kiện mất, 0 trùng}\label{tab:impl-t50}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Nhà máy} & \textbf{Lượt} & \textbf{p50} & \textbf{p95} & \textbf{max} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Kịch bản} & \textbf{Nhà máy} & \textbf{Lượt} & \textbf{p50} & \textbf{p95} & \textbf{max} \\ \hline
+  \endhead
+  S1 & Đúng đề: 800 lượt đều trong 30 phút & BD & 800 & 9,4 & 14 & 28 \\ \hline
+  S2 & Hai nhà máy cùng lúc, mỗi nơi 800 lượt / 30 phút & BD & 800 & 8,1 & 10 & 22 \\ \cline{3-7}
+   & & LA & 800 & 8,5 & 12 & 42 \\ \hline
+  S3 & Tải đỉnh đổi ca: 800 lượt / 5 phút mỗi nhà máy (gấp 6 lần) & BD & 800 & 7,3 & 8,9 & 28 \\ \cline{3-7}
+   & & LA & 800 & 7,4 & 9,0 & 28 \\ \hline
+  S4 & Như S3 nhưng chỉ ở BD, thêm 4 kiosk có mạng lại và xả 800 sự kiện tồn & BD & 800 & 7,0 & 8,6 & 37 \\ \hline
+  S4 & 30 s đầu lúc xả outbox & BD & 80 & 7,1 & 9,6 & 31 \\ \hline
+\end{xltabular}}
+
+\texttt{scan-claims} có p95 dưới 15 ms ở mọi kịch bản, khoảng 1/50 ngân sách
+800 ms. Tăng tải từ 0,44 lên 2,7 lượt/s mỗi nhà máy, hay thêm nhà máy thứ hai,
+không làm thời gian phản hồi tăng. Xả 800 sự kiện tồn cũng không làm lượt quét
+mới chậm đi. Lô \texttt{events:batch} một sự kiện có p95 7,5--13 ms. Lô 100
+sự kiện tồn mất khoảng 500 ms, tức khoảng 5 ms mỗi sự kiện để xác minh lại chữ
+ký và ghi \texttt{edge\_event} với \texttt{outbox}. Đối chiếu DB sau mỗi kịch
+bản cho thấy đủ 800/800 sự kiện mỗi nhà máy ở cả edge lẫn core, kể cả 800 sự
+kiện tồn ở S4. Với sự kiện quét trực tuyến, từ edge lên core mất p95 khoảng 1,9 s, chủ yếu là
+thời gian chờ lần chạy kế tiếp của relay outbox (chu kỳ 2 s); 800 sự kiện tồn
+ở S4 lên core với p95 khoảng 3,3 s. Số liệu đầy đủ và file kết quả
+k6 nằm ở \ghsrc{docs/testing/t50-do-tai.md}{t50-do-tai.md}.
+
+Ba giới hạn của kết quả này:
+\begin{itemize}
+  \item \textbf{Mốc 2 s của cả lượt quét chưa đo.} QA-01 tính từ khi kiosk nhận
+    dữ liệu QR tới khi hiển thị kết quả, gồm cả xác minh Ed25519 cục bộ, ghi
+    outbox IndexedDB và mở cổng. k6 không chạy được trình duyệt nên T50 chỉ cho
+    biết phần server. Mốc 2 s vì vậy \textbf{chưa được kiểm chứng}; việc đo cả
+    lượt quét trên kiosk đã tách thành một việc riêng, chưa làm trong M2.
+  \item \textbf{Khởi động nguội.} Chạy lại kịch bản khói S0 trên một máy Linux ngay
+    sau khi bật backend: p95 vẫn thấp (BD 41 ms, LA 37 ms), nhưng max lên
+    798 ms, sát ngưỡng 800 ms, ở vài lượt đầu khi JVM và pool kết nối còn
+    nguội. Trước buổi demo cần quét vài lượt khởi động.
+  \item \textbf{Môi trường.} Bên tạo tải và hệ thống được đo chạy chung một
+    laptop, mạng là network ảo của Docker, k6 gọi thẳng edge, không qua proxy
+    HTTPS. Kết quả cho thấy thiết kế đủ sức ở tải đề bài và gấp 6 lần, chưa
+    phải dung lượng tối đa.
+\end{itemize}
 
 \subsection{Ảnh demo}\label{subsec:impl-screens}
+
+\todo{T62: Chụp khi T42 (phát QR, đăng nhập), PR \#97 (kiosk camera), T45 (web-portal) và turnstile-mock đã merge: điện thoại A hiện QR, điện thoại B quét và báo cho qua, trang cổng 3D mở; kiosk ở trạng thái offline với số sự kiện chờ, rồi về 0 sau khi bật lại backend.}
 
 \placeholderfig{Ảnh demo: điện thoại hiện QR, kiosk quét, cổng 3D mở}{fig:impl-demo}

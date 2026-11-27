@@ -1,28 +1,111 @@
 % =============================================================================
 % MỤC 11 (MỚI M2) — CÁC VIEW KIẾN TRÚC (Module, C&C, Allocation)
-% Phụ trách: TV5 (T59); work assignment: TV1 (T63)  ·  Hạn: 22/11 (G9)  ·  ~3 trang
-% Đề M2 Task 1.2: trình bày đủ 3 loại view. Nguồn code: code/backend (package
-% vn.edu.hcmut.tmc.*), code/kiosk, ArchitectureTest.java (ranh giới module).
+% Phụ trách: TV5 (T59); work assignment: TV1 (T63)
 % =============================================================================
 \section{Các view kiến trúc}\label{sec:views}
 
-\todo{T59: Một đoạn mở đầu: báo cáo dùng 3 loại view (module, component-and-connector, allocation); bảng ánh xạ view $\rightarrow$ hình/mục đã có.}
+Ba view dưới đây mô tả cùng một kiến trúc ở các góc nhìn bổ sung nhau.
+Module view cho biết trách nhiệm và phụ thuộc trong mã nguồn;
+component-and-connector (C\&C) view mô tả các thành phần đang chạy và
+giao tiếp giữa chúng; allocation view ánh xạ các thành phần sang thư
+mục mã nguồn và môi trường triển khai. Backend M2 đã hiện thực các
+module nghiệp vụ cốt lõi; Web Portal, giao diện kiosk và các mock bên
+ngoài vẫn là phần thiết kế hoặc đang chờ scaffold.
 
 \subsection{Ánh xạ view sang hình trong báo cáo}\label{subsec:views-mapping}
 
-\todo{T59: Bảng: loại view | câu hỏi view trả lời | hình/mục (container, component, sequence ở Mục~6; deployment ở Mục~\ref{sec:physical}; module view mới ở dưới).}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{2.8cm}|X|p{4.0cm}|}
+\hline
+\rowcolor{gray!20}\textbf{View} & \textbf{Câu hỏi view trả lời} & \textbf{Hình / mục liên quan} \\ \hline
+Module & Mã nguồn được chia thành những module nào, trách nhiệm và ranh giới phụ thuộc ra sao? & Module view ở Hình~\ref{fig:module-view}; component diagram ở Mục~6. \\ \hline
+Component-and-connector & Thành phần đang chạy trao đổi dữ liệu qua connector nào? & Container, component và các sequence diagram ở Mục~6; connector cụ thể được mô tả tại Mục~\ref{subsec:views-cc}. \\ \hline
+Allocation & Module nằm ở đâu trong repository và container được triển khai lên node nào? & Ánh xạ mã nguồn tại Mục~\ref{subsec:views-allocation}; deployment thật và demo ở Mục~\ref{sec:physical}. \\ \hline
+\end{tabularx}
+\caption{Ánh xạ các view kiến trúc tới nội dung báo cáo}
+\label{tab:views-mapping}
+\end{table}
 
 \subsection{Module view}\label{subsec:views-module}
 
-\todo{T59: Sơ đồ package backend (shared, identity, qr, attendance, gate, audit, edgesync) và kiosk (scan, verify, outbox, gate); quan hệ uses/layer; nêu ranh giới được kiểm bằng ArchitectureTest.}
-\placeholderfig{Module view của backend và kiosk}{fig:module-view}
+Backend dùng một codebase Spring Boot với hai profile \texttt{core} và
+\texttt{edge}. Mỗi package con trực tiếp dưới
+\texttt{vn.edu.hcmut.tmc} là một module Spring Modulith. \texttt{shared}
+cung cấp cấu hình, security, role và problem response; \texttt{identity}
+quản lý đăng nhập và nhân viên; \texttt{qr} phát mã, xác minh chữ ký
+và quản lý public key; \texttt{gate} xử lý API kiosk, scan-claim và
+thu hồi thiết bị; \texttt{attendance} tiếp nhận, lưu và chuyển sự kiện;
+\texttt{edgesync} vận chuyển ảnh chụp cấu hình; \texttt{audit} ghi nhật
+ký nghiệp vụ.
+
+Trong kiosk, \texttt{src/qr} phân tích và xác minh QR; \texttt{src/scan}
+điều phối một lượt quét, gọi claim và gateway cổng; \texttt{src/outbox}
+lưu sự kiện, nonce và cấu hình trên IndexedDB, sau đó đồng bộ batch.
+Các module này là logic TypeScript, chưa bao gồm UI/camera PWA. Module
+\texttt{reporting} và tích hợp HR/Payroll hiện mới có trong thiết kế
+báo cáo, chưa có mã backend.
+
+\diagram{11-module-view.png}{Module view của backend và kiosk}{fig:module-view}{0.95}
+
+Ranh giới package backend được kiểm tra tự động trong
+\texttt{ArchitectureTest}: Spring Modulith xác nhận module không truy
+cập package nội bộ của module khác và không có vòng phụ thuộc; ArchUnit
+cấm domain của QR/attendance phụ thuộc Spring/JPA và cấm attendance
+truy cập package con nội bộ của QR. Đây là kiểm tra ranh giới module,
+không phải bằng chứng rằng các module Web Portal hoặc mock đã được
+hiện thực.
 
 \subsection{Component-and-connector view}\label{subsec:views-cc}
 
-\todo{T59 + T55: Tham chiếu container/component Mục~6, bổ sung connector thật trong code: REST /api, RabbitMQ tmc.attendance (edge $\rightarrow$ core) và tmc.edge-config (core $\rightarrow$ edge), SSE /gates/stream.}
+Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
+trong \texttt{docs/api/openapi.yaml}. Web Portal dự kiến dùng session
+để đăng nhập và lấy QR; kiosk gọi các endpoint edge như
+\texttt{GET /api/kiosk/keys}, \texttt{GET /api/kiosk/revocations},
+\texttt{POST /api/kiosk/scan-claims} và
+\texttt{POST /api/kiosk/events:batch}. \texttt{scan-claims} cho biết
+mã đã được kiosk khác dùng hay chưa khi edge khả dụng; batch sự kiện
+được lưu ở edge và khử trùng theo \texttt{eventId}.
+
+Hai luồng bất đồng bộ dùng RabbitMQ. Edge phát sự kiện chấm công qua
+exchange \texttt{tmc.attendance}; core nhận và ghi vào sổ chấm công.
+Theo chiều ngược lại, core phát snapshot cấu hình qua
+\texttt{tmc.edge-config}; edge cập nhật bản sao public key, kiosk và
+danh sách nhân viên bị thu hồi. \texttt{edgesync} chỉ vận chuyển
+snapshot; module sở hữu dữ liệu cung cấp contributor/applier tương ứng.
+
+\texttt{TurnstileGateway} là port ở module \texttt{gate} của backend và
+kiosk TypeScript có interface cùng HTTP adapter tương ứng, còn
+OpenAPI \texttt{turnstile-mock.yaml} mô tả HTTP và SSE
+\texttt{GET /gates/stream} cho mock cổng. SSE là connector theo hợp
+đồng của mock, chưa phải endpoint của backend và mock chưa được
+scaffold trong repository. Chiều HR/Payroll cũng chỉ là thiết kế, chưa
+có client hay connector chạy trong M2.
 
 \subsection{Allocation view}\label{subsec:views-allocation}
 
-\todo{T59: Implementation view: module $\leftrightarrow$ thư mục trong repo (code/backend, code/kiosk, code/web-portal, code/mocks, code/infra). Deployment view: tham chiếu Mục~7 (thật và demo).}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|p{3.4cm}|p{4.3cm}|X|}
+\hline
+\rowcolor{gray!20}\textbf{Thành phần / module} & \textbf{Vị trí mã nguồn} & \textbf{Trạng thái / phân bổ} \\ \hline
+Backend core và edge & \path{code/backend/src/main/java/vn/edu/hcmut/tmc/} & Một Spring Boot codebase; profile quyết định vai core hoặc edge. \\ \hline
+Backend modules & \texttt{identity}, \texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync}, \texttt{audit}, \texttt{shared} & Các package con trực tiếp là module; ranh giới được kiểm bởi \texttt{ArchitectureTest}. \\ \hline
+Kiosk logic & \path{code/kiosk/src/qr}, \path{code/kiosk/src/scan}, \path{code/kiosk/src/outbox} & TypeScript cho xác minh, luồng quét và outbox; UI/camera PWA chưa được nối vào. \\ \hline
+Web Portal & \texttt{code/web-portal/} & Chưa scaffold ứng dụng; vị trí dự kiến của giao diện nhân viên và quản trị. \\ \hline
+Turnstile và HR mock & \texttt{code/mocks/} & Chưa scaffold mock; các hợp đồng được lưu trong \texttt{docs/api/}. \\ \hline
+Demo infrastructure & \texttt{code/infra/} & Docker Compose, reverse proxy và cấu hình demo; mô tả phân bổ tại Mục~\ref{subsec:physical-demo}. \\ \hline
+\end{tabularx}
+\caption{Ánh xạ module và container tới repository}
+\label{tab:views-allocation}
+\end{table}
+
+Ở mức triển khai, Mục~\ref{sec:physical} mô tả topology mục tiêu gồm
+Core Service tại trung tâm và một Edge Service ở mỗi nhà máy; demo gom
+core và edge vào một container backend cùng PostgreSQL và RabbitMQ.
+Các hình deployment tại Mục~7 là allocation view ở mức node, không
+thay thế bảng ánh xạ mã nguồn ở trên.
 
 \todo{T63 (TV1): Work assignment view: module/thư mục $\leftrightarrow$ người làm (BE, FE, DevOps, QA).}

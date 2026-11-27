@@ -18,7 +18,7 @@ Task M2 nằm ở hai nơi:
 
 Mỗi đêm 00:00 và khi bấm **Run workflow**, workflow đồng bộ lại toàn bộ: issue đã đóng → `Xong`, label → người làm.
 
-Quy ước cho PR: trong mô tả ghi `Closes #44`, hoặc đặt mã task trong tiêu đề, ví dụ `feat(backend): T42 ký QR Ed25519`.
+Quy ước cho PR: PR làm xong task thì trong mô tả ghi `Closes #44`; chỉ `Closes` (hoặc đóng issue) mới chuyển dòng sang `Xong`. Mã task trong tiêu đề, ví dụ `feat(backend): T42 ký QR Ed25519`, chỉ gắn PR vào task: merge xong mà issue còn mở thì task về `Đang làm` (nếu đang `Chờ review`). PR làm một phần ghi `Refs #44` và không nhắc mã task khác trong tiêu đề, vì script bắt mọi `Txx` trong tiêu đề. Lần đồng bộ toàn bộ (tay hoặc 00:00 hằng ngày) đưa task có issue còn mở mà đang `Xong` về `Đang làm`.
 
 Script chỉ ghi vào cột E (Người làm), K (Trạng thái) và M (Ghi chú, chỉ thêm vào, không xóa chữ có sẵn). Các tab M1 không bị đụng tới.
 

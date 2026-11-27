@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { startQrCamera } from "./camera/qrCamera";
+import { EMPLOYEE_REPEAT_GUARD_MS } from "./scan/scanner";
 import {
   ConfigStore,
   createHttpHeartbeat,
@@ -136,8 +137,9 @@ export default function App() {
     setCameraRunning(false);
   }, []);
 
-  const handleCode = useCallback(async (code: string) => {
-    if (scanningRef.current) return;
+  const handleCode = useCallback((code: string): boolean => {
+    // Từ chối mã mới khi đang xử lý; camera sẽ thử lại ở frame tiếp theo.
+    if (scanningRef.current) return false;
 
     const scanner = scannerRef.current;
 
@@ -147,9 +149,10 @@ export default function App() {
         detail: "Bộ phận xác minh QR chưa được khởi tạo. Vui lòng thử lại.",
         success: false,
       });
-      return;
+      return false;
     }
 
+    // Chỉ nhận mã khi kiosk thực sự bắt đầu xử lý nó.
     scanningRef.current = true;
 
     setScanMessage({
@@ -158,46 +161,51 @@ export default function App() {
       success: false,
     });
 
-    try {
-      const result = await scanner(code);
+    void (async () => {
+      try {
+        const result = await scanner(code);
 
-      if (result.outcome === "granted") {
+        if (result.outcome === "granted") {
+          setScanMessage({
+            title: result.gateOpened
+              ? "Chấm công thành công"
+              : "Đã ghi nhận chấm công",
+            detail: result.gateOpened
+              ? `Nhân viên ${result.event.employeeId} · ${
+                  result.event.direction === "IN" ? "Vào" : "Ra"
+                }`
+              : "Không nhận được xác nhận mở cổng. Sự kiện vẫn được lưu.",
+            success: true,
+          });
+        } else if (result.outcome === "denied") {
+          setScanMessage({
+            title: "Không thể xác nhận mã QR",
+            detail: getDenialMessage(result.reason),
+            success: false,
+          });
+        } else {
+          setScanMessage({
+            title: "Kiosk chưa thể ghi nhận chấm công",
+            detail: getDenialMessage(result.reason),
+            success: false,
+          });
+        }
+      } catch (err) {
         setScanMessage({
-          title: result.gateOpened
-            ? "Chấm công thành công"
-            : "Đã ghi nhận chấm công",
-          detail: result.gateOpened
-            ? `Nhân viên ${result.event.employeeId} · ${
-                result.event.direction === "IN" ? "Vào" : "Ra"
-              }`
-            : "Không nhận được xác nhận mở cổng. Sự kiện vẫn được lưu.",
-          success: true,
-        });
-      } else if (result.outcome === "denied") {
-        setScanMessage({
-          title: "Không thể xác nhận mã QR",
-          detail: getDenialMessage(result.reason),
+          title: "Có lỗi khi xử lý mã QR",
+          detail: getErrorText(
+            err,
+            "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
+          ),
           success: false,
         });
-      } else {
-        setScanMessage({
-          title: "Kiosk chưa thể ghi nhận chấm công",
-          detail: getDenialMessage(result.reason),
-          success: false,
-        });
+      } finally {
+        scanningRef.current = false;
       }
-    } catch (err) {
-      setScanMessage({
-        title: "Có lỗi khi xử lý mã QR",
-        detail: getErrorText(
-          err,
-          "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
-        ),
-        success: false,
-      });
-    } finally {
-      scanningRef.current = false;
-    }
+    })();
+
+    // true nghĩa là camera đã nhận trách nhiệm xử lý mã này.
+    return true;
   }, []);
 
   // Khởi tạo ConfigStore, Outbox, Scanner và KioskRuntime.
@@ -205,6 +213,8 @@ export default function App() {
     let disposed = false;
     let db: Awaited<ReturnType<typeof openKioskDb>> | null = null;
     let unsubscribe: (() => void) | null = null;
+    let runtime: ReturnType<typeof createKioskRuntime> | null = null;
+    let initialization: Promise<void> | null = null;
 
     const initialize = async () => {
       try {
@@ -234,6 +244,11 @@ export default function App() {
         const direction = directionValue as Direction;
 
         db = await openKioskDb();
+        if (disposed) {
+          db.close();
+          db = null;
+          return;
+        }
 
         const outbox = new Outbox(db);
 
@@ -241,6 +256,11 @@ export default function App() {
           baseUrl: "",
           kioskKey,
         });
+        if (disposed) {
+          db.close();
+          db = null;
+          return;
+        }
 
         const turnstile = createHttpTurnstile({
           baseUrl: "",
@@ -261,14 +281,15 @@ export default function App() {
           kioskId,
         });
 
-        const runtime = createKioskRuntime({
+        const createdRuntime = createKioskRuntime({
           config,
           outbox,
           sync: () => syncOutbox(outbox, sender),
           heartbeat,
         });
 
-        runtimeRef.current = runtime;
+        runtime = createdRuntime;
+        runtimeRef.current = createdRuntime;
 
         const scanner = createScanner({
           gateId,
@@ -277,14 +298,15 @@ export default function App() {
           outbox,
           claim,
           turnstile,
+          employeeRepeatGuardMs: EMPLOYEE_REPEAT_GUARD_MS,
           onEnqueued: () => {
-            void runtime.requestSync();
+            void createdRuntime.requestSync();
           },
         });
 
         scannerRef.current = scanner;
 
-        unsubscribe = runtime.subscribe((runtimeStatus: KioskStatus) => {
+        unsubscribe = createdRuntime.subscribe((runtimeStatus: KioskStatus) => {
           if (disposed) return;
 
           setOutboxCount(runtimeStatus.outboxSize);
@@ -317,11 +339,29 @@ export default function App() {
           }
         });
 
-        await runtime.start();
+        if (disposed) {
+          unsubscribe?.();
+          createdRuntime.stop();
+          if (runtimeRef.current === runtime) runtimeRef.current = null;
+          scannerRef.current = null;
+          db?.close();
+          db = null;
+          return;
+        }
 
-        if (disposed) return;
+        await createdRuntime.start();
 
-        const currentStatus = runtime.status();
+        if (disposed) {
+          createdRuntime.stop();
+          unsubscribe?.();
+          if (runtimeRef.current === runtime) runtimeRef.current = null;
+          scannerRef.current = null;
+          db?.close();
+          db = null;
+          return;
+        }
+
+        const currentStatus = createdRuntime.status();
 
         setOutboxCount(currentStatus.outboxSize);
         setConfigUsable(currentStatus.config.usable);
@@ -349,13 +389,14 @@ export default function App() {
       }
     };
 
-    void initialize();
+    initialization = initialize();
 
     const handleOnline = () => {
       void runtimeRef.current?.nudge();
     };
 
     const handleOffline = () => {
+      runtime?.reportReachable(false);
       setOnline(false);
     };
 
@@ -370,15 +411,18 @@ export default function App() {
 
       unsubscribe?.();
 
-      runtimeRef.current?.stop();
-      runtimeRef.current = null;
+      runtime?.stop();
+      if (runtimeRef.current === runtime) runtimeRef.current = null;
 
       scannerRef.current = null;
 
       stopCameraRef.current?.();
       stopCameraRef.current = null;
 
-      db?.close();
+      void initialization?.finally(() => {
+        db?.close();
+        db = null;
+      });
     };
   }, [stopCamera]);
 
@@ -401,9 +445,7 @@ export default function App() {
       const stop = await startQrCamera({
         video: videoRef.current,
 
-        onCode: (code) => {
-          void handleCode(code);
-        },
+        onCode: handleCode,
 
         onError: (err) => {
           setError(getErrorText(err, "Không thể đọc mã QR. Vui lòng thử lại."));

@@ -37,6 +37,7 @@ pnpm-debug.log*
 .env.*
 !.env.example
 certs/
+code/infra/secrets/
 
 # ---- IDE / OS ----
 .idea/
@@ -48,7 +49,7 @@ Thumbs.db
 ~$*
 *.tmp
 
-#Tran Dang Khoa
+# Tran Dang Khoa
 implementation-plan-t01-t03.md
 t01-decisions.md
 t01-t03-review.md
@@ -57,7 +58,8 @@ TMC M1 – Kế hoạch nhóm.xlsx
 tv2-conventions.md
 
 tmp/
-.devcontainer
+.devcontainer/
+
 # Local HTTPS certificates
 code/kiosk/certs/localhost-key.pem
 code/kiosk/certs/localhost.pem

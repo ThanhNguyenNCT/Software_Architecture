@@ -2,7 +2,7 @@
 
 Java 21, Spring Boot 4.1.2, Spring Modulith 2.1.1, springdoc-openapi 3.2.0, Maven Wrapper. Hợp đồng API: [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml) (viết tay, contract-first).
 
-Khung T40 đã có: cấu trúc package, Flyway V1, security, profile, Dockerfile, test kiến trúc, CI, đồng bộ cấu hình core → edge. Use case chưa có logic, các endpoint `/api/**` trả **501** cho tới T42–T44. Chạy thật: `/actuator/health`, xác thực, và `POST /api/admin/kiosks/{id}/revoke`.
+Khung T40 có cấu trúc package, Flyway V1, security, profile, Dockerfile, test kiến trúc, CI và đồng bộ cấu hình core → edge. T42 hiện thực đăng nhập/phiên và cấp QR Ed25519; các phần API còn lại thuộc T43–T44. Chạy thật: `/actuator/health`, xác thực, và `POST /api/admin/kiosks/{id}/revoke`.
 
 ## Hai vai, một codebase
 
@@ -34,14 +34,36 @@ Khi core hoặc RabbitMQ chết, edge vẫn chạy bằng bản sao gần nhất
 
 Cần JDK 21 (`JAVA_HOME` trỏ tới JDK 21) và Docker.
 
-```bash
-# 1. Hạ tầng
-cd code/infra && cp .env.example .env && docker compose up -d postgres rabbitmq
+### Khóa ký QR
 
-# 2. Backend trên máy (cổng 8080)
-cd code/backend
-./mvnw spring-boot:run -Dspring-boot.run.profiles=core,edge,dev
-# hoặc: ./mvnw package -DskipTests && java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=core,edge,dev
+Core cần một private key Ed25519 ở định dạng PKCS#8 DER và một public key tương ứng trong `core.signing_key`. Mỗi môi trường tạo cặp khóa riêng; không dùng khóa trong test vectors và không commit private key. Schema đã có trong V1, không cần sửa migration.
+
+Từ `code/backend`, tạo private key cục bộ và lấy câu lệnh SQL để thêm public key:
+
+```powershell
+New-Item ..\infra\secrets -ItemType Directory -Force
+java .\scripts\generate-qr-signing-key.java 1 ..\infra\secrets\tmc-qr-private-key.pk8
+```
+
+Sau khi Flyway tạo schema, chạy câu `INSERT` mà script in ra. `key_version` phải khớp với `TMC_QR_KEY_VERSION`; khi xoay khóa, dùng phiên bản mới thay vì tái sử dụng phiên bản đã thu hồi. Compose mount `code/infra/secrets/` chỉ đọc vào `/run/secrets`; `.env.example` đã đặt đường dẫn mặc định. Chạy backend trực tiếp từ máy thì đặt `TMC_QR_PRIVATE_KEY_PATH` trỏ tới file trên host. Nếu file hoặc dòng public key chưa được provision, endpoint cấp QR báo lỗi cấu hình thay vì phát mã không thể xác minh.
+
+```powershell
+# 1. Hạ tầng
+cd code/infra
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d postgres rabbitmq
+
+# 2. Tạo khóa từ code/backend, thiết lập biến môi trường cho tiến trình backend local
+cd ..\backend
+New-Item ..\infra\secrets -ItemType Directory -Force
+java .\scripts\generate-qr-signing-key.java 1 ..\infra\secrets\tmc-qr-private-key.pk8
+$env:TMC_QR_PRIVATE_KEY_PATH = (Resolve-Path ..\infra\secrets\tmc-qr-private-key.pk8).Path
+$env:TMC_QR_KEY_VERSION = "1"
+
+# 3. Khởi động backend lần đầu để Flyway tạo schema; sau đó dừng app, chạy SQL mà script in ra
+#    trong PostgreSQL rồi khởi động lại backend với lệnh bên dưới
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=core,edge,dev
+# hoặc: .\mvnw.cmd package -DskipTests; if ($LASTEXITCODE -eq 0) { java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=core,edge,dev }
 
 curl localhost:8080/actuator/health        # {"status":"UP",...}
 # Swagger UI: http://localhost:8080/swagger-ui.html
@@ -58,12 +80,12 @@ Dữ liệu mẫu của profile `dev` (không phải secret): tài khoản `E001
 ```
 
 - `src/test/java/vn/edu/hcmut/tmc/ArchitectureTest.java`: ranh giới module. `ApplicationModules.verify()` (Spring Modulith) cấm module này dùng package con của module khác và cấm vòng phụ thuộc; ArchUnit cấm `qr.domain`, `attendance.domain` import Spring/JPA và cấm `attendance` gọi vào bên trong `qr`. Vi phạm thì CI đỏ.
-- `TmcApplicationTests.java`: khởi động `core,edge` trên Testcontainers, Flyway chạy V1, kiểm tra session/CSRF/X-Kiosk-Key, logout 204, session cookie bị bỏ qua ở `/api/kiosk/**`, ProblemDetail, luồng thu hồi kiosk ở core → ảnh chụp qua RabbitMQ → edge chặn 403, ảnh chụp có epoch mới được áp dù version nhỏ hơn, và kiosk tạo lại với id mới cùng key.
+- `TmcApplicationTests.java`: khởi động `core,edge` trên Testcontainers, Flyway chạy V1, kiểm tra đăng nhập/session/CSRF, cấp và xác minh chữ ký QR, keyset/ETag, X-Kiosk-Key, thu hồi và đồng bộ cấu hình.
 - `EdgeOnlyContextTests.java`, `CoreOnlyContextTests.java`: mỗi vai khởi động được một mình (edge không có đăng nhập, vẫn phục vụ `/api/kiosk/**` và health). Ba context dùng chung một cặp container.
 
 ## Ghi chú cho T42–T44
 
-- Bảo mật web: `csrf.spa()`; cookie `XSRF-TOKEN` chứa token thô, client gửi nguyên giá trị trong header `X-XSRF-TOKEN`. Token đổi sau đăng nhập (login tự viết ở T42 phải gọi `CsrfAuthenticationStrategy`), client đọc lại cookie. `POST /api/auth/logout` luôn 204, thiếu/sai CSRF thì 403. `/api/kiosk/**` chỉ nhận `X-Kiosk-Key`, bỏ qua session cookie.
+- Bảo mật web: `csrf.spa()`; cookie `XSRF-TOKEN` chứa token thô, client gửi nguyên giá trị trong header `X-XSRF-TOKEN`. Login đổi session ID và CSRF token; client đọc lại cookie sau đăng nhập. `POST /api/auth/logout` luôn 204, thiếu/sai CSRF thì 403. `/api/kiosk/**` chỉ nhận `X-Kiosk-Key`, bỏ qua session cookie.
 - `scan-claims` (T43): body `{eventId, code, gateId}`, server tự giải `code`, kiểm chữ ký và cửa sổ ±1 bước. Lỗi mã → 400 `qr-malformed` / `key-unknown` / `signature-invalid` / `qr-expired`, nhân viên bị thu hồi → 403. Claim trùng khóa: 201 chỉ khi cùng `kiosk_id` và `event_id`, còn lại 409; vi phạm UNIQUE khi claim đồng thời phải thành 409, không phải 500. Chi tiết ở `ScanClaimService`.
 - `events:batch` (T43): lỗi của từng sự kiện vào `rejected[]` với HTTP 200; chỉ lô rỗng, quá 100, thiếu `events` hoặc JSON hỏng mới là 400. Sự kiện GRANTED được kiểm lại `code` (chữ ký, khớp trường); sự kiện DENIED nhận kể cả khi `code` sai (bản ghi audit, employeeId chưa xác minh). Kiosk xóa `accepted ∪ duplicates ∪ rejected` khỏi outbox.
   - Nghiệm thu T43: một sự kiện sai kiểu JSON (ví dụ `"employeeId":"abc"`) phải vào `rejected[]`, không làm cả lô 400. Hiện `EventBatchRequest` còn là `List<AttendanceEventDto>` nên Jackson làm hỏng cả lô; T43 đổi phần tử sang `JsonNode` và bỏ `@Disabled` ở test `wrongJsonTypeInOneEventIsRejectedNotWholeBatch`.
@@ -79,7 +101,7 @@ Gốc `vn.edu.hcmut.tmc`. Mỗi package con trực tiếp là một module của
 |---|---|---|
 | `shared` | chung | `Profiles`, `Roles`, `config` (SecurityConfig, Clock), `problem` (ProblemTypes, ProblemDetailsHandler), `security` (KioskPrincipal). Module mở |
 | `identity` | core | Đăng nhập, `GET /api/me`, nhân viên, `EmployeeUserDetails` |
-| `qr` | core (+ keys cho edge) | `api/` controller · `application/` `IssueQrCode`, `ListPublicKeys` · `domain/` `QrSigner`, `QrPayload`, `TimeStep` (Java thuần) · `infrastructure/` `Ed25519QrSigner`, JPA `signing_key` |
+| `qr` | core (+ keys cho edge) | `api/` controller · `application/` `IssueQrCode`, `ListPublicKeys` · `domain/` `QrSigner`, `SigningKeyCatalog`, `QrPayload`, `TimeStep` (Java thuần) · `infrastructure/` `Ed25519QrSigner`, `CoreSigningKeyCatalog`, keyset ở `edge.public_key` |
 | `attendance` | edge + core | `api/` `POST /api/kiosk/events:batch` · `application/` `IngestEventBatch`, `RecordAttendance` · `domain/` `AttendanceEvent`, port `EventStore`, `EventPublisher`, `AttendanceLedger` · `infrastructure/` JdbcClient, RabbitMQ |
 | `gate` | edge (+ admin ở core) | Sổ kiosk gốc (`core.kiosk`) và bản sao (`edge.kiosk`), bộ lọc `X-Kiosk-Key`, scan-claims, revocations, thu hồi kiosk, `TurnstileGateway` (interface) |
 | `edgesync` | core → edge | `EdgeConfigSnapshot`, `EdgeConfigPublisher` (core), `EdgeConfigListener` (edge). Module chỉ vận chuyển: module sở hữu dữ liệu cài `EdgeConfigContributor` (core) và `EdgeConfigApplier` (edge) |

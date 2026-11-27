@@ -15,9 +15,11 @@ export interface paths {
         put?: never;
         /**
          * Mở cổng cho một lượt quét hợp lệ
-         * @description Mock chờ `latencyMs` (theo config) rồi trả kết quả. Với xác suất `failureRate`
-         *     trả 503 `gate-unavailable`. Gọi lại cùng `eventId` không mở thêm lần nữa,
-         *     trả lại kết quả lần đầu. Phát SSE `gate-opened`.
+         * @description Mock chờ `latencyMs` (theo config lúc nhận request) rồi trả kết quả. Với xác suất `failureRate`
+         *     trả 503 `gate-unavailable` và phát SSE `gate-unavailable`; kết quả 503 không được ghi nhớ, gọi lại
+         *     cùng `eventId` có thể mở được. Gọi lại cùng `eventId` sau khi đã mở thành công không mở thêm lần
+         *     nữa: trả lại kết quả lần đầu, không chờ lại, không phát SSE. Request trùng `eventId` đến khi
+         *     request đầu chưa xong thì chờ và nhận cùng kết quả. Mở thành công phát SSE `gate-opened`.
          */
         post: operations["openGate"];
         delete?: never;
@@ -100,6 +102,7 @@ export interface paths {
          *     | `gate-opened` | `GateOpenedEvent` |
          *     | `gate-rejected` | `GateRejectedEvent` |
          *     | `kiosk-heartbeat` | `KioskHeartbeatEvent` |
+         *     | `gate-unavailable` | `GateUnavailableEvent` |
          *
          *     Server gửi comment `: ping` mỗi 15 s để giữ kết nối qua proxy.
          */
@@ -119,7 +122,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Cấu hình hiện tại của mock */
+        get: operations["getGateConfig"];
         /** Chỉnh độ trễ và tỉ lệ lỗi của mock */
         put: operations["updateGateConfig"];
         post?: never;
@@ -159,7 +163,7 @@ export interface components {
              */
             eventId?: string;
             /**
-             * @description Slug problem của backend, ví dụ `qr-expired`, `code-already-used`.
+             * @description Slug problem của backend, ví dụ `qr-expired`, `code-already-used`, hoặc slug riêng của kiosk như `timeout`, `http-503`.
              * @example qr-expired
              */
             reason: string;
@@ -205,6 +209,14 @@ export interface components {
             /** Format: uuid */
             eventId: string | null;
             reason: string;
+            /** Format: date-time */
+            at: string;
+        };
+        GateUnavailableEvent: {
+            gateId: components["schemas"]["GateId"];
+            /** Format: uuid */
+            eventId: string;
+            latencyMs: number;
             /** Format: date-time */
             at: string;
         };
@@ -432,6 +444,9 @@ export interface operations {
                      *
                      *     event: kiosk-heartbeat
                      *     data: {"kioskId":"BD-K01","online":false,"outboxSize":12,"lastSyncAt":"2026-11-11T00:58:40Z","at":"2026-11-11T01:01:15Z"}
+                     *
+                     *     event: gate-unavailable
+                     *     data: {"gateId":"BD-G01","eventId":"7c1e4f0a-3b2d-4c5e-8f9a-0d1b2c3e4f5a","latencyMs":1500,"at":"2026-11-11T01:02:00.500Z"}
                      */
                     "text/event-stream": string;
                 };
@@ -442,6 +457,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getGateConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cấu hình đang áp dụng. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "latencyMs": 120,
+                     *       "failureRate": 0
+                     *     }
+                     */
+                    "application/json": components["schemas"]["GateConfig"];
+                };
             };
         };
     };

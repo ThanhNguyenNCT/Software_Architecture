@@ -1,0 +1,54 @@
+@startuml
+' Sequence Issue 1: quét khi mất kết nối và đồng bộ lại — Mục 12 — TV6 (T57)
+' Export: diagrams/export/12-issue1-sequence.png (chèn bằng \widediagram, trang ngang)
+' Theo code: kiosk scan/scanner.ts, scan/claim.ts, outbox/outbox.ts, outbox/sync.ts;
+' backend attendance (IngestEventBatch, JdbcEventStore, RelayOutbox, RecordAttendance).
+' Nhãn để một dòng cho ảnh rộng và thấp, vừa trang ngang.
+!pragma layout smetana
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 150
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+hide footbox
+
+participant "Kiosk PWA" as K
+database "IndexedDB\n(outbox + nonce)" as IDB
+participant "Cổng" as G
+participant "Edge\nDevice API" as E
+database "PostgreSQL\nedge" as EDB
+participant "Relay\n(edge)" as R
+queue "RabbitMQ" as MQ
+participant "Core\nconsumer" as C
+
+== 1. Quét khi mất kết nối ==
+K -> K : cấu hình còn hạn (≤ 24 giờ);\nxác minh bước 1–5 cục bộ (Ed25519, ±1 chu kỳ, thu hồi)
+K -> IDB : nonce đã dùng ở kiosk này? → chưa
+K ->x E : POST scan-claims (bước 6):\nhết 800 ms, lỗi kết nối hoặc 502/503/504 → offline
+K -> IDB : một giao dịch strict: nonce + sự kiện GRANTED\n(recordedOffline = true); ghi lỗi thì không mở cổng
+K -> G : open (chờ 1 s, gọi lại 1 lần, cùng eventId)
+G --> K : đã mở
+
+== 2. Có mạng lại ==
+K -> E : POST events:batch (≤ 100 sự kiện)
+E -> EDB : một giao dịch: edge_event ON CONFLICT\n(event_id) DO NOTHING + dòng edge.outbox
+alt phản hồi tới kiosk
+  E --> K : 200 {accepted, duplicates, rejected}
+else mất phản hồi
+  E ->x K : 200
+  K -> E : gửi lại cùng lô (hẹn giờ 30 s)
+  E -> EDB : eventId đã có → bỏ qua
+  E --> K : 200 {duplicates}
+end
+K -> IDB : chỉ xóa eventId có trong phản hồi
+
+== 3. Edge → core ==
+R -> EDB : đọc outbox chưa publish (mỗi 2 s)
+R -> MQ : publish tmc.attendance (persistent)
+MQ --> R : confirm (message đã ghi đĩa)
+R -> EDB : đánh dấu published_at
+MQ -> C : giao message (có thể lặp lại;\ntriển khai thật: Shovel on-confirm qua VPN)
+C -> C : INSERT ... ON CONFLICT\n(event_id) DO NOTHING, commit
+C --> MQ : ack
+@enduml

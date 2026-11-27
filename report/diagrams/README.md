@@ -1,6 +1,6 @@
 # Sơ đồ
 
-- `src/` — file nguồn (`.drawio`, `.puml`).
+- `src/` — file nguồn (`.drawio`, `.puml`, `.mmd`).
 - `export/` — ảnh export cùng tên (`.png` hoặc `.pdf`), chèn vào báo cáo bằng `\diagram{<tên file>}{Caption}{<label>}{0.9}`.
 
 Luôn commit cả file nguồn và ảnh export để người khác sửa được. Vẽ theo [C4 model](https://c4model.com); tên component lấy đúng bảng tên chung do TV5 giữ.
@@ -23,5 +23,8 @@ Tên file đặt theo số mục để thư mục tự sắp đúng thứ tự b
 | `06-erd` | 6 | ERD (có bảng audit log) | `fig:erd` | TV5 | T23 |
 | `07-deployment` | 7 | Deployment thật: 2 edge + 1 trung tâm + VPN + backup | `fig:deployment` | TV6 | T24 |
 | `07-deployment-demo` | 7 | Demo deployment: laptop + Docker Compose + mock | `fig:deployment-demo` | TV6 | T25 |
+| `11-module-view` | 11 | Module view: backend và các package logic kiosk | `fig:module-view` | TV5 | T59 |
+| `12-issue1-sequence` | 12 | Sequence: quét khi mất kết nối và đồng bộ lại | `fig:issue1-sequence` | TV6 | T57 |
+| `13-issue2-flow` | 13 | Luồng ký, xác minh và ghi nhận QR động | `fig:issue2-flow` | TV5 | T58 |
 
 Sơ đồ phát sinh thêm thì đặt theo cùng quy tắc `<số mục>-<tên ngắn>` và thêm một dòng vào bảng trên.

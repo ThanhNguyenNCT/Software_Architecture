@@ -1,0 +1,53 @@
+flowchart LR
+    subgraph Portal["Web Portal"]
+        portal["Employee and admin UI"]
+    end
+    subgraph Core["Core Service profile"]
+        coreApi["REST API and session security"]
+        identity["identity module"]
+        qrIssue["qr issuance"]
+        audit["audit log"]
+        configPublish["configuration snapshot publisher"]
+        coreAttendance["attendance event consumer"]
+        coreDb[("PostgreSQL core schema")]
+        coreApi --> identity
+        coreApi --> qrIssue
+        coreAttendance --> audit
+        qrIssue --> coreDb
+        configPublish --> coreDb
+        coreAttendance --> coreDb
+    end
+    subgraph Edge["Edge Service profile"]
+        deviceApi["kiosk REST API"]
+        gate["gate and scan claim"]
+        qrVerify["qr verification"]
+        attendance["attendance intake and outbox"]
+        configApply["configuration snapshot applier"]
+        edgeDb[("PostgreSQL edge schema")]
+        deviceApi --> gate
+        gate --> qrVerify
+        deviceApi --> attendance
+        gate --> edgeDb
+        attendance --> edgeDb
+        configApply --> edgeDb
+    end
+    subgraph Kiosk["Kiosk logic"]
+        scan["scan workflow"]
+        qrLocal["local QR verifier"]
+        outbox[("IndexedDB outbox")]
+        turnstile["Turnstile Gateway"]
+        scan --> qrLocal
+        scan --> outbox
+        outbox --> turnstile
+    end
+    broker["RabbitMQ"]
+    gateDevice["Turnstile mock or device"]
+
+    portal -->|"HTTPS REST"| coreApi
+    configPublish -->|"tmc.edge-config"| broker
+    broker --> configApply
+    scan -->|"scan-claims"| deviceApi
+    outbox -->|"events batch"| deviceApi
+    attendance -->|"tmc.attendance"| broker
+    broker --> coreAttendance
+    turnstile -->|"LAN HTTP"| gateDevice

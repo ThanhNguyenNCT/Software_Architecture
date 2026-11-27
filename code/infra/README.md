@@ -13,12 +13,12 @@ Trình duyệt chỉ cho dùng camera (`getUserMedia`) trên HTTPS, nên điện
 | Service | Có sẵn khi `docker compose up` | Cổng trên laptop | Ghi chú |
 |---|---|---|---|
 | `proxy` (nginx) | Có | `80`, `443`, `8443` (đổi trong `.env`) | Điện thoại chỉ cần các cổng này |
-| `backend` | Có | `127.0.0.1:8080` | Vai `core,edge`, nạp dữ liệu mẫu `db/dev` |
+| `backend` | Có | `127.0.0.1:8080` | Vai `core,edge`, nạp dữ liệu mẫu `db/dev`; cần provision khóa ký QR |
 | `postgres` | Có | `5432` | Volume `pgdata` |
 | `rabbitmq` | Có | `5672`, UI `15672` | |
 | `kiosk` | Profile `kiosk` | (qua proxy `:8443`) | Chờ T41 (PR #97) và T44, xem mục [Frontend](#frontend) |
 | `web-portal` | Profile `portal` | (qua proxy `:443`) | Chờ T41 và T45 |
-| `turnstile-mock` | Profile `turnstile` | `127.0.0.1:8081` | Chờ T41 phần turnstile thêm mã nguồn + Dockerfile |
+| `turnstile-mock` | Luôn chạy | `127.0.0.1:8081` | Trang cổng 3D `http://localhost:8081/`, panel `?panel=1` (T41) |
 | `hr-mock` | Profile `hr` | `127.0.0.1:8082` | Chỉ giữ chỗ, HR export chỉ mô tả trong báo cáo |
 | `backend-edge2`, `postgres-edge2` | Profile `edge2` | `127.0.0.1:8090` | Edge thứ hai, nhà máy `LA` |
 
@@ -39,13 +39,15 @@ Hai frontend dùng hai cổng (hai origin) vì cả hai là SPA/PWA có scope `/
 ## 1. Chuẩn bị (làm một lần)
 
 1. Docker Desktop đang chạy.
-2. Laptop và hai điện thoại cùng một Wi-Fi. Trên Windows, đặt mạng Wi-Fi đó là **Private** (Settings → Network & internet → Wi-Fi → tên mạng → Network profile type → Private).
+2. Laptop và hai điện thoại cùng một mạng **chỉ có máy của nhóm**: hotspot của một điện thoại (khuyên dùng, cả hôm demo trên lớp) hoặc Wi-Fi nhà. **Không dùng Wi-Fi quán cà phê, trường**: phải mở cổng laptop cho cả mạng đó, và các mạng này thường bật "client isolation" nên điện thoại vẫn không vào được laptop. Không cần đổi mạng sang Private; rule firewall ở bước 4 chỉ mở 3 cổng cho máy cùng mạng con.
 3. Lấy IP LAN của laptop: `ipconfig`, dòng `IPv4 Address` của card Wi-Fi (ví dụ `192.168.1.23`). Bên dưới gọi là `<IP>`.
 4. Cho điện thoại vào được cổng của laptop. Windows thường hỏi khi Docker mở cổng lần đầu; nếu điện thoại không vào được, mở PowerShell **Run as administrator**:
 
    ```powershell
-   New-NetFirewallRule -DisplayName "TMC demo proxy" -Direction Inbound -Protocol TCP -LocalPort 80,443,8443 -Action Allow -Profile Private
+   New-NetFirewallRule -DisplayName "TMC demo proxy" -Direction Inbound -Protocol TCP -LocalPort 80,443,8443 -RemoteAddress LocalSubnet -Action Allow -Profile Public,Private
    ```
+
+   Demo xong thì xóa: `Remove-NetFirewallRule -DisplayName "TMC demo proxy"`.
 
 ## 2. Cert HTTPS (mkcert)
 
@@ -90,14 +92,33 @@ Kiểm tra: mở `https://<IP>/actuator/health` trên điện thoại, không c�
 
 ## 3. Chạy
 
+### Provision khóa ký QR (mỗi môi trường một lần)
+
+Backend không chứa private key demo. Từ `code/backend`, tạo cặp Ed25519; script lưu private key vào thư mục đã gitignore và in câu lệnh SQL đăng ký public key:
+
+```powershell
+New-Item ..\infra\secrets -ItemType Directory -Force
+java .\scripts\generate-qr-signing-key.java 1 ..\infra\secrets\tmc-qr-private-key.pk8
+```
+
+Sau khi Flyway tạo schema lần đầu, chạy `INSERT` script in ra trên PostgreSQL demo. Với `.env.example` mặc định, `key_version` là `1`; nếu đổi phiên bản, cập nhật `TMC_QR_KEY_VERSION` trong `.env` đồng thời dùng cùng phiên bản trong SQL. Không xóa/ghi đè key đã provision bằng cách chạy script lần nữa; đường dẫn output được tạo mới (`CREATE_NEW`) để tránh vô tình thay private key đang hoạt động.
+
+### Khởi động stack
+
 ```bash
 cd code/infra
 cp .env.example .env            # chỉ lần đầu; mật khẩu trong đó là giá trị demo, đổi tùy ý
-docker compose up -d --build    # postgres + rabbitmq + backend + proxy
+docker compose up -d --build postgres rabbitmq backend
+# Lần đầu: sau khi backend/Flyway sẵn sàng, chạy INSERT do script khóa in ra rồi restart backend.
+# Ví dụ: docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
+docker compose restart backend
+docker compose up -d --build    # khởi động thêm proxy và các service mặc định còn lại
 docker compose ps
 curl https://localhost/actuator/health        # {"status":"UP",...}
 curl -H "X-Kiosk-Key: dev-kiosk-key-BD-K01" https://localhost/api/kiosk/revocations
 ```
+
+Chỉ cần provision public key một lần cho mỗi database. Điều chỉnh user/database trong lệnh psql nếu đã đổi trong `.env`. Có khóa hợp lệ, đăng nhập demo bằng tài khoản `E001` với mật khẩu `dev-password`, rồi gọi `GET /api/qr/current` bằng session của người dùng.
 
 Trên Windows, `curl` dùng kho cert của Windows nên tin cert mkcert sau `mkcert -install`. Backend khởi động mất khoảng 20–40 giây; trước đó proxy trả 502/504.
 
@@ -174,7 +195,7 @@ Không service nào có restart policy: container chỉ chạy khi tự `up`/`st
 |---|---|
 | `proxy` thoát ngay, log "Thiếu cert HTTPS" | Làm mục 2, tên file đúng `certs/tmc.pem`, `certs/tmc-key.pem` |
 | Điện thoại báo kết nối không riêng tư | Chưa cài/tin root CA (iOS: bật full trust), hoặc cert tạo cho IP cũ |
-| Điện thoại không mở được trang, laptop thì được | Firewall (mục 1.4), mạng Wi-Fi đang là Public, hoặc Wi-Fi có "client isolation" (dùng hotspot điện thoại) |
+| Điện thoại không mở được trang, laptop thì được | Chưa có rule firewall ở mục 1.4, hoặc Wi-Fi có "client isolation" (dùng hotspot điện thoại) |
 | Camera không bật | Phải mở bằng `https://`, không dùng `http://` hay IP không có trong cert |
 | `bind: address already in use` | Đổi cổng trong `.env` hoặc `docker-compose.override.yml` |
 | Flyway báo checksum sai | `V1__baseline.sql` đã đổi: `docker compose down -v` rồi chạy lại |
