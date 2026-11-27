@@ -110,7 +110,7 @@ thay thế bảng ánh xạ mã nguồn ở trên.
 
 \subsection{Work assignment view}\label{subsec:views-work-assignment}
 % T63 (M2) · Phụ trách: TV1 · Cập nhật: 28/11/2026
-% Nguồn: bảng "Task code M2" trong CONTEXT.md (chốt 11/11/2026), đối chiếu tác giả commit trên main.
+% Nguồn: bảng "Task code M2" trong CONTEXT.md (chốt 11/11/2026); infra/CI ghi theo người đã làm.
 
 Work assignment view là một kiểu allocation view: nó gán từng module và thư
 mục mã nguồn ở Bảng~\ref{tab:views-allocation} cho người chịu trách nhiệm. Nhóm
@@ -118,8 +118,8 @@ chia theo vai: Backend (BE), Frontend (FE), DevOps và kiểm thử (QA). Mỗi 
 backend có một người sở hữu, nên thay đổi trên ranh giới giữa hai module (được
 \texttt{ArchitectureTest} kiểm) cần cả hai người cùng xem. Mọi PR đều qua review
 của người làm QA. Bảng~\ref{tab:views-work-assignment} ghi phân công theo task
-đã chốt, đối chiếu với người thực sự commit trên \texttt{main}; danh sách thành
-viên ở Bảng~\ref{tab:members}.
+đã chốt; riêng hạ tầng demo và CI ghi theo người đã làm, vì phân công thực tế
+khác kế hoạch ban đầu. Danh sách thành viên ở Bảng~\ref{tab:members}.
 
 {\small
 \renewcommand{\arraystretch}{1.2}
@@ -133,14 +133,14 @@ viên ở Bảng~\ref{tab:members}.
   \endhead
   \path{docs/api/} (OpenAPI, định dạng QR, test vector) & BE & Thành & T39. Hợp đồng turnstile-mock: Khang \\ \hline
   Khung backend, \texttt{shared}, \texttt{edgesync}, \texttt{audit}, migration Flyway & BE & Thành & T40 \\ \hline
-  \texttt{qr}, \texttt{identity} (phát mã, khóa ký, đăng nhập) & BE & Tâm & T42; Khoa sửa thêm theo review (PR \#121) \\ \hline
+  \texttt{qr}, \texttt{identity} (phát mã, khóa ký, đăng nhập) & BE & Tâm & T42; Khoa sửa thêm theo review (PR \#121). Định dạng mã và xác minh ở edge (\texttt{QrCodec}, \texttt{QrVerifier}): Thành (T43) \\ \hline
   \texttt{attendance}, \texttt{gate} (nhận sự kiện, \texttt{scan-claims}, thu hồi kiosk) & BE & Thành & T40, T43 \\ \hline
   \path{code/kiosk/src/} (\texttt{qr}, \texttt{scan}, \texttt{outbox}) & FE & Khoa, Quân & T44 \\ \hline
-  \path{code/kiosk/} (khung PWA, camera) & FE & Khiêm & T41 (PR \#97) \\ \hline
-  \path{code/web-portal/} & FE & Khiêm & T41, T45 (PR \#108) \\ \hline
+  \path{code/kiosk/} (khung PWA, camera) & FE & Khiêm & T41 (PR \#97, chưa merge) \\ \hline
+  \path{code/web-portal/} & FE & Khiêm & T41, T45 (PR \#108, chưa merge) \\ \hline
   \path{code/mocks/turnstile-api/} & DevOps & Khang & T41 (phần mock): mock, Dockerfile, thêm vào Compose \\ \hline
   \path{code/infra/} (Compose, proxy HTTPS, dữ liệu mẫu, README) & DevOps & Thành & T40, T46 \\ \hline
   \path{.github/workflows/} (CI) & DevOps & Thành, Khang & Thành: \texttt{backend-ci}, \texttt{kiosk-ci}; Khang: \texttt{turnstile-mock-ci} \\ \hline
-  \path{code/backend/src/test/}, \texttt{docs/testing/} T47--T49 & QA & Thành & Unit, integration, mất kết nối, bảo mật QR; review mọi PR \\ \hline
+  \path{code/backend/src/test/}, test của \path{code/kiosk/src/}, \texttt{docs/testing/} T47--T49 & QA & Thành & Unit, integration, mất kết nối, bảo mật QR; review mọi PR \\ \hline
   \path{code/infra/t50/}, \path{docs/testing/t50/} (k6) & QA & Khang & T50 đo tải \\ \hline
 \end{xltabular}}
