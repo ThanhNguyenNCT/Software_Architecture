@@ -1,6 +1,7 @@
 % =============================================================================
 % MỤC 7 — PHYSICAL ARCHITECTURE                      Phụ trách: TV6
 % Task: T24, T25  ·  Hạn: 21/10 (G3)  ·  ~3 trang
+% M2: T56 — Ed25519 thay HMAC, chiều core -> edge (edgesync), môi trường demo khớp code/infra/docker-compose.yml
 % =============================================================================
 \section{Kiến trúc vật lý}\label{sec:physical}
 
@@ -37,14 +38,14 @@ ghi ở ADR-06. Bảng~\ref{tab:container-node} là kết quả của bước 2.
   \hline
   \rowcolor{gray!20}\textbf{Container} & \textbf{Vai trò} & \textbf{Node} \\ \hline
   \endhead
-  Kiosk app & Đọc mã, kiểm tra mã, gọi cổng xoay, giữ outbox (UC-20, UC-22) & Kiosk tại mỗi làn \\ \hline
-  \texttt{edge-service} & Nhận sự kiện từ kiosk, phát hiện cùng mã ở hai kiosk, đẩy khóa, danh sách thu hồi và cấu hình xuống kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
-  PostgreSQL edge & Sự kiện của nhà máy và bảng outbox phía edge (ADR-07) & Edge server \\ \hline
-  RabbitMQ edge & Hàng đợi sự kiện chờ chuyển lên trung tâm & Edge server \\ \hline
-  \texttt{core-service} & Người dùng và RBAC, ký mã QR, báo cáo, đối soát, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
+  Kiosk app & Đọc mã, xác minh mã bằng public key, hỏi edge mã đã dùng chưa, gọi cổng xoay, giữ outbox (UC-20, UC-22) & Kiosk tại mỗi làn \\ \hline
+  \texttt{edge-service} & Nhận sự kiện từ kiosk, chặn một mã dùng ở hai kiosk khi LAN còn, cấp public key, danh sách thu hồi và cấu hình cho kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
+  PostgreSQL edge & Sự kiện của nhà máy, bảng outbox phía edge (ADR-07) và bản sao cấu hình nhận từ trung tâm & Edge server \\ \hline
+  RabbitMQ edge & Hàng đợi sự kiện chờ chuyển lên trung tâm; nhận ảnh chụp cấu hình từ trung tâm & Edge server \\ \hline
+  \texttt{core-service} & Người dùng và RBAC, ký mã QR bằng khóa riêng Ed25519, phát ảnh chụp cấu hình xuống edge, báo cáo, đối soát, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
   \texttt{web-portal} & Giao diện cho sáu actor; nhân viên xem mã QR & Server trung tâm \\ \hline
   PostgreSQL trung tâm & Dữ liệu toàn công ty, audit log & Server trung tâm \\ \hline
-  RabbitMQ trung tâm & Nhận sự kiện từ hai edge & Server trung tâm \\ \hline
+  RabbitMQ trung tâm & Nhận sự kiện từ hai edge; gửi ảnh chụp cấu hình xuống hai edge & Server trung tâm \\ \hline
   Reverse proxy & Kết thúc TLS, giới hạn số yêu cầu, chuyển yêu cầu từ internet vào \texttt{web-portal} & Máy trong DMZ tại Bình Dương \\ \hline
 \end{xltabular}
 
@@ -67,12 +68,16 @@ Các kết nối chính:
   \item \textit{Kiosk -- cổng xoay}: HTTP trong LAN, thời gian chờ 1 giây
     (ADR-04).
   \item \textit{Kiosk -- edge server}: HTTPS trong LAN, xác thực bằng chứng
-    chỉ thiết bị. Chiều lên gồm sự kiện và heartbeat (UC-23, UC-11); chiều
-    xuống gồm khóa xác minh, danh sách thu hồi và cấu hình (UC-04, UC-10).
-    Edge server cũng là nguồn NTP cho kiosk.
+    chỉ thiết bị (demo M2 dùng API key riêng cho từng kiosk). Kiosk gửi lên
+    lô sự kiện và heartbeat (UC-23, UC-11), và hỏi edge xem mã vừa quét đã
+    được dùng ở kiosk khác chưa, chờ tối đa 800~ms (ADR-03). Kiosk tự lấy
+    public key và danh sách thu hồi từ edge ít nhất 5 phút một lần (UC-04,
+    UC-10). Edge server cũng là nguồn NTP cho kiosk.
   \item \textit{Edge server -- server trung tâm}: Shovel của RabbitMQ, AMQP
-    trên TLS. Đường từ Long An đi qua VPN (ADR-07). Khóa và danh sách thu hồi
-    từ trung tâm cũng đi theo đường này xuống edge.
+    trên TLS. Đường từ Long An đi qua VPN (ADR-07). Đường này chạy hai chiều:
+    sự kiện chấm công đi lên qua exchange \texttt{tmc.attendance}; ảnh chụp
+    cấu hình (public key, danh sách kiosk, nhân viên bị thu hồi) đi xuống qua
+    exchange \texttt{tmc.edge-config}.
   \item \textit{Điện thoại -- server trung tâm}: HTTPS qua internet, chỉ đi
     qua reverse proxy trong DMZ (ADR-06).
   \item \textit{Server trung tâm -- HR/Payroll}: HTTPS, tự đẩy lúc 00:30
@@ -89,10 +94,10 @@ Bảng~\ref{tab:edge-central} chia việc giữa edge server và server trung t�
   \hline
   \rowcolor{gray!20}\textbf{Việc} & \textbf{Edge server (mỗi nhà máy)} & \textbf{Server trung tâm} \\ \hline
   \endhead
-  Ký mã QR động, cấp mã tạm & -- & Có (UC-01, UC-02) \\ \hline
-  Khóa xác minh, danh sách thu hồi, cấu hình kiosk & Nhận từ trung tâm, phát cho kiosk của nhà máy & Phát hành (UC-04, UC-42) \\ \hline
+  Ký mã QR động, cấp mã tạm & -- & Có, giữ khóa riêng Ed25519 (UC-01, UC-02) \\ \hline
+  Public key, danh sách thu hồi, cấu hình kiosk & Nhận ảnh chụp cấu hình từ trung tâm, cấp cho kiosk của nhà máy & Phát hành, gửi ảnh chụp xuống edge (UC-04, UC-42) \\ \hline
   Nhận sự kiện, bỏ qua \texttt{eventId} trùng & Nhận từ kiosk (UC-23) & Nhận từ edge, kiểm tra trùng lần nữa \\ \hline
-  Cùng mã ở hai kiosk, anti-passback giữa các kiosk & Phát hiện trong phạm vi nhà máy (BR-03, BR-06) & Đối soát toàn công ty (UC-31) \\ \hline
+  Cùng mã ở hai kiosk, anti-passback giữa các kiosk & Chặn khi LAN còn; kiosk mất kết nối thì phát hiện khi nhận sự kiện (BR-03, BR-06) & Phát hiện mã dùng hai lần trên toàn công ty, đối soát (UC-31) \\ \hline
   Theo dõi kiosk và cổng & Thu heartbeat & Hiển thị, cảnh báo (UC-11) \\ \hline
   Báo cáo, đối soát, audit & -- & Có (UC-30, UC-31, UC-33--UC-35) \\ \hline
   Gửi dữ liệu HR/Payroll & -- & Có (UC-33) \\ \hline
@@ -115,7 +120,7 @@ Mỗi nhà máy chia LAN thành ba vùng:
 Riêng Bình Dương có thêm \textit{DMZ} chứa reverse proxy; reverse proxy chỉ
 được chuyển yêu cầu tới \texttt{web-portal} và API lấy mã QR. VPN
 site-to-site giữa hai nhà máy mang sự kiện từ edge Long An lên trung tâm,
-khóa và cấu hình xuống edge Long An, bản sao lưu sang Long An và truy cập
+ảnh chụp cấu hình (public key, danh sách thu hồi) xuống edge Long An, bản sao lưu sang Long An và truy cập
 web portal từ văn phòng Long An.
 
 \subsubsection{Hành vi khi có sự cố}
@@ -133,20 +138,24 @@ từng loại sự cố thay vì gộp chung là ``mất mạng'' (GT-04, ADR-05
   Mất VPN giữa Long An và Bình Dương &
     Kiosk Long An vẫn quét và gửi sự kiện tới edge Long An như bình thường.
     RabbitMQ edge giữ sự kiện, Shovel tự gửi lại khi VPN phục hồi (ADR-07).
-    Báo cáo toàn công ty tạm thiếu dữ liệu Long An; danh sách thu hồi mới
-    chưa xuống được Long An (UC-04, A1). &
+    Báo cáo toàn công ty tạm thiếu dữ liệu Long An. Edge Long An dùng ảnh
+    chụp cấu hình gần nhất, nên nhân viên mới bị thu hồi hay khóa mới chưa
+    áp dụng ở Long An (UC-04, A1). &
     Cảnh báo khi số message chờ vượt ngưỡng; quản trị viên theo dõi qua
     UC-11. \\ \hline
   Mất LAN giữa kiosk và edge, hoặc edge server ngừng &
-    Kiosk vẫn kiểm tra mã, mở cổng và ghi sự kiện vào outbox (UC-22), gửi
-    lại khi kết nối phục hồi (UC-23). Cờ ``cùng mã ở hai kiosk'' và
-    anti-passback giữa các kiosk đến chậm; khóa và danh sách thu hồi không
-    cập nhật. &
+    Kiosk hỏi edge quá 800~ms không có trả lời thì coi là mất kết nối: vẫn
+    tự xác minh mã, ghi sự kiện vào outbox rồi mới mở cổng (UC-22), gửi lại
+    khi kết nối phục hồi (UC-23). Edge không chặn được một mã dùng ở hai
+    kiosk; trường hợp này và anti-passback giữa các kiosk chỉ phát hiện sau.
+    Public key và danh sách thu hồi không cập nhật. &
     Kiosk hiện biểu tượng cho bảo vệ; mất heartbeat thì cảnh báo; outbox
-    vượt 80\% thì cảnh báo (UC-11). \\ \hline
+    vượt 80\% thì cảnh báo (UC-11). Quá 24 giờ chưa cập nhật được cấu hình
+    thì kiosk từ chối mọi lượt quét. \\ \hline
   Cổng xoay lỗi &
     Kiosk không mở được cổng, sự kiện đã ghi được gắn ``cổng lỗi''
-    (UC-20, E6). Làn đó tạm ngừng. &
+    (UC-20, E6) (thiết kế; M2 chưa hiện thực, Mục~\ref{subsec:issue1-risks}).
+    Làn đó tạm ngừng. &
     Bảo vệ mở cổng thủ công (UC-12); cảnh báo qua UC-11. \\ \hline
   Kiosk mất điện hoặc hỏng &
     Làn đó không quét được. Sự kiện chưa gửi vẫn nằm trên đĩa kiosk. &
@@ -160,8 +169,8 @@ từng loại sự cố thay vì gộp chung là ``mất mạng'' (GT-04, ADR-05
     lô HR gửi trễ, còn hạn tới 12:00 (UC-33, E2). \\ \hline
   Mất internet tại Bình Dương &
     VPN cũng mất, nên Long An như dòng đầu. Điện thoại ở ngoài mạng công ty
-    không lấy được mã mới; mã kế tiếp đã nhận dùng thêm được khoảng một phút
-    (UC-01, A1). &
+    không lấy được mã mới; mã đang hiển thị còn dùng được tối đa khoảng một
+    phút nhờ dung sai $\pm$1 chu kỳ (UC-01, A1). &
     HR cấp mã tạm (UC-02) hoặc bảo vệ hỗ trợ (UC-12). Nhóm đề xuất hai
     đường internet từ hai nhà cung cấp, VPN tự chuyển đường. \\ \hline
 \end{xltabular}
@@ -176,22 +185,29 @@ thống của TMC xác nhận:
   \item \textit{PostgreSQL edge}: bản đầy đủ mỗi đêm sang máy chủ sao lưu.
     Dữ liệu edge cũng đã được chuyển lên trung tâm, nên bản sao lưu này chủ
     yếu giữ các sự kiện chưa kịp chuyển.
-  \item \textit{Khóa HMAC và cấu hình}: sao lưu mã hóa, tách khỏi bản sao lưu
-    dữ liệu và giới hạn người được khôi phục.
+  \item \textit{Khóa riêng Ed25519 và cấu hình}: khóa riêng dùng để ký mã QR
+    chỉ nằm ở server trung tâm, là file riêng, không nằm trong cơ sở dữ liệu
+    hay image. Bản sao lưu của khóa được mã hóa, tách khỏi bản sao lưu dữ liệu
+    và giới hạn người được khôi phục; khi triển khai thật nên giữ khóa trong
+    HSM. Public key không cần giữ bí mật: nó nằm trong cơ sở dữ liệu và đi
+    theo ảnh chụp cấu hình xuống edge.
   \item \textit{Khôi phục thử}: mỗi tháng một lần, trước kỳ gửi HR/Payroll
     ngày 1.
 \end{itemize}
 
 \subsection{Môi trường demo (Milestone 2)}\label{subsec:physical-demo}
 
-Bản demo chạy toàn bộ trên một laptop bằng Docker Compose (GT-08, RB-09),
-theo \texttt{code/infra/docker-compose.yml}. Hình~\ref{fig:deployment-demo}
-là sơ đồ triển khai demo; Bảng~\ref{tab:demo-vs-real} so sánh với triển
-khai thật để tránh hiểu nhầm hai view này là một.
+Bản demo dùng một laptop và hai điện thoại cùng một mạng Wi-Fi (GT-08,
+RB-09). Laptop chạy toàn bộ phía server bằng Docker Compose theo
+\texttt{code/infra/docker-compose.yml}. Điện thoại A mở \texttt{web-portal}
+để hiện mã QR; điện thoại B chạy kiosk và quét bằng camera.
+Hình~\ref{fig:deployment-demo} là sơ đồ triển khai demo;
+Bảng~\ref{tab:demo-vs-real} so sánh với triển khai thật để tránh hiểu nhầm
+hai view này là một.
 
-\diagram{07-deployment-demo.png}{Sơ đồ triển khai môi trường demo}{fig:deployment-demo}{0.75}
+\diagram{07-deployment-demo.png}{Sơ đồ triển khai môi trường demo}{fig:deployment-demo}{0.9}
 
-\begin{xltabular}{\textwidth}{|p{4.0cm}|X|}
+\begin{xltabular}{\textwidth}{|p{4.0cm}|>{\raggedright\arraybackslash}X|}
   \caption{Thành phần thật và thành phần trong demo}\label{tab:demo-vs-real}\\
   \hline
   \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
@@ -199,26 +215,33 @@ khai thật để tránh hiểu nhầm hai view này là một.
   \hline
   \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
   \endhead
-  Kiosk và máy quét & Kiosk app chạy trên trình duyệt của laptop, webcam làm máy quét. Outbox lưu trong IndexedDB của trình duyệt thay cho đĩa kiosk (BR-09). \\ \hline
-  Bộ điều khiển cổng xoay & \texttt{turnstile-mock} (cổng 8081). \\ \hline
-  Hai edge server và server trung tâm & Một container \texttt{backend} (cổng 8080) đóng cả hai vai, dùng chung một PostgreSQL và một RabbitMQ. \\ \hline
-  HR/Payroll & \texttt{hr-mock} (cổng 8082). \\ \hline
-  Reverse proxy, DMZ, VPN & Không có. Điện thoại vào \texttt{web-portal} (cổng 5173) bằng IP LAN của laptop qua cùng mạng Wi-Fi. \\ \hline
-  Máy chủ sao lưu & Không có; dữ liệu nằm trong volume Docker \texttt{pgdata}. \\ \hline
+  Kiosk và máy quét & Kiosk là PWA chạy trên trình duyệt của điện thoại B, quét bằng camera điện thoại. Trình duyệt chỉ cho dùng camera và WebCrypto (xác minh chữ ký Ed25519) trên HTTPS, nên kiosk được phục vụ qua HTTPS trong LAN bằng chứng chỉ do mkcert cấp; điện thoại cài root CA của mkcert một lần. Outbox lưu trong IndexedDB của trình duyệt (BR-09). Kiosk xác thực với edge bằng API key riêng thay cho chứng chỉ thiết bị. \\ \hline
+  Điện thoại của nhân viên & Điện thoại A mở \texttt{web-portal} qua HTTPS, đăng nhập rồi hiện mã QR đổi mỗi 30 giây. \\ \hline
+  Bộ điều khiển cổng xoay & \texttt{turnstile-mock} (cổng 8081, chỉ mở trên laptop), theo hợp đồng \texttt{docs/api/turnstile-mock.yaml}. Laptop mở trang cổng cánh kính 3D; trang này nhận trạng thái cổng qua SSE và có thanh điều khiển để chỉnh độ trễ, tỉ lệ lỗi trong lúc demo. \\ \hline
+  Reverse proxy và DMZ & Không có DMZ. Một proxy nginx trên laptop kết thúc TLS và gom mọi thứ về cùng origin: \texttt{https://<IP-LAN>} tới \texttt{web-portal}, \texttt{https://<IP-LAN>:8443} tới kiosk; trong cả hai origin, \texttt{/api} tới \texttt{backend} và \texttt{/gates} tới \texttt{turnstile-mock}. Nhờ cùng origin, kiosk chạy HTTPS vẫn gọi được backend và mock mà không cần CORS. Proxy này không giới hạn số yêu cầu như reverse proxy thật. \\ \hline
+  Edge server và server trung tâm & Một container \texttt{backend} chạy cả hai profile \texttt{core} và \texttt{edge}, đóng cả hai vai. Cổng 8080 chỉ mở trên laptop; điện thoại đi qua proxy. Hai vai dùng chung một PostgreSQL nhưng tách schema \texttt{core} và \texttt{edge}; mã của edge không đọc bảng của core. \\ \hline
+  Edge server thứ hai (Long An) & Chỉ chạy khi cần thử chặng edge $\rightarrow$ trung tâm: \texttt{docker compose -{}-profile edge2 up -d} thêm container \texttt{backend-edge2} cùng image, \texttt{SPRING\_PROFILES\_ACTIVE=edge}, mã nhà máy \texttt{LA} và PostgreSQL riêng (\texttt{postgres-edge2}). \\ \hline
+  RabbitMQ edge, RabbitMQ trung tâm, VPN & Một RabbitMQ chung cho mọi vai, nên không có Shovel và VPN. Exchange, queue và dead-letter queue giống triển khai thật (ADR-07). \\ \hline
+  HR/Payroll & Không hiện thực ở M2: gửi dữ liệu HR chỉ được mô tả trong báo cáo. \texttt{hr-mock} chỉ giữ chỗ trong compose (profile \texttt{hr}). \\ \hline
+  Máy chủ sao lưu & Không có; dữ liệu nằm trong volume Docker \texttt{pgdata} (và \texttt{pgdata-edge2}). \\ \hline
 \end{xltabular}
 
-Mock phải giả lập được cả lỗi để kiểm thử các luồng ngoại lệ:
+Demo phải tạo được lỗi để thử các luồng ngoại lệ:
 \begin{itemize}
-  \item \texttt{turnstile-mock} cấu hình được độ trễ, tỷ lệ lỗi và chế độ
-    không phản hồi quá 1 giây (UC-20, E6).
-  \item \texttt{hr-mock} cấu hình được việc trả lỗi, không trả xác nhận,
-    trả số bản ghi hoặc checksum lệch và nhận trùng \texttt{batchId} (UC-33,
-    A1 và E1).
-  \item Mất kết nối được giả lập bằng cách dừng container \texttt{backend}
-    hoặc ngắt kiosk khỏi mạng trong lúc quét (UC-22, UC-23).
+  \item \texttt{turnstile-mock} đổi được độ trễ và tỉ lệ lỗi khi đang chạy.
+    Độ trễ trên 1 giây giả lập cổng không phản hồi kịp (UC-20, E6); tỉ lệ
+    lỗi bằng 1 giả lập cổng hỏng hẳn. Mock mở cổng đúng một lần cho mỗi
+    \texttt{eventId}, nên kiosk gọi lại không làm cổng mở hai lần (ADR-04).
+  \item Mất kết nối giả lập chủ yếu bằng \texttt{docker compose stop backend}
+    trong lúc quét. Proxy trả 502 hoặc 504, kiosk coi là mất kết nối, ghi
+    outbox và vẫn mở cổng; \texttt{docker compose start backend} thì kiosk
+    gửi lại outbox (UC-22, UC-23). Dừng riêng \texttt{rabbitmq} để thử chặng
+    edge $\rightarrow$ trung tâm.
 \end{itemize}
 
 Demo không thay thế kiểm thử trên hạ tầng thật. Kết quả đo hiệu năng trên
-laptop không đại diện cho tải của hai nhà máy. Do không có VPN, luồng
-edge--trung tâm qua RabbitMQ (ADR-07) chỉ được thử khi chạy thêm một
-container \texttt{backend} với vai edge, nếu Milestone~2 yêu cầu.
+laptop không đại diện cho tải của hai nhà máy trên phần cứng thật. Vì core và
+edge chạy chung một container, \texttt{stop backend} tắt cả hai vai cùng lúc;
+trường hợp chỉ mất server trung tâm mà edge vẫn chạy được thử bằng edge thứ
+hai (profile \texttt{edge2}). Shovel qua VPN chưa được thử vì demo chỉ có một
+RabbitMQ.

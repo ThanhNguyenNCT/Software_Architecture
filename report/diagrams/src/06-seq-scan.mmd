@@ -1,0 +1,41 @@
+sequenceDiagram
+  autonumber
+  actor Employee as Employee
+  participant Kiosk
+  participant Verify as Local QR verifier
+  participant Edge as Edge Service
+  participant Outbox as IndexedDB outbox
+  participant Gate as Turnstile Gateway
+
+  Employee->>Kiosk: Present QR
+  Kiosk->>Verify: Parse and verify steps 1 to 5
+  Verify-->>Kiosk: Valid QR or rejection
+  alt QR invalid
+    Kiosk-->>Employee: Reject scan
+  else QR valid
+    Kiosk->>Outbox: Check local nonce cache
+    alt Nonce already used
+      Kiosk-->>Employee: Reject replay at this kiosk
+    else Nonce is new
+      opt Edge connection available
+        Kiosk->>Edge: POST scan-claims
+        Edge-->>Kiosk: 201 claimed or 409 used
+      end
+      alt Edge reports used
+        Kiosk-->>Employee: Reject replay across kiosks
+      else Claimed or offline by contract
+        Kiosk->>Outbox: Persist event and nonce before gate
+        alt Durable write failed
+          Kiosk-->>Employee: Do not open gate
+        else Event persisted
+          Kiosk->>Gate: Open gate
+          Gate-->>Kiosk: Open result
+          Kiosk-->>Employee: Show result
+          opt Edge connection available
+            Kiosk->>Edge: POST events batch
+            Edge-->>Kiosk: Accepted, duplicate or rejected
+          end
+        end
+      end
+    end
+  end

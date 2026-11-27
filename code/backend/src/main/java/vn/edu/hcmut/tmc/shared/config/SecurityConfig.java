@@ -17,6 +17,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -49,7 +51,8 @@ public class SecurityConfig {
     @Profile(Profiles.CORE)
     SecurityFilterChain sessionChain(HttpSecurity http,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
-            SecurityContextRepository securityContextRepository) throws Exception {
+            SecurityContextRepository securityContextRepository, CsrfTokenRepository csrfTokenRepository)
+            throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
@@ -60,7 +63,7 @@ public class SecurityConfig {
                 // Chỉ tới đây khi profile edge tắt (không có chuỗi kiosk).
                 .requestMatchers("/api/kiosk/**").denyAll()
                 .anyRequest().authenticated())
-            .csrf(csrf -> csrf.spa())
+            .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
             .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
             .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
@@ -107,6 +110,12 @@ public class SecurityConfig {
     @Profile(Profiles.CORE)
     SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    @Profile(Profiles.CORE)
+    CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
     }
 
     @Bean

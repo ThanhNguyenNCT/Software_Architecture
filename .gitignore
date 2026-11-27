@@ -1,3 +1,4 @@
+
 # ---- LaTeX ----
 report/build/
 *.aux
@@ -57,4 +58,5 @@ TMC M1 – Kế hoạch nhóm.xlsx
 tv2-conventions.md
 
 tmp/
-.devcontainer
+.devcontainer/
+code/infra/secrets/
