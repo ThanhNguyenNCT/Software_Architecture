@@ -277,10 +277,10 @@ tính hợp lệ của mã. Thông tin \texttt{keyVersion} hỗ trợ
 xác định khóa cần sử dụng và quản lý trạng thái khóa
 trong quá trình xác thực.
 
-Khi kết nối LAN còn hoạt động, kiosk gửi yêu cầu
-\texttt{POST /api/kiosk/scan-claims} đến edge để claim mã.
-Nếu mã đã được sử dụng, edge trả về lỗi
-\texttt{409 code-already-used}. Nếu edge không phản hồi
+Khi kết nối LAN còn hoạt động, kiosk gọi
+\texttt{scan-claims} ở edge (\texttt{POST}) để claim mã.
+Nếu mã đã được sử dụng, edge trả về mã lỗi 409
+\texttt{code-already-used}. Nếu edge không phản hồi
 trong 800 ms hoặc xảy ra lỗi kết nối, kiosk tiếp tục
 xử lý theo kết quả xác minh cục bộ và chính sách
 fail-open. Kiosk đồng thời lưu dấu các mã đã được chấp
@@ -298,10 +298,10 @@ khi không thể claim tập trung qua edge.
 
 Các cơ chế trên được mô tả trong ADR-02 và ADR-03;
 ADR-06 xác định môi trường triển khai liên quan. Kết quả
-kiểm thử T49 ghi nhận bộ kiểm thử gồm 14 tình huống,
-trong đó 13 tình huống đạt và 1 tình huống không đạt là
-C12. C12 ghi nhận việc \texttt{X-Kiosk-Key} và mã QR thật
-bị lộ; đồng thời, sự kiện \texttt{GRANTED} có trường
+kiểm thử T49 ghi nhận bộ kiểm thử gồm 18 tình huống
+(C1--C14, W1--W4), trong đó 17 tình huống đạt và 1 tình
+huống không đạt là C12. C12 giả định \texttt{X-Kiosk-Key}
+và một mã QR thật đã bị lộ; khi đó, sự kiện \texttt{GRANTED} có trường
 \texttt{scannedAt} lệch xa thời điểm của mã QR vẫn được
 edge tiếp nhận do chưa ràng buộc thời gian quét với
 \texttt{timeStep} của mã. Đây là lỗi F1. Kiểm thử
@@ -311,8 +311,8 @@ phương án xử lý.
 
 Bộ kiểm thử phía kiosk có 23 kiểm thử trong
 \texttt{qrSecurity.test.ts}. Phía backend,
-\texttt{QrSecurityTests} có 7 kiểm thử, trong đó
-6 kiểm thử đạt và 1 kiểm thử được bỏ qua.
+\texttt{QrSecurityTests} có 10 kiểm thử, trong đó
+9 kiểm thử đạt và 1 kiểm thử được bỏ qua.
 
 Ngoài F1, hai tình huống C6 và C7 được đánh dấu đạt theo
 tiêu chí kiểm thử hiện tại nhưng vẫn ghi nhận rủi ro R1,

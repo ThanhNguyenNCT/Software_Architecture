@@ -255,9 +255,10 @@ edge.
 Kết quả kiểm thử T49 ghi nhận:
 
 \begin{itemize}
-    \item Bộ kiểm thử gồm 14 tình huống, trong đó 13 tình huống
-    đạt và 1 tình huống không đạt là C12. C12 ghi nhận việc
-    \texttt{X-Kiosk-Key} và mã QR thật bị lộ; đồng thời, sự kiện
+    \item Bộ kiểm thử gồm 18 tình huống (C1--C14 và W1--W4 chạy
+    sau khi T42 hoàn thành), trong đó 17 tình huống đạt và 1
+    tình huống không đạt là C12. C12 giả định
+    \texttt{X-Kiosk-Key} và một mã QR thật đã bị lộ; khi đó, sự kiện
     \texttt{GRANTED} có trường \texttt{scannedAt} lệch xa thời
     điểm của mã QR vẫn được edge tiếp nhận do thời gian quét
     chưa được ràng buộc với \texttt{timeStep} của mã. Đây là
@@ -268,8 +269,8 @@ Kết quả kiểm thử T49 ghi nhận:
 
     \item Phía kiosk có 23 kiểm thử trong
     \texttt{qrSecurity.test.ts}. Phía backend,
-    \texttt{QrSecurityTests} có 7 kiểm thử, trong đó
-    6 kiểm thử đạt và 1 kiểm thử được bỏ qua.
+    \texttt{QrSecurityTests} có 10 kiểm thử, trong đó
+    9 kiểm thử đạt và 1 kiểm thử được bỏ qua.
 
     \item Hai tình huống C6 và C7 được đánh dấu đạt theo tiêu
     chí kiểm thử hiện tại, nhưng vẫn ghi nhận rủi ro hai kiosk
@@ -281,13 +282,6 @@ Kết quả kiểm thử T49 ghi nhận:
     được đồng bộ về core thông qua audit
     \texttt{ATTENDANCE\_CODE\_REUSED}. Đây là các rủi ro
     R1, R2 cần được xem xét trong quá trình hoàn thiện cơ chế
-    chống phát lại liên kiosk.
-
-    \item Với tình huống sử dụng cùng mã khi các kiosk hoạt động
-    offline, việc phát hiện được thực hiện sau khi dữ liệu
-    đồng bộ về core thông qua audit
-    \texttt{ATTENDANCE\_CODE\_REUSED}. Đây là rủi ro R1, R2
-    cần được xem xét trong quá trình hoàn thiện cơ chế
     chống phát lại liên kiosk.
 
 \end{itemize}
@@ -306,7 +300,7 @@ hệ thống chấm công với hệ thống điều khiển cổng xoay
 (Turnstile Control System) và hệ thống HR/Payroll.
 
 Đối với Turnstile Control System, nhóm đã xây dựng mock
-tại \texttt{code/mocks/turnstile-api/} để hỗ trợ mô phỏng
+tại \path{code/mocks/turnstile-api/} để hỗ trợ mô phỏng
 giao tiếp giữa kiosk và bộ điều khiển cổng. Tuy nhiên,
 các lượt kiểm thử T48--T50 chưa đo trực tiếp thời gian
 và kết quả của toàn bộ chặng từ kiosk đến lệnh điều khiển
@@ -315,7 +309,7 @@ dựng turnstile-mock trong stack đo tải.
 
 Đối với HR/Payroll, phần export chưa được hiện thực trong
 phạm vi mã nguồn kiểm thử M2; thư mục
-\texttt{code/mocks/hr-api/} hiện mới có tài liệu README.
+\path{code/mocks/hr-api/} hiện mới có tài liệu README.
 Do đó, chưa có số liệu kiểm thử thực tế về cấu trúc dữ liệu,
 phản hồi xác nhận hoặc thời gian hoàn tất quá trình truyền
 dữ liệu sang HR/Payroll.
@@ -342,8 +336,8 @@ kết quả liên quan đến khả năng hoạt động khi xảy ra sự cố:
 \begin{itemize}
     \item \textbf{L1 -- Dừng backend trong quá trình quét:}
     Kiosk vẫn thực hiện mở cổng theo cơ chế xử lý cục bộ.
-    Outbox tăng lên 114 sự kiện trong thời gian gián đoạn,
-    trong đó có 113 sự kiện được ghi nhận ở trạng thái
+    Outbox tăng lên 114 sự kiện trong thời gian gián đoạn;
+    cả lượt chạy có 113 sự kiện được ghi nhận ở trạng thái
     \texttt{recordedOffline}. Sau khi dịch vụ hoạt động trở lại,
     outbox được xử lý về 0 và 150/150 sự kiện được chuyển
     đến core.

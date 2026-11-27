@@ -330,9 +330,10 @@ Measure).
     \texttt{409 code-already-used}.
 
     Nếu edge không phản hồi trong 800 ms, xảy ra lỗi kết nối
-    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk chuyển
-    sang xác minh chữ ký và thời hạn mã bằng khóa công khai
-    đã lưu cục bộ. Nếu mã hợp lệ theo kết quả xác minh cục bộ,
+    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk quyết
+    định theo kết quả xác minh cục bộ đã thực hiện trước đó
+    (chữ ký và thời hạn mã, bằng khóa công khai đã lưu). Nếu
+    mã hợp lệ theo kết quả đó,
     kiosk mở cổng theo chính sách fail-open mà không chờ edge
     phản hồi. Trong trường hợp nhiều kiosk cùng mất kết nối
     và chấp nhận một mã, core phát hiện các sự kiện sử dụng
@@ -459,9 +460,10 @@ chính bao gồm:
     tương ứng.
 
     Nếu edge không phản hồi trong 800 ms, xảy ra lỗi kết nối
-    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk chuyển
-    sang xác minh chữ ký và thời hạn mã bằng khóa công khai
-    đã lưu cục bộ. Nếu mã hợp lệ theo kết quả xác minh cục bộ,
+    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk quyết
+    định theo kết quả xác minh cục bộ đã thực hiện trước đó
+    (chữ ký và thời hạn mã, bằng khóa công khai đã lưu). Nếu
+    mã hợp lệ theo kết quả đó,
     kiosk mở cổng theo chính sách fail-open đã thống nhất,
     không phụ thuộc vào phản hồi của edge. Do đó, trong trường
     hợp nhiều kiosk cùng mất kết nối, cùng một mã có thể được
@@ -481,9 +483,9 @@ chính bao gồm:
 
     Ed25519 sử dụng cặp khóa riêng và khóa công khai. Khóa riêng
     được sử dụng tại thành phần có trách nhiệm phát hành mã QR;
-    kiosk chỉ lưu khóa công khai để xác minh chữ ký. Edge và core
-    sử dụng khóa công khai tương ứng trong các bước xác thực
-    thuộc phạm vi xử lý của mình. Thông tin \texttt{keyVersion}
+    kiosk chỉ lưu khóa công khai để xác minh chữ ký. Core giữ
+    khóa riêng để ký mã; edge dùng khóa công khai để xác minh
+    lại mã khi claim và khi nhận sự kiện. Thông tin \texttt{keyVersion}
     hỗ trợ xác định khóa tương ứng trong quá trình kiểm tra chữ ký.
 
     Cơ chế quản lý khóa bao gồm cấp phát, phân phối, thay thế,
