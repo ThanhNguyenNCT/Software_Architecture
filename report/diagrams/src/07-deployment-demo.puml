@@ -1,39 +1,51 @@
 @startuml
-' Sơ đồ triển khai môi trường demo M2 — Mục 7.4 — TV6 (T25)
+' Sơ đồ triển khai môi trường demo M2 — Mục 7.4 — TV6 (T25, sửa ở T56)
 ' Export: diagrams/export/07-deployment-demo.png
-' Port theo code/README.md; service theo code/infra/docker-compose.yml.
+' Service, port, profile theo code/infra/docker-compose.yml và code/infra/nginx/.
 !pragma layout smetana
 !theme plain
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 skinparam dpi 150
 skinparam nodeFontStyle bold
+skinparam ArrowFontSize 12
 
 top to bottom direction
 
-node "Điện thoại (cùng Wi-Fi)" as PHONE {
-  artifact "Trình duyệt\n(web-portal, hiện QR)" as QRAPP
+node "Điện thoại A (nhân viên)" as PHONEA {
+  artifact "Trình duyệt\nweb-portal: hiện mã QR\n(đổi mỗi 30 s)" as PORTALUI
+}
+
+node "Điện thoại B (kiosk)" as PHONEB {
+  artifact "Kiosk PWA\ncamera quét QR, xác minh Ed25519\n(WebCrypto), outbox IndexedDB" as KIOSKUI
 }
 
 node "Laptop" as LAP {
-  node "Trình duyệt + webcam" as BROWSER {
-    artifact "Kiosk app :5174\n(webcam làm máy quét,\noutbox trong IndexedDB)" as KIOSK
-  }
-  node "Docker Compose" as DC {
-    artifact "web-portal :5173\n(React)" as WEB
-    artifact "backend :8080\n(Spring Boot, đóng vai\ncả edge và trung tâm)" as BE
-    database "PostgreSQL :5432" as DB
-    queue "RabbitMQ :5672" as MQ
-    artifact "turnstile-mock :8081\n(giả lập lỗi, trễ)" as TMOCK
-    artifact "hr-mock :8082\n(giả lập lỗi, xác nhận lệch)" as HMOCK
+  artifact "Trình duyệt\ntrang cổng cánh kính 3D\n+ thanh điều khiển demo" as GATEPAGE
+  node "Docker Compose (tmc-attendance)" as DC {
+    artifact "proxy (nginx)\nHTTPS bằng chứng chỉ mkcert\n:443 portal · :8443 kiosk" as PROXY
+    artifact "web-portal\n(file tĩnh)" as WEB
+    artifact "kiosk\n(file tĩnh PWA)" as KIOSKSTATIC
+    artifact "backend :8080\nSpring Boot, profile core,edge\n(đóng cả hai vai)" as BE
+    database "PostgreSQL :5432\nschema core | schema edge" as DB
+    queue "RabbitMQ :5672\ntmc.attendance ↑\ntmc.edge-config ↓" as MQ
+    artifact "turnstile-mock :8081\nđộ trễ, tỉ lệ lỗi, SSE" as TMOCK
+    rectangle "profile edge2 (khi cần)" as EDGE2GRP #line.dashed {
+      artifact "backend-edge2\ncùng image, profile edge\nnhà máy LA" as BE2
+      database "postgres-edge2" as DB2
+    }
   }
 }
 
-QRAPP --> WEB : HTTP qua IP LAN\ncủa laptop
-WEB --> BE : REST
-KIOSK --> TMOCK : HTTP mở cổng
-KIOSK <--> BE : sự kiện, heartbeat /\nkhóa, DS thu hồi
+PORTALUI --> PROXY : HTTPS qua IP LAN :443
+KIOSKUI --> PROXY : HTTPS qua IP LAN :8443
+PROXY --> WEB : /
+PROXY --> KIOSKSTATIC : /
+PROXY --> BE : /api
+PROXY --> TMOCK : /gates
+GATEPAGE --> TMOCK : SSE, cấu hình mock
 BE --> DB
-BE <--> MQ : sự kiện
-BE --> HMOCK : lô chấm công
+BE <--> MQ : sự kiện lên /\nảnh chụp cấu hình xuống
+BE2 --> DB2
+BE2 <--> MQ
 @enduml
