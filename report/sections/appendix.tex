@@ -58,7 +58,7 @@ khi đó là cách gọi thông dụng trong ngành.
 
 \section{Hướng dẫn chạy demo}\label{sec:run-guide}
 
-% T63 (M2) · Phụ trách: TV1 · Cập nhật: 17/11/2026
+% T63 (M2) · Phụ trách: TV1 · Cập nhật: 27/11/2026
 % Rút gọn từ code/infra/README.md; chi tiết và xử lý sự cố để trong README.
 Demo chạy toàn bộ hệ thống trên một laptop và dùng hai điện thoại: điện
 thoại A mở web-portal để hiện mã QR động, điện thoại B mở kiosk PWA để quét
@@ -69,8 +69,8 @@ trong \ghsrc{code/infra/README.md}{code/infra/README.md}.
 
 \subsection*{Yêu cầu}
 \begin{itemize}
-  \item Laptop: Docker Desktop, Git, mkcert. Chỉ cần JDK 21 và Node.js khi
-    muốn chạy kiểm thử hoặc sửa mã.
+  \item Laptop: Docker Desktop, Git, mkcert và JDK 21 (để chạy script tạo
+    khóa ký QR). Chỉ cần Node.js khi muốn chạy kiểm thử hoặc sửa mã.
   \item Hai điện thoại Android (Chrome) hoặc iOS (Safari) có camera.
   \item Một mạng chỉ gồm laptop và hai điện thoại, ví dụ hotspot của một điện
     thoại. Không nên dùng Wi-Fi công cộng: phải mở cổng của laptop cho mạng đó,
@@ -91,13 +91,33 @@ trong \ghsrc{code/infra/README.md}{code/infra/README.md}.
 mkcert -install
 mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP> localhost 127.0.0.1
 \end{lstlisting}
-  \item Chạy hệ thống:
+  \item Tạo khóa ký QR (mỗi môi trường một lần). Mã nguồn không chứa khóa
+    riêng của demo. Từ thư mục \texttt{code/backend}, script dưới tạo cặp
+    khóa Ed25519, lưu khóa riêng vào \texttt{code/infra/secrets/} (đã
+    gitignore, không commit) và in ra một câu \texttt{INSERT} đăng ký khóa
+    công khai.
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
+mkdir ../infra/secrets
+java ./scripts/generate-qr-signing-key.java 1 ../infra/secrets/tmc-qr-private-key.pk8
+\end{lstlisting}
+    Số \texttt{1} là \texttt{key\_version}, phải khớp
+    \texttt{TMC\_QR\_KEY\_VERSION} trong \texttt{.env} (mặc định là 1).
+    Không chạy lại script để thay khóa đang dùng; script từ chối ghi đè
+    file đã có.
+  \item Chạy hệ thống (từ \texttt{code/infra}). Lần đầu, khởi động
+    PostgreSQL, RabbitMQ và backend trước để Flyway tạo schema, chạy câu
+    \texttt{INSERT} do script in ra, khởi động lại backend rồi mới bật các
+    service còn lại:
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
 cp .env.example .env
+docker compose up -d --build postgres rabbitmq backend
+docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
+docker compose restart backend
 docker compose up -d --build
 \end{lstlisting}
-    Backend sẵn sàng sau khoảng 20--40 giây; kiểm tra bằng
-    \url{https://<IP>/actuator/health}.
+    Câu \texttt{INSERT} chỉ chạy một lần cho mỗi database; những lần sau
+    chỉ cần \texttt{docker compose up -d}. Backend sẵn sàng sau khoảng
+    20--40 giây; kiểm tra bằng \url{https://<IP>/actuator/health}.
   \item Trên cả hai điện thoại, mở \url{http://<IP>/rootCA.pem} và cài
     chứng chỉ gốc (iOS cần bật thêm \emph{full trust}).
   \item Điện thoại B mở \url{https://<IP>:8443} (kiosk), cho phép camera.
