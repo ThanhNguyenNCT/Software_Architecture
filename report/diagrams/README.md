@@ -22,7 +22,7 @@ Tên file đặt theo số mục để thư mục tự sắp đúng thứ tự b
 | `06-seq-outbox` | 6 | Sequence: đồng bộ outbox | `fig:seq-outbox` | TV5 | T22 |
 | `06-erd` | 6 | ERD (có bảng audit log) | `fig:erd` | TV5 | T23 |
 | `07-deployment` | 7 | Deployment thật: 2 edge + 1 trung tâm + VPN + backup | `fig:deployment` | TV6 | T24 |
-| `07-deployment-demo` | 7 | Demo deployment: laptop + Docker Compose + mock | `fig:deployment-demo` | TV6 | T25 |
+| `07-deployment-demo` | 7 | Demo deployment: laptop + 2 điện thoại + proxy mkcert + Docker Compose (+ edge2) | `fig:deployment-demo` | TV6 | T25 |
 | `11-module-view` | 11 | Module view: backend và các package logic kiosk | `fig:module-view` | TV5 | T59 |
 | `12-issue1-sequence` | 12 | Sequence: quét khi mất kết nối và đồng bộ lại | `fig:issue1-sequence` | TV6 | T57 |
 | `13-issue2-flow` | 13 | Luồng ký, xác minh và ghi nhận QR động | `fig:issue2-flow` | TV5 | T58 |
