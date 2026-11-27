@@ -24,13 +24,15 @@ export default defineConfig({
         name: "TMC Attendance Kiosk",
         short_name: "TMC Kiosk",
         description: "Ứng dụng kiosk chấm công TMC",
-        theme_color: "#111827",
-        background_color: "#111827",
+        theme_color: "#15181b",
+        background_color: "#15181b",
         display: "standalone",
         orientation: "any",
         start_url: "/",
         scope: "/",
-        icons: []
+        icons: [
+          { src: "/pwa.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }
+        ]
       },
       devOptions: {
         enabled: false
