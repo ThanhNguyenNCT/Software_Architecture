@@ -266,9 +266,11 @@ gọi cổng trong mã nguồn.
     \end{itemize}}
   \adrfield{Kiểm chứng}{Fitness function Hiệu năng ở Mục~4: đo từ lúc nhận
     dữ liệu quét đến lệnh mở cổng với tải 800 lượt trong 30 phút, kể cả khi
-    ngắt kết nối kiosk--edge (kịch bản QA-01). Ở M2, đo tải T50 kiểm
-    \texttt{scan-claims} phải có p95 dưới mức chờ 800~ms của kiosk
-    (Mục~\ref{subsec:impl-tests}). Fitness function Bảo mật: cùng một mã ở
+    ngắt kết nối kiosk--edge (kịch bản QA-01). Ở M2, đo tải T50 cho
+    \texttt{scan-claims} p95 không quá 14~ms ở cả hai nhà máy, kể cả lúc
+    tải đỉnh đổi ca và lúc kiosk xả outbox; không lượt nào quá mức chờ
+    800~ms của kiosk (Bảng~\ref{tab:impl-t50}). Mốc 2 giây cho cả lượt quét
+    ở kiosk chưa đo. Fitness function Bảo mật: cùng một mã ở
     hai kiosk khi LAN còn thì kiosk thứ hai bị từ chối; khi cả hai mất kết
     nối thì server trung tâm ghi audit (Mục~\ref{subsubsec:impl-t49}).
     Review: kiosk không giữ khóa riêng; đường quét chỉ có hai lời gọi mạng
@@ -389,7 +391,9 @@ gọi cổng trong mã nguồn.
         không thay thế lượt quét và không cho HR nhập bù chấm công.
         Bảng đầy đủ ở Mục~\ref{subsec:physical-resilience}. Outbox
         vượt 80\% thì cảnh báo (UC-11); outbox đầy thì kiosk ngừng nhận quét
-        thay vì ghi đè (UC-22, E1). Kiosk mất kết nối quá 24 giờ thì ngừng
+        thay vì ghi đè (UC-22, E1). Hai quy tắc này là thiết kế: M2 chưa có
+        giới hạn dung lượng outbox và chưa có cảnh báo
+        (Mục~\ref{subsec:issue1-risks}). Kiosk mất kết nối quá 24 giờ thì ngừng
         cho qua tới khi làm mới được cấu hình, để không mở cổng mãi theo danh
         sách thu hồi cũ (GT-03).
     \end{itemize}}
@@ -472,7 +476,7 @@ gọi cổng trong mã nguồn.
     RB-07; sơ đồ: Hình~\ref{fig:deployment}.}
 \end{adr}
 
-\begin{adr}{ADR-07}{Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống}{Chấp nhận. Sửa ở M2: thêm chiều server trung tâm $\rightarrow$ edge}
+\begin{adr}{ADR-07}{Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống}{Chấp nhận. Sửa ở M2: thêm chiều server trung tâm $\rightarrow$ edge; consumer thử lại khi cơ sở dữ liệu lỗi tạm thời}
   \adrfield{Bối cảnh}{Sự kiện từ hai nhà máy phải về server trung tâm qua
     WAN, mà WAN có thể gián đoạn. Lúc đổi ca, sự kiện dồn về theo đợt
     (Mục~\ref{subsec:quantitative-load}). Sự kiện không được mất và không
@@ -497,8 +501,13 @@ gọi cổng trong mã nguồn.
         message từ RabbitMQ edge lên RabbitMQ trung tâm qua VPN (AMQP trên
         TLS) và tự kết nối lại khi WAN phục hồi.
       \item Consumer ở trung tâm lưu sự kiện theo \texttt{eventId}, bỏ qua
-        \texttt{eventId} đã có, rồi mới ack. Message sai định dạng chuyển
-        sang dead-letter queue, tương ứng vùng cách ly ở UC-23 (A1).
+        \texttt{eventId} đã có, rồi mới ack. Lỗi cơ sở dữ liệu tạm thời (ví dụ
+        mất kết nối, khởi động lại, hết connection) được thử lại 4 lần có backoff
+        (chờ 1, 2, 4, 8 giây). Hết lượt, hoặc gặp lỗi không tạm thời (message
+        sai định dạng, vi phạm ràng buộc), message mới chuyển sang
+        dead-letter queue, tương ứng vùng cách ly ở UC-23 (A1). Đẩy lại từ
+        dead-letter queue là an toàn vì consumer bỏ qua \texttt{eventId} đã
+        có.
     \end{itemize}
     Chiều ngược lại dùng chung hạ tầng này (module \texttt{edgesync}):
     \begin{itemize}

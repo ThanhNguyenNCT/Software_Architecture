@@ -77,8 +77,10 @@ ghi message xuống đĩa. Ở triển khai thật, Shovel chuyển message từ
 edge lên RabbitMQ trung tâm ở chế độ \texttt{on-confirm}: chỉ ack phía edge
 khi trung tâm đã xác nhận, và tự kết nối lại khi WAN phục hồi.
 Consumer ở trung tâm ghi bằng \texttt{INSERT ... ON CONFLICT (event\_id) DO
-NOTHING} rồi mới ack. Message sai định dạng, và hiện cả mọi lỗi khác khi ghi,
-đi vào dead-letter queue (Mục~\ref{subsec:issue1-risks}).
+NOTHING} rồi mới ack. Lỗi cơ sở dữ liệu tạm thời được thử lại 4 lần có
+backoff (chờ 1, 2, 4, 8 giây); hết lượt, hoặc gặp lỗi không tạm thời (message
+sai định dạng, vi phạm ràng buộc), message mới đi vào dead-letter queue
+(Mục~\ref{subsec:issue1-risks}).
 
 \subsubsection*{C4. Ảnh chụp cấu hình từ trung tâm xuống edge (ADR-07, module \texttt{edgesync}; Đ7)}
 Server trung tâm gửi ảnh chụp đầy đủ (public key, danh sách kiosk, nhân viên
@@ -111,8 +113,8 @@ Lập luận ``không mất, không trùng'' gồm ba ý:
 (C4), nên Đ1 và Đ7 không làm kẹt cổng. Cái giá là một số kiểm tra (mã dùng ở
 hai kiosk, nhân viên vừa bị thu hồi) chỉ có hiệu lực sau. Lập luận trên đúng
 khi có ba điều kiện mà M2 chưa bảo đảm hết: trình duyệt không xóa dữ liệu
-IndexedDB, edge không từ chối sự kiện đã cho qua cổng, và consumer ở trung tâm
-không đẩy message vào dead-letter queue khi cơ sở dữ liệu lỗi tạm thời
+IndexedDB, edge không từ chối sự kiện đã cho qua cổng, và cơ sở dữ liệu trung
+tâm phục hồi trong khoảng 15 giây mà consumer còn thử lại
 (Mục~\ref{subsec:issue1-risks}).
 
 \widediagram{12-issue1-sequence.png}{Sequence: quét khi mất kết nối và đồng bộ lại}{fig:issue1-sequence}
@@ -143,7 +145,11 @@ Bảng~\ref{tab:issue1-evidence} ghép từng điểm đứt với bằng chứn
 Giải pháp không thêm container mới. Nó thêm một connector (cấu hình từ trung
 tâm xuống edge), thêm một API ở edge, và hiện thực các cơ chế M1 mới chỉ
 thiết kế. Bảng~\ref{tab:issue1-changes} liệt kê từng thay đổi và chỗ của nó
-trong mã nguồn.
+trong mã nguồn. Trên C\&C view (Mục~\ref{subsec:views-cc}), C1 và C2 dùng hai
+connector HTTP từ kiosk tới edge là \texttt{scan-claims} và
+\texttt{events:batch}; C3 và C4 là hai connector RabbitMQ
+\texttt{tmc.attendance} (edge $\rightarrow$ trung tâm) và
+\texttt{tmc.edge-config} (trung tâm $\rightarrow$ edge).
 
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}X|}
   \caption{Thay đổi kiến trúc cho Issue 1 so với M1}\label{tab:issue1-changes}\\
@@ -156,7 +162,7 @@ trong mã nguồn.
   Kiosk app & Tự kiểm tra mã, không gọi mạng khi quét; outbox trên đĩa kiosk & Thêm bước hỏi edge (chờ 800~ms, mở khi lỗi có giới hạn); \texttt{nonce} và sự kiện chung một giao dịch IndexedDB \texttt{strict}; giới hạn 24 giờ. \texttt{code/kiosk/src/scan}, \texttt{code/kiosk/src/outbox}. ADR-03, ADR-05 (sửa). \\ \hline
   Device API của edge & Nhận lô sự kiện (UC-23) & \textbf{Mới:} \texttt{POST /api/kiosk/scan-claims} (\texttt{ScanClaimService}). Lô sự kiện idempotent: \texttt{KioskEventsController}, \texttt{IngestEventBatch}. Hợp đồng ở \texttt{docs/api/openapi.yaml}. \\ \hline
   Lưu sự kiện và outbox ở edge & Thiết kế ở ADR-07 & Đã hiện thực: \texttt{JdbcEventStore} (một giao dịch), \texttt{RelayOutbox}, \texttt{RabbitEventPublisher} (publisher confirm). \\ \hline
-  Connector edge $\rightarrow$ trung tâm & RabbitMQ, Shovel, dead-letter queue & Đã hiện thực: exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue (\texttt{AttendanceMessaging}). Demo dùng một RabbitMQ, chưa có Shovel. \\ \hline
+  Connector edge $\rightarrow$ trung tâm & RabbitMQ, Shovel, dead-letter queue & Đã hiện thực: exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue (\texttt{AttendanceMessaging}); consumer thử lại lỗi tạm thời (\texttt{MessagingConfig}). Demo dùng một RabbitMQ, chưa có Shovel. \\ \hline
   Consumer ở trung tâm & Bỏ qua \texttt{eventId} đã có & Đã hiện thực: \texttt{AttendanceEventListener}, \texttt{RecordAttendance}, \texttt{JdbcAttendanceLedger}. Thêm audit \texttt{ATTENDANCE\_CODE\_REUSED} khi một mã được dùng ở hai kiosk. \\ \hline
   Connector trung tâm $\rightarrow$ edge & Chỉ ghi ``cơ chế đẩy riêng'', chưa thiết kế & \textbf{Mới:} module \texttt{edgesync} (\texttt{EdgeConfigPublisher}, \texttt{EdgeConfigListener}, \texttt{EdgeConfigApplier}), exchange fanout \texttt{tmc.edge-config}. ADR-07 (sửa). \\ \hline
 \end{xltabular}
@@ -179,13 +185,14 @@ khớp các thay đổi trên.
 Đối chiếu mã nguồn với lập luận ở Mục~\ref{subsec:issue1-why} cho thấy các
 rủi ro sau; mỗi rủi ro ghi hậu quả, cách giảm và trạng thái ở M2.
 \begin{itemize}
-  \item \textit{Cơ sở dữ liệu trung tâm lỗi tạm thời.} Consumer chưa thử lại:
-    lỗi vài giây cũng đẩy message vào dead-letter queue, trong khi edge đã
-    đánh dấu đã gửi nên không gửi lại. Sự kiện không mất (còn trong
-    dead-letter queue và ở edge) nhưng không tự về trung tâm. Cách giảm: thử
-    lại có backoff trước khi vào dead-letter queue; đẩy lại từ dead-letter
-    queue là an toàn vì trung tâm chống trùng. Trạng thái: chưa sửa, đã mở
-    issue \#114.
+  \item \textit{Cơ sở dữ liệu trung tâm lỗi lâu.} Consumer thử lại lỗi tạm
+    thời 4 lần có backoff (khoảng 15 giây). Lỗi kéo dài hơn thì message vẫn
+    vào dead-letter queue, trong khi edge đã đánh dấu đã gửi nên không gửi
+    lại. Sự kiện không mất (còn trong dead-letter queue và ở edge) nhưng
+    không tự về trung tâm. Cách giảm: cảnh báo khi dead-letter queue có
+    message, đẩy lại sau khi cơ sở dữ liệu phục hồi; đẩy lại là an toàn vì
+    trung tâm chống trùng theo \texttt{event\_id}. Trạng thái: đã có thử lại;
+    chưa có cảnh báo và chưa tự đẩy lại từ dead-letter queue.
   \item \textit{Sự kiện bị edge từ chối sau khi cổng đã mở.} Kiosk cho qua lúc
     mất kết nối, sau đó edge từ chối sự kiện (ví dụ khóa ký đã bị thu hồi
     trong lúc đó). Kiosk xóa sự kiện khỏi outbox và chỉ giữ trong nhật ký cục
