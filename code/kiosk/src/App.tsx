@@ -13,7 +13,11 @@ import {
 
 import { startQrCamera } from "./camera/qrCamera";
 import { parseQrCode } from "./qr";
-import { shouldSuppressRecentGrant, formatGrantTime } from "./scan/recentGrantGuard";
+import {
+  RECENT_GRANT_GUARD_MS,
+  formatGrantTime,
+  shouldSuppressRecentGrant,
+} from "./scan/recentGrantGuard";
 import {
   ConfigStore,
   createHttpHeartbeat,
@@ -170,7 +174,8 @@ export default function App() {
       setScanMessage({
         title: "Bạn vừa chấm công",
         detail: `Bạn vừa chấm công lúc ${formatGrantTime(recentGrantAt)}.`,
-        success: true,
+        // Mã chưa được xác minh chữ ký ở nhánh này, nên không dùng khung xanh "thành công".
+        success: false,
       });
       // Đánh dấu mã này đã được camera nhận để tránh lặp thông báo mỗi frame.
       return true;
@@ -193,9 +198,9 @@ export default function App() {
           if (result.gateOpened) {
             const grantedAt = Date.now();
             const grants = recentSuccessfulGrantsRef.current;
-            // Giữ các GRANTED còn trong cửa sổ 10 giây cho từng nhân viên.
+            // Giữ các GRANTED còn trong cửa sổ RECENT_GRANT_GUARD_MS cho từng nhân viên.
             for (const [employeeId, timestamp] of grants) {
-              if (grantedAt - timestamp >= 10_000 || grantedAt < timestamp) {
+              if (grantedAt - timestamp >= RECENT_GRANT_GUARD_MS || grantedAt < timestamp) {
                 grants.delete(employeeId);
               }
             }
