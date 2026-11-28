@@ -25,44 +25,41 @@ rộng UC-20 khi kiosk không gửi được sự kiện lên server.
 \subsection{Danh sách yêu cầu chức năng}
 \label{subsec:fr-list}
 
-Cột ``Nguồn'' ghi ``Đề bài'' cho yêu cầu đề bài nêu trực tiếp và
-``Nhóm'' cho yêu cầu nhóm bổ sung.
-
-\begin{xltabular}{\textwidth}{|p{1.1cm}|X|p{1.5cm}|p{1.4cm}|}
+\begin{xltabular}{\textwidth}{|p{1.1cm}|X|p{1.5cm}|}
   \caption{Danh sách yêu cầu chức năng}\label{tab:fr-list}\\
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Use case} & \textbf{Nguồn} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Use case} \\ \hline
   \endfirsthead
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Use case} & \textbf{Nguồn} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Yêu cầu} & \textbf{Use case} \\ \hline
   \endhead
-  \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{1. Quản lý người dùng và mã QR}} \\ \hline
-  FR-1.1 & Hiển thị mã QR động của nhân viên trên ứng dụng di động và web portal, đổi mã mỗi 30 giây. & UC-01 & Đề bài, Nhóm \\ \hline
-  FR-1.2 & HR/người quản lý hoặc kiểm soát được cấp quyền xác minh trực tiếp thông tin nhân viên và in QR tạm tại điểm quét; không gửi qua email. Mã hết hạn sau 24 giờ. & UC-02 & Nhóm \\ \hline
-  FR-1.3 & Quản lý hồ sơ nhân viên và tài khoản: tạo, sửa, khóa, mở khóa, đánh dấu nghỉ việc. & UC-03 & Đề bài \\ \hline
-  FR-1.4 & Cấp, khóa và thu hồi chứng danh QR; thông báo danh sách thu hồi xuống kiosk. & UC-04 & Đề bài \\ \hline
-  FR-1.5 & Đăng nhập bằng tài khoản nội bộ, đăng xuất và quản lý phiên; không tích hợp SSO. & UC-05 & Đề bài \\ \hline
-  \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{2. Quản lý trạm cổng}} \\ \hline
-  FR-2.1 & Đăng ký kiosk và cổng xoay, khai báo làn vào hoặc làn ra. & UC-10 & Đề bài \\ \hline
-  FR-2.2 & Gán kiosk và cổng cho nhà máy. & UC-13 & Đề bài \\ \hline
-  FR-2.3 & Theo dõi trạng thái kiosk và cổng, cảnh báo khi mất kết nối hoặc lỗi. & UC-11 & Đề bài \\ \hline
-  FR-2.4 & Bảo vệ mở cổng thủ công, bắt buộc ghi lý do. & UC-12 & Nhóm \\ \hline
-  \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{3. Ghi nhận sự kiện chấm công}} \\ \hline
-  FR-3.1 & Quét mã tại kiosk, kiểm tra hợp lệ, gọi API cổng xoay để mở cổng. & UC-20 & Đề bài \\ \hline
-  FR-3.2 & Ghi sự kiện vào hoặc ra với nhân viên, kiosk, hướng, thời điểm và \texttt{eventId}. & UC-20 & Đề bài \\ \hline
-  FR-3.3 & Chống quẹt hộ (anti-passback). & UC-21 & Nhóm \\ \hline
-  FR-3.4 & Kiosk tiếp tục mở cổng và ghi sự kiện vào outbox khi không gửi được lên server. & UC-22 & Nhóm \\ \hline
-  FR-3.5 & Đồng bộ outbox lên server, không tạo bản ghi trùng. & UC-23 & Nhóm \\ \hline
-  \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{4. Báo cáo và audit}} \\ \hline
-  FR-4.1 & Báo cáo chấm công theo ngày, tháng, bộ phận, nhà máy; dashboard tổng hợp. & UC-30 & Đề bài \\ \hline
-  FR-4.2 & HR đối soát dữ liệu chấm công của kỳ, xử lý các bất thường (thiếu lượt, cờ anti-passback, mở cổng thủ công). & UC-31 & Đề bài \\ \hline
-  FR-4.4 & Gửi dữ liệu chấm công tháng sang HR/Payroll qua API; HR/Payroll tự lấy lại được. & UC-33 & Đề bài \\ \hline
-  FR-4.5 & Tra cứu và xuất audit log. & UC-34 & Đề bài \\ \hline
-  FR-4.6 & Nhân viên gửi yêu cầu kiểm tra sai sót chấm công của mình. & UC-35 & Nhóm \\ \hline
-  \rowcolor{gray!10}\multicolumn{4}{|l|}{\textbf{5. Quản trị hệ thống}} \\ \hline
-  FR-5.1 & Quản lý vai trò, quyền và phạm vi dữ liệu (RBAC). & UC-40 & Đề bài \\ \hline
-  FR-5.2 & Khai báo ca làm việc, kể cả ca qua đêm. & UC-41 & Nhóm \\ \hline
-  FR-5.3 & Cấu hình tham số hệ thống, tích hợp và giám sát trạng thái tích hợp với hệ thống bên ngoài. & UC-42 & Đề bài \\ \hline
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{1. Quản lý người dùng và mã QR}} \\ \hline
+  FR-1.1 & Hiển thị mã QR động của nhân viên trên ứng dụng di động và web portal, đổi mã mỗi 30 giây. & UC-01 \\ \hline
+  FR-1.2 & HR/người quản lý hoặc kiểm soát được cấp quyền xác minh trực tiếp thông tin nhân viên và in QR tạm tại điểm quét; không gửi qua email. Mã hết hạn sau 24 giờ. & UC-02 \\ \hline
+  FR-1.3 & Quản lý hồ sơ nhân viên và tài khoản: tạo, sửa, khóa, mở khóa, đánh dấu nghỉ việc. & UC-03 \\ \hline
+  FR-1.4 & Cấp, khóa và thu hồi chứng danh QR; thông báo danh sách thu hồi xuống kiosk. & UC-04 \\ \hline
+  FR-1.5 & Đăng nhập bằng tài khoản nội bộ, đăng xuất và quản lý phiên; không tích hợp SSO. & UC-05 \\ \hline
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{2. Quản lý trạm cổng}} \\ \hline
+  FR-2.1 & Đăng ký kiosk và cổng xoay, khai báo làn vào hoặc làn ra. & UC-10 \\ \hline
+  FR-2.2 & Gán kiosk và cổng cho nhà máy. & UC-13 \\ \hline
+  FR-2.3 & Theo dõi trạng thái kiosk và cổng, cảnh báo khi mất kết nối hoặc lỗi. & UC-11 \\ \hline
+  FR-2.4 & Bảo vệ mở cổng thủ công, bắt buộc ghi lý do. & UC-12 \\ \hline
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{3. Ghi nhận sự kiện chấm công}} \\ \hline
+  FR-3.1 & Quét mã tại kiosk, kiểm tra hợp lệ, gọi API cổng xoay để mở cổng. & UC-20 \\ \hline
+  FR-3.2 & Ghi sự kiện vào hoặc ra với nhân viên, kiosk, hướng, thời điểm và \texttt{eventId}. & UC-20 \\ \hline
+  FR-3.3 & Chống quẹt hộ (anti-passback). & UC-21 \\ \hline
+  FR-3.4 & Kiosk tiếp tục mở cổng và ghi sự kiện vào outbox khi không gửi được lên server. & UC-22 \\ \hline
+  FR-3.5 & Đồng bộ outbox lên server, không tạo bản ghi trùng. & UC-23 \\ \hline
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{4. Báo cáo và audit}} \\ \hline
+  FR-4.1 & Báo cáo chấm công theo ngày, tháng, bộ phận, nhà máy; dashboard tổng hợp. & UC-30 \\ \hline
+  FR-4.2 & HR đối soát dữ liệu chấm công của kỳ, xử lý các bất thường (thiếu lượt, cờ anti-passback, mở cổng thủ công). & UC-31 \\ \hline
+  FR-4.4 & Gửi dữ liệu chấm công tháng sang HR/Payroll qua API; HR/Payroll tự lấy lại được. & UC-33 \\ \hline
+  FR-4.5 & Tra cứu và xuất audit log. & UC-34 \\ \hline
+  FR-4.6 & Nhân viên gửi yêu cầu kiểm tra sai sót chấm công của mình. & UC-35 \\ \hline
+  \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{5. Quản trị hệ thống}} \\ \hline
+  FR-5.1 & Quản lý vai trò, quyền và phạm vi dữ liệu (RBAC). & UC-40 \\ \hline
+  FR-5.2 & Khai báo ca làm việc, kể cả ca qua đêm. & UC-41 \\ \hline
+  FR-5.3 & Cấu hình tham số hệ thống, tích hợp và giám sát trạng thái tích hợp với hệ thống bên ngoài. & UC-42 \\ \hline
 \end{xltabular}
 
 \subsection{Quy tắc nghiệp vụ dùng chung}
