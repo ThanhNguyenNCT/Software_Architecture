@@ -1,16 +1,14 @@
 % =============================================================================
 % MỤC 11 (MỚI M2) — CÁC VIEW KIẾN TRÚC (Module, C&C, Allocation)
 % Phụ trách: TV5 (T59); work assignment: TV1 (T63)
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập): sửa tràn lề đoạn C&C, cập nhật trỏ tới phụ lục,
+% cập nhật trạng thái hiện thực theo repo (kiosk PWA, web portal, mock cổng đã merge 28/11), thêm bảng connector
 % =============================================================================
 \section{Các view kiến trúc}\label{sec:views}
 
-Ba view dưới đây mô tả cùng một kiến trúc ở các góc nhìn bổ sung nhau.
-Module view cho biết trách nhiệm và phụ thuộc trong mã nguồn;
-component-and-connector (C\&C) view mô tả các thành phần đang chạy và
-giao tiếp giữa chúng; allocation view ánh xạ các thành phần sang thư
-mục mã nguồn và môi trường triển khai. Backend M2 đã hiện thực các
-module nghiệp vụ cốt lõi; Web Portal, giao diện kiosk và các mock bên
-ngoài vẫn là phần thiết kế hoặc đang chờ scaffold.
+M2 đã hiện thực các module backend cốt lõi, kiosk PWA (camera, luồng quét,
+outbox), Web Portal cho nhân viên (đăng nhập, hiện mã QR) và mock cổng
+xoay; báo cáo, dashboard và tích hợp HR/Payroll mới có trong thiết kế.
 
 \subsection{Ánh xạ view sang hình trong báo cáo}\label{subsec:views-mapping}
 
@@ -20,9 +18,9 @@ ngoài vẫn là phần thiết kế hoặc đang chờ scaffold.
 \begin{tabularx}{\textwidth}{|p{2.8cm}|X|p{4.0cm}|}
 \hline
 \rowcolor{gray!20}\textbf{View} & \textbf{Câu hỏi view trả lời} & \textbf{Hình / mục liên quan} \\ \hline
-Module & Mã nguồn được chia thành những module nào, trách nhiệm và ranh giới phụ thuộc ra sao? & Module view ở Hình~\ref{fig:module-view}; component diagram ở Mục~6. \\ \hline
-Component-and-connector & Thành phần đang chạy trao đổi dữ liệu qua connector nào? & Container, component và các sequence diagram ở Mục~6; connector cụ thể được mô tả tại Mục~\ref{subsec:views-cc}. \\ \hline
-Allocation & Module nằm ở đâu trong repository và container được triển khai lên node nào? & Ánh xạ mã nguồn tại Mục~\ref{subsec:views-allocation}; deployment thật và demo ở Mục~\ref{sec:physical}. \\ \hline
+Module & Mã nguồn được chia thành những module nào, trách nhiệm và ranh giới phụ thuộc ra sao? & Module view ở Hình~\ref{fig:module-view}; component diagram ở Hình~\ref{fig:component}. \\ \hline
+Component-and-connector & Thành phần đang chạy trao đổi dữ liệu qua connector nào? & Container và component ở Mục~\ref{sec:logical-architecture}; sequence diagram ở Phụ lục~\ref{subsec:appendix-sequences}; connector ở Bảng~\ref{tab:views-connectors}. \\ \hline
+Allocation & Module nằm ở đâu trong repository và container được triển khai lên node nào? & Ánh xạ mã nguồn tại Mục~\ref{subsec:views-allocation}; deployment thật ở Mục~\ref{sec:physical}, demo ở Phụ lục~\ref{subsec:physical-demo}. \\ \hline
 \end{tabularx}
 \caption{Ánh xạ các view kiến trúc tới nội dung báo cáo}
 \label{tab:views-mapping}
@@ -35,53 +33,82 @@ Backend dùng một codebase Spring Boot với hai profile \texttt{core} và
 \texttt{vn.edu.hcmut.tmc} là một module Spring Modulith. \texttt{shared}
 cung cấp cấu hình, security, role và problem response; \texttt{identity}
 quản lý đăng nhập và nhân viên; \texttt{qr} phát mã, xác minh chữ ký
-và quản lý public key; \texttt{gate} xử lý API kiosk, scan-claim và
+và quản lý public key; \texttt{gate} xử lý API kiosk, \texttt{scan-claims} và
 thu hồi thiết bị; \texttt{attendance} tiếp nhận, lưu và chuyển sự kiện;
 \texttt{edgesync} vận chuyển ảnh chụp cấu hình; \texttt{audit} ghi nhật
 ký nghiệp vụ.
 
 Trong kiosk, \texttt{src/qr} phân tích và xác minh QR; \texttt{src/scan}
 điều phối một lượt quét, gọi claim và gateway cổng; \texttt{src/outbox}
-lưu sự kiện, nonce và cấu hình trên IndexedDB, sau đó đồng bộ batch.
-Các module này là logic TypeScript, chưa bao gồm UI/camera PWA. Module
-\texttt{reporting} và tích hợp HR/Payroll hiện mới có trong thiết kế
-báo cáo, chưa có mã backend.
+lưu sự kiện, nonce và cấu hình trên IndexedDB, sau đó đồng bộ batch;
+\texttt{src/api} chứa kiểu TypeScript sinh từ hợp đồng OpenAPI;
+\texttt{src/camera} đọc QR từ camera; \texttt{src/device} đọc tham số
+kiosk và giữ màn hình sáng khi quét. \texttt{App.tsx} nối các module trên
+thành PWA. Module \texttt{reporting} và tích hợp HR/Payroll
+hiện mới có trong thiết kế báo cáo, chưa có mã backend.
 
 \diagram{11-module-view.png}{Module view của backend và kiosk}{fig:module-view}{0.95}
 
-Ranh giới package backend được kiểm tra tự động trong
-\texttt{ArchitectureTest}: Spring Modulith xác nhận module không truy
-cập package nội bộ của module khác và không có vòng phụ thuộc; ArchUnit
-cấm domain của QR/attendance phụ thuộc Spring/JPA và cấm attendance
-truy cập package con nội bộ của QR. Đây là kiểm tra ranh giới module,
-không phải bằng chứng rằng các module Web Portal hoặc mock đã được
-hiện thực.
+\begin{sloppypar}
+Quy tắc phụ thuộc: mọi module được dùng \texttt{shared} (module mở);
+\texttt{edgesync} chỉ phụ thuộc \texttt{shared}, còn \texttt{qr},
+\texttt{gate} và \texttt{identity} cài interface
+\texttt{EdgeConfigContributor} hoặc \texttt{EdgeConfigApplier} của nó;
+\texttt{attendance} không gọi vào package con nội bộ của \texttt{qr}.
+Ranh giới này được kiểm tra tự động trong \texttt{ArchitectureTest}:
+Spring Modulith xác nhận module không truy cập package nội bộ của module
+khác và không có vòng phụ thuộc; ArchUnit cấm domain của QR/attendance
+phụ thuộc Spring/JPA và cấm attendance truy cập package con nội bộ của QR.
+\end{sloppypar}
 
 \subsection{Component-and-connector view}\label{subsec:views-cc}
 
-Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
-trong \texttt{docs/api/openapi.yaml}. Web Portal dự kiến dùng session
-để đăng nhập và lấy QR; kiosk gọi các endpoint edge như
-\texttt{GET /api/kiosk/keys}, \texttt{GET /api/kiosk/revocations},
-\texttt{POST /api/kiosk/scan-claims} và
-\texttt{POST /api/kiosk/events:batch}. \texttt{scan-claims} cho biết
+Hình~\ref{fig:container} và Hình~\ref{fig:component} là hình của view này;
+Bảng~\ref{tab:views-connectors} liệt kê connector. Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
+trong \texttt{docs/api/openapi.yaml}. Web Portal dùng session cookie để
+đăng nhập (\texttt{POST} \path{/api/auth/login}) và lấy QR
+(\texttt{GET} \path{/api/qr/current}); kiosk gọi các endpoint edge như
+\texttt{GET} \path{/api/kiosk/keys}, \texttt{GET} \path{/api/kiosk/revocations},
+\texttt{POST} \path{/api/kiosk/scan-claims} và
+\texttt{POST} \path{/api/kiosk/events:batch}. \texttt{scan-claims} cho biết
 mã đã được kiosk khác dùng hay chưa khi edge khả dụng; batch sự kiện
-được lưu ở edge và khử trùng theo \texttt{eventId}.
+được lưu ở edge và chống trùng theo \texttt{eventId}.
 
 Hai luồng bất đồng bộ dùng RabbitMQ. Edge phát sự kiện chấm công qua
 exchange \texttt{tmc.attendance}; core nhận và ghi vào sổ chấm công.
-Theo chiều ngược lại, core phát snapshot cấu hình qua
+Theo chiều ngược lại, core phát ảnh chụp cấu hình qua
 \texttt{tmc.edge-config}; edge cập nhật bản sao public key, kiosk và
-danh sách nhân viên bị thu hồi. \texttt{edgesync} chỉ vận chuyển
-snapshot; module sở hữu dữ liệu cung cấp contributor/applier tương ứng.
+danh sách nhân viên bị thu hồi. \texttt{edgesync} chỉ vận chuyển ảnh
+chụp; module sở hữu dữ liệu cung cấp contributor/applier tương ứng.
 
 \texttt{TurnstileGateway} là port ở module \texttt{gate} của backend và
 kiosk TypeScript có interface cùng HTTP adapter tương ứng, còn
 OpenAPI \texttt{turnstile-mock.yaml} mô tả HTTP và SSE
-\texttt{GET /gates/stream} cho mock cổng. SSE là connector theo hợp
-đồng của mock, chưa phải endpoint của backend và mock chưa được
-scaffold trong repository. Chiều HR/Payroll cũng chỉ là thiết kế, chưa
-có client hay connector chạy trong M2.
+\texttt{GET} \path{/gates/stream} cho mock cổng. SSE là connector của mock
+cổng (\path{code/mocks/turnstile-api}, \texttt{StreamController}), không
+phải endpoint của backend; trang mô phỏng cổng nhận trạng thái qua kênh
+này. Chiều HR/Payroll cũng chỉ là thiết kế, chưa có client hay connector
+chạy trong M2.
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{1.3cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.3cm}|}
+  \caption{Các connector chính}\label{tab:views-connectors}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Connector} & \textbf{Kiểu} & \textbf{Giao thức} & \textbf{Bảo đảm} & \textbf{Khi lỗi} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Connector} & \textbf{Kiểu} & \textbf{Giao thức} & \textbf{Bảo đảm} & \textbf{Khi lỗi} \\ \hline
+  \endhead
+  Điện thoại $\rightarrow$ core (đăng nhập, lấy QR) & Đồng bộ & HTTPS, session cookie & Chỉ nhận mã đã ký, không nhận khóa riêng & Không lấy được mã mới; mã đang hiện còn dùng khoảng một phút nhờ dung sai $\pm$1 chu kỳ \\ \hline
+  Kiosk $\rightarrow$ edge: \texttt{scan-claims} & Đồng bộ & HTTPS trong LAN & Chặn một mã dùng ở hai kiosk khi LAN còn; chờ tối đa 800~ms & Quá 800~ms thì coi là mất kết nối, dùng kết quả xác minh cục bộ \\ \hline
+  Kiosk $\rightarrow$ edge: \texttt{events:batch} & Đồng bộ & HTTPS trong LAN & Tối đa 100 sự kiện mỗi lô; edge chống trùng theo \texttt{eventId}; kiosk chỉ xóa mục đã được xác nhận & Giữ nguyên lô trong outbox, gửi lại khi có kết nối \\ \hline
+  Kiosk $\rightarrow$ edge: \texttt{keys}, \texttt{revocations} & Đồng bộ & HTTPS trong LAN & Lấy lại ít nhất 5 phút một lần, lưu vào IndexedDB & Dùng bản đã lưu; quá 24 giờ chưa cập nhật thì từ chối mọi lượt quét \\ \hline
+  Kiosk $\rightarrow$ cổng xoay & Đồng bộ & HTTP trong LAN & Chờ 1 giây; gọi lại một lần với cùng \texttt{eventId}, cổng mở đúng một lần mỗi \texttt{eventId} & Sự kiện đã ghi được gắn ``cổng lỗi'' (thiết kế); bảo vệ mở cổng thủ công \\ \hline
+  Edge $\rightarrow$ core: \texttt{tmc.attendance} & Bất đồng bộ & AMQP (Shovel trên TLS qua VPN) & Outbox giao dịch ở edge; queue durable; core kiểm tra trùng \texttt{eventId} lần nữa & Sự kiện chờ trong RabbitMQ edge, Shovel gửi lại khi VPN phục hồi \\ \hline
+  Core $\rightarrow$ edge: \texttt{tmc.edge-config} & Bất đồng bộ & AMQP, fanout & Ảnh chụp đầy đủ có \texttt{epoch} và \texttt{version}; gửi khi khởi động, khi cấu hình đổi và mỗi 60 giây & Edge dùng ảnh chụp gần nhất; mất một message thì ảnh chụp kế tiếp sửa lại \\ \hline
+  Mock cổng $\rightarrow$ trang mô phỏng cổng & Đẩy một chiều & SSE & Chỉ có ở mock, không phải endpoint backend & -- \\ \hline
+\end{xltabular}}
 
 \subsection{Allocation view}\label{subsec:views-allocation}
 
@@ -91,12 +118,12 @@ có client hay connector chạy trong M2.
 \begin{tabularx}{\textwidth}{|p{3.4cm}|p{4.3cm}|X|}
 \hline
 \rowcolor{gray!20}\textbf{Thành phần / module} & \textbf{Vị trí mã nguồn} & \textbf{Trạng thái / phân bổ} \\ \hline
-Backend core và edge & \path{code/backend/src/main/java/vn/edu/hcmut/tmc/} & Một Spring Boot codebase; profile quyết định vai core hoặc edge. \\ \hline
+Backend core và edge & \path{code/backend/src/main/java/vn/edu/hcmut/tmc/} & Hai profile \texttt{core}, \texttt{edge} (Mục~\ref{sec:logical-architecture}). \\ \hline
 Backend modules & \texttt{identity}, \texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync}, \texttt{audit}, \texttt{shared} & Các package con trực tiếp là module; ranh giới được kiểm bởi \texttt{ArchitectureTest}. \\ \hline
-Kiosk logic & \path{code/kiosk/src/qr}, \path{code/kiosk/src/scan}, \path{code/kiosk/src/outbox} & TypeScript cho xác minh, luồng quét và outbox; UI/camera PWA chưa được nối vào. \\ \hline
-Web Portal & \texttt{code/web-portal/} & Chưa scaffold ứng dụng; vị trí dự kiến của giao diện nhân viên và quản trị. \\ \hline
-Turnstile và HR mock & \texttt{code/mocks/} & Chưa scaffold mock; các hợp đồng được lưu trong \texttt{docs/api/}. \\ \hline
-Demo infrastructure & \texttt{code/infra/} & Docker Compose, reverse proxy và cấu hình demo; mô tả phân bổ tại Mục~\ref{subsec:physical-demo}. \\ \hline
+Kiosk PWA & \path{code/kiosk/src/qr}, \path{code/kiosk/src/scan}, \path{code/kiosk/src/outbox}, \path{code/kiosk/src/camera}, \texttt{App.tsx} & PWA quét bằng camera, đã chạy trong demo. \\ \hline
+Web Portal & \texttt{code/web-portal/} & Ứng dụng Vite/React: đăng nhập và hiện mã QR cho nhân viên; giao diện quản trị, báo cáo chưa có. \\ \hline
+Turnstile và HR mock & \texttt{code/mocks/} & \texttt{turnstile-api}: mock Spring Boot có Dockerfile, chạy trong Compose; \texttt{hr-api}: chỉ có README, chưa hiện thực. Hợp đồng ở \texttt{docs/api/}. \\ \hline
+Demo infrastructure & \texttt{code/infra/} & Docker Compose, reverse proxy và cấu hình demo; mô tả phân bổ tại Phụ lục~\ref{subsec:physical-demo}. \\ \hline
 \end{tabularx}
 \caption{Ánh xạ module và container tới repository}
 \label{tab:views-allocation}
@@ -105,8 +132,8 @@ Demo infrastructure & \texttt{code/infra/} & Docker Compose, reverse proxy và c
 Ở mức triển khai, Mục~\ref{sec:physical} mô tả topology mục tiêu gồm
 Core Service tại trung tâm và một Edge Service ở mỗi nhà máy; demo gom
 core và edge vào một container backend cùng PostgreSQL và RabbitMQ.
-Các hình deployment tại Mục~7 là allocation view ở mức node, không
-thay thế bảng ánh xạ mã nguồn ở trên.
+Hình~\ref{fig:deployment} và Hình~\ref{fig:deployment-demo} là allocation
+view ở mức node.
 
 \subsection{Work assignment view}\label{subsec:views-work-assignment}
 % T63 (M2) · Phụ trách: TV1 · Cập nhật: 28/11/2026
@@ -136,8 +163,8 @@ khác kế hoạch ban đầu. Danh sách thành viên ở Bảng~\ref{tab:membe
   \texttt{qr}, \texttt{identity} (phát mã, khóa ký, đăng nhập) & BE & Tâm & T42; Khoa sửa thêm theo review (PR \#121). Định dạng mã và xác minh ở edge (\texttt{QrCodec}, \texttt{QrVerifier}): Thành (T43) \\ \hline
   \texttt{attendance}, \texttt{gate} (nhận sự kiện, \texttt{scan-claims}, thu hồi kiosk) & BE & Thành & T40, T43 \\ \hline
   \path{code/kiosk/src/} (\texttt{qr}, \texttt{scan}, \texttt{outbox}) & FE & Khoa, Quân & T44 \\ \hline
-  \path{code/kiosk/} (khung PWA, camera) & FE & Khiêm & T41 (PR \#97, chưa merge) \\ \hline
-  \path{code/web-portal/} & FE & Khiêm & T41, T45 (PR \#108, chưa merge) \\ \hline
+  \path{code/kiosk/} (khung PWA, camera) & FE & Khiêm & T41 (PR \#97, đã merge 28/11) \\ \hline
+  \path{code/web-portal/} & FE & Khiêm & T41, T45 (PR \#108, đã merge 28/11) \\ \hline
   \path{code/mocks/turnstile-api/} & DevOps & Khang & T41 (phần mock): mock, Dockerfile, thêm vào Compose \\ \hline
   \path{code/infra/} (Compose, proxy HTTPS, dữ liệu mẫu, README) & DevOps & Thành & T40, T46 \\ \hline
   \path{.github/workflows/} (CI) & DevOps & Thành, Khang & Thành: \texttt{backend-ci}, \texttt{kiosk-ci}; Khang: \texttt{turnstile-mock-ci} \\ \hline

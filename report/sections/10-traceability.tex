@@ -1,395 +1,70 @@
 % =============================================================================
-% MỤC 10 — TRUY VẾT YÊU CẦU                          Phụ trách: TV2 + TV3
-% Task: T28, T29  ·  Hạn: 21/10 (G3)  ·  ~2 trang
+% MỤC 10 — TRUY VẾT YÊU CẦU    Tác giả gốc: TV2 + TV3; TV1 rút gọn 29/11/2026
+% Task: T28, T29  ·  ~2 trang
 % =============================================================================
-\section{Truy vết yêu cầu}
+\section{Truy vết yêu cầu phi chức năng}
+\label{sec:traceability}\label{subsec:nfr-architecture-mechanisms}
 
-% =============================================================================
-% T28: BẢNG TRUY VẾT USE CASE ↔ COMPONENT
-% Phụ trách: TV2  ·  Trạng thái: Đã duyệt (TV5, 24/10/2026)
-% =============================================================================
-\subsection{Use case -- component}\label{subsec:trace-uc-component}
-Bảng~\ref{tab:uc-component-traceability} cho biết mỗi use case chạy ở đâu và
-do component nào đảm nhận. Cột \emph{Nơi xử lý} lấy từ đặc tả use case ở
-Mục~\ref{sec:functional-requirements}: Kiosk là máy tại trạm cổng, Edge là
-edge server của nhà máy, Trung tâm là server trung tâm của công ty. Cột
-\emph{Hệ thống ngoài} là hệ thống bên ngoài mà use case gọi tới.
-
-Tên component trong bảng bám theo sơ đồ C4 mức 3 ở
-Hình~\ref{fig:component}. Identity \& RBAC, QR issuance, Attendance \&
-anti-passback, Reporting \& reconciliation,
-Append-only audit và HR batch coordinator thuộc Core Service.
-Device API, Event validation \& deduplication và Broker bridge / retry
-thuộc Edge Service. Các component có tiền tố Local cùng outbox,
-Turnstile Gateway và Outbox sync agent thuộc Kiosk. Web Portal cung cấp
-Role-based screens và Portal API client cho các thao tác qua giao diện.
-
-Bảng ghi các component nghiệp vụ chính; REST API / authorization boundary,
-Persistence adapters và audit của thao tác ghi là các phụ thuộc chung,
-không lặp lại ở mọi dòng. Tên container và vị trí triển khai tương ứng
-được đối chiếu ở Bảng~\ref{tab:container-node}.
+Bảng~\ref{tab:nfr-mechanism} nối sáu NFR ở Mục~\ref{sec:non-functional-requirements} với cơ chế kiến trúc đáp ứng nó, ADR ghi quyết định đó (Mục~\ref{sec:adr}) và
+cách kiểm chứng. Ba NFR đầu thuộc module đã hiện thực nên có số liệu đo ở
+M2; số liệu chi tiết ở Mục~\ref{sec:implementation}. Ba NFR sau mới ở mức
+thiết kế, cột cuối ghi cách sẽ kiểm.
 
 {\small\setlength{\tabcolsep}{4pt}
-\begin{xltabular}{\textwidth}{|p{1.0cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{1.25cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.6cm}|}
-  \caption{Bảng truy vết use case -- component}
-  \label{tab:uc-component-traceability}\\
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Truy vết NFR -- cơ chế kiến trúc}\label{tab:nfr-mechanism}\\
   \hline
-  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Thành phần chính} & \textbf{Phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \rowcolor{gray!20}\textbf{NFR} & \textbf{Cơ chế kiến trúc} & \textbf{ADR} & \textbf{Kiểm chứng} \\ \hline
   \endfirsthead
   \hline
-  \textbf{UC} & \textbf{Tên} & \textbf{Nơi xử lý} & \textbf{Thành phần chính} & \textbf{Phối hợp} & \textbf{Hệ thống ngoài} \\ \hline
+  \rowcolor{gray!20}\textbf{NFR} & \textbf{Cơ chế kiến trúc} & \textbf{ADR} & \textbf{Kiểm chứng} \\ \hline
   \endhead
-  \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
-  UC-01$^{\ast}$ & Hiển thị mã QR động & Trung tâm & QR issuance & Identity \& RBAC; Portal API client & -- \\ \hline
-  UC-02 & Cấp và in QR tạm tại điểm quét & Điểm quét, Trung tâm & QR issuance & Identity \& RBAC; Portal API client & Máy in tại điểm quét \\ \hline
-  UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
-  UC-04$^{\ast}$ & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Edge, Kiosk & QR issuance & Device API; Local QR verifier & -- \\ \hline
-  UC-05$^{\ast}$ & Đăng nhập / đăng xuất & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
-  \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
-  UC-10$^{\ast}$ & Đăng ký kiosk và cổng & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
-  UC-13$^{\ast}$ & Gán kiosk cho nhà máy & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; Portal API client & -- \\ \hline
-  UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & Device API & Reporting \& reconciliation; Portal API client & -- \\ \hline
-  UC-12 & Mở cổng thủ công & Kiosk & Turnstile Gateway & Identity \& RBAC; Append-only audit & Turnstile \\ \hline
-  \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
-  UC-20$^{\ast}$ & Quét QR vào/ra & Kiosk & Local QR verifier & QR scanner / camera; Local anti-passback cache; Encrypted durable outbox; Turnstile Gateway & Turnstile \\ \hline
-  UC-21 & Chống quẹt hộ (anti-passback) & Kiosk, Edge, Trung tâm & Local anti-passback cache & Event validation \& deduplication; Attendance \& anti-passback & -- \\ \hline
-  UC-22$^{\ast}$ & Ghi sự kiện khi không gửi được lên server & Kiosk & Encrypted durable outbox & Outbox sync agent & -- \\ \hline
-  UC-23$^{\ast}$ & Đồng bộ outbox & Kiosk, Edge, Trung tâm & Outbox sync agent & Device API; Event validation \& deduplication; Broker bridge / retry; Attendance \& anti-passback & -- \\ \hline
-  \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
-  UC-30 & Xem báo cáo chấm công & Trung tâm & Reporting \& reconciliation & Portal API client & -- \\ \hline
-  UC-31 & Đối soát chấm công & Trung tâm & Reporting \& reconciliation & Attendance \& anti-passback; Portal API client & -- \\ \hline
-  UC-33 & Gửi dữ liệu sang HR/Payroll & Trung tâm & HR batch coordinator & Reporting \& reconciliation; HR API adapter & HR/\allowbreak Payroll \\ \hline
-  UC-34 & Tra cứu audit log & Trung tâm & Append-only audit & Identity \& RBAC; Portal API client & -- \\ \hline
-  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & Reporting \& reconciliation & Portal API client & -- \\ \hline
-  \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
-  UC-40 & Quản lý vai trò và quyền & Trung tâm & Identity \& RBAC & Portal API client & -- \\ \hline
-  UC-41 & Cấu hình ca làm việc & Trung tâm & Attendance \& anti-passback & Portal API client & -- \\ \hline
-  UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Edge, Kiosk & Identity \& RBAC & Device API; HR batch coordinator; Portal API client & HR/\allowbreak Payroll \\ \hline
-\end{xltabular}}
-\noindent{\footnotesize $^{\ast}$ Use case có mã nguồn chạy được ở M2
-(Mục~\ref{subsubsec:trace-uc-code}).}
-
-Một số điểm cần giữ khi gán component:
-\begin{itemize}
-  \item UC-20 và UC-22 phải chạy được hoàn toàn trên kiosk khi không gửi
-    được sự kiện lên edge và trung tâm (GT-03, GT-04). Local QR verifier,
-    Local anti-passback cache, Encrypted durable outbox và Turnstile
-    Gateway giữ đường quét trong LAN; đồng bộ không nằm trên đường phản hồi.
-  \item UC-21 chặn lượt lặp theo dữ liệu cục bộ tại kiosk; edge và
-    Attendance \& anti-passback đối soát chéo khi nhận đủ sự kiện.
-    Cơ chế này không ngăn tức thời việc dùng cùng mã tại hai kiosk đang
-    mất kết nối (BR-03, BR-06, ADR-03).
-  \item UC-04 và UC-42 phát hành thay đổi ở trung tâm rồi phân phối qua
-    Device API xuống kiosk. Khóa, danh sách thu hồi và cấu hình đều cần
-    phiên bản để đối chiếu sau khi khôi phục kết nối.
-  \item UC-33 do HR batch coordinator kích hoạt theo lịch; HR API adapter
-    xử lý giao tiếp với hệ thống ngoài. Việc gửi tự động không phụ thuộc
-    vào Portal API client hay việc có người mở Web Portal.
-\end{itemize}
-
-\subsubsection{Use case được hiện thực ở M2}\label{subsubsec:trace-uc-code}
-% T52 (M2) · Phụ trách: TV2 · Cập nhật: 27/11/2026 (sau khi T42 merge, PR #119)
-Ở M2, nhóm hiện thực module ghi nhận sự kiện chấm công. Các use case
-được đánh dấu $^{\ast}$ trong Bảng~\ref{tab:uc-component-traceability}
-có mã nguồn chạy được trong repo. Bảng~\ref{tab:uc-code-traceability}
-nối các use case đó với lớp hiện thực và kiểm thử tương ứng. Tên lớp là
-liên kết tới file trên GitHub. Cột \emph{Mức} ghi \emph{Đủ} khi luồng
-chính của đặc tả chạy được đầu cuối, \emph{Một phần} khi mới hiện thực
-một phần luồng chính: chỉ phần phục vụ đường quét, hoặc đã có backend
-nhưng chưa có giao diện.
-
-{\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{xltabular}{\textwidth}{|p{1.0cm}|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.8cm}|}
-  \caption{Truy vết use case -- lớp hiện thực -- kiểm thử (M2)}
-  \label{tab:uc-code-traceability}\\
-  \hline
-  \textbf{UC} & \textbf{Mức} & \textbf{Lớp / module hiện thực} & \textbf{Kiểm thử} \\ \hline
-  \endfirsthead
-  \hline
-  \textbf{UC} & \textbf{Mức} & \textbf{Lớp / module hiện thực} & \textbf{Kiểm thử} \\ \hline
-  \endhead
-  UC-01 & Một phần & Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/api/QrController.java}{QrController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/application/IssueQrCode.java}{IssueQrCode}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/Ed25519QrSigner.java}{Ed25519QrSigner}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/CoreSigningKeyCatalog.java}{CoreSigningKeyCatalog}; định dạng mã: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrCodec.java}{QrCodec}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrPayload.java}{QrPayload}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/TimeStep.java}{TimeStep}. \texttt{GET /api/qr/current} trả mã v1 ký Ed25519 theo bước 30 giây, không cho cache (\texttt{Cache-Control: no-store}) và từ chối nhân viên đã bị thu hồi. Màn hình hiển thị mã trên Web Portal chờ T45. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/application/IssueQrCodeTest.java}{IssueQrCodeTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/infrastructure/Ed25519QrSignerTest.java}{Ed25519QrSignerTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/domain/QrVectorsTest.java}{QrVectorsTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
-  UC-04 & Một phần & Phân phối danh sách thu hồi xuống edge và kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/RevokedEmployeesContributor.java}{RevokedEmployeesContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigPublisher.java}{EdgeConfigPublisher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigApplier.java}{EdgeConfigApplier}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/RevocationService.java}{RevocationService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskDeviceController.java}{KioskDeviceController}; kiosk: \ghsrc{code/kiosk/src/scan/config.ts}{config.ts}. Phát public key từ core xuống edge và kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/infrastructure/SigningKeyContributor.java}{SigningKeyContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/api/KioskKeysController.java}{KioskKeysController} (\texttt{GET /api/kiosk/keys} có ETag, trả 304 khi keyset không đổi). Nhân viên bị thu hồi không đăng nhập được và không lấy được mã mới (\texttt{AuthService}, \texttt{IssueQrCode}). Chưa có màn hình khóa/mở khóa chứng danh. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/identity/AuthServiceTest.java}{AuthServiceTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/application/IssueQrCodeTest.java}{IssueQrCodeTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts} \\ \hline
-  UC-05 & Một phần & Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/AuthController.java}{AuthController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/AuthService.java}{AuthService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/identity/EmployeeUserDetailsService.java}{EmployeeUserDetailsService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/shared/config/SecurityConfig.java}{SecurityConfig}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/shared/config/CsrfCookieFilter.java}{CsrfCookieFilter}. Đăng nhập bằng mã nhân viên và mật khẩu, đổi session id và CSRF token sau khi đăng nhập, \texttt{GET /api/me} trả thông tin người dùng, đăng xuất luôn trả 204. Màn hình đăng nhập trên Web Portal chờ T45. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/identity/AuthServiceTest.java}{AuthServiceTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
-  UC-10 & Một phần & Kiosk được nạp sẵn (seed), xác thực bằng khóa API \texttt{X-Kiosk-Key}, quản trị viên thu hồi kiosk: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskApiKeyFilter.java}{KioskApiKeyFilter}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ApiKeyHasher.java}{ApiKeyHasher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/AdminKioskController.java}{AdminKioskController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskAdminService.java}{KioskAdminService}. Chưa có luồng kích hoạt bằng mã một lần. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests} \\ \hline
-  UC-13 & Một phần & Việc gán kiosk cho nhà máy nằm trong seed và được đồng bộ xuống edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskContributor.java}{KioskContributor}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/GateConfigReplica.java}{GateConfigReplica}. & \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
-  UC-20 & Một phần & Kiosk: \ghsrc{code/kiosk/src/qr/verifyQr.ts}{verifyQr.ts}, \ghsrc{code/kiosk/src/qr/qrCode.ts}{qrCode.ts}, \ghsrc{code/kiosk/src/qr/ed25519.ts}{ed25519.ts}, \ghsrc{code/kiosk/src/scan/scanner.ts}{scanner.ts}, \ghsrc{code/kiosk/src/scan/claim.ts}{claim.ts}, \ghsrc{code/kiosk/src/scan/turnstile.ts}{turnstile.ts}. Edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ScanClaimService.java}{ScanClaimService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/application/VerifyQrCode.java}{VerifyQrCode}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/qr/domain/QrVerifier.java}{QrVerifier}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskDeviceController.java}{KioskDeviceController}. Luồng kiosk và edge đã đủ (cổng xoay mô phỏng); kiosk tải public key từ edge qua \texttt{GET /api/kiosk/keys} (\texttt{config.ts}) và đã có mã thật để quét (UC-01). Còn thiếu giao diện camera (T41) để chạy đầu cuối trên điện thoại. & \ghsrc{code/kiosk/src/qr/verifyQr.test.ts}{verifyQr.test.ts}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/qr/domain/QrVectorsTest.java}{QrVectorsTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests} \\ \hline
-  UC-22 & Đủ & Kiosk: \ghsrc{code/kiosk/src/outbox/outbox.ts}{outbox.ts}, \ghsrc{code/kiosk/src/outbox/db.ts}{db.ts}, \ghsrc{code/kiosk/src/outbox/event.ts}{event.ts} (IndexedDB, ghi trước khi mở cổng). Outbox chưa được mã hóa như thiết kế ở Bảng~\ref{tab:uc-component-traceability}. & \ghsrc{code/kiosk/src/outbox/outbox.test.ts}{outbox.test.ts}, \ghsrc{code/kiosk/src/scan/scan.test.ts}{scan.test.ts}, \ghsrc{code/kiosk/src/scan/connectionLoss.test.ts}{connection\allowbreak Loss.test.ts} \\ \hline
-  UC-23 & Đủ & Kiosk: \ghsrc{code/kiosk/src/outbox/sync.ts}{sync.ts}, \ghsrc{code/kiosk/src/scan/runtime.ts}{runtime.ts}. Edge: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/api/KioskEventsController.java}{KioskEventsController}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/api/EventParser.java}{EventParser}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatch.java}{IngestEventBatch}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcEventStore.java}{JdbcEventStore}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/OutboxRelayJob.java}{OutboxRelayJob}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/RabbitEventPublisher.java}{RabbitEventPublisher}. Core: \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/AttendanceEventListener.java}{AttendanceEventListener}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/application/RecordAttendance.java}{RecordAttendance}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/attendance/infrastructure/JdbcAttendanceLedger.java}{JdbcAttendanceLedger}. & \ghsrc{code/kiosk/src/outbox/outbox.test.ts}{outbox.test.ts}, \ghsrc{code/kiosk/src/scan/runtime.test.ts}{runtime.test.ts}, \ghsrc{code/kiosk/src/scan/connectionLoss.test.ts}{connection\allowbreak Loss.test.ts}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/api/EventParserTest.java}{EventParserTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/attendance/application/IngestEventBatchTest.java}{IngestEventBatchTest}, \ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/TmcApplicationTests.java}{TmcApplicationTests} \\ \hline
-\end{xltabular}}
-
-Các test tích hợp trong \texttt{TmcApplicationTests} (chạy với PostgreSQL
-và RabbitMQ thật qua Testcontainers) ứng với từng use case như sau:
-{\raggedright
-\begin{itemize}
-  \item UC-01: \texttt{currentQrIsSignedAndNotCachedAndStopsAfterRevocation}.
-  \item UC-04: \texttt{revokedEmployeeGets403ButKioskKeepsWorking}, \texttt{snapshotWithNewEpochAndLowerVersionIsApplied}, \texttt{kioskEndpointsUseApiKey} (phát public key, ETag và 304).
-  \item UC-05: \texttt{sessionEndpointsNeedLoginAndSetCsrfCookie}, \texttt{loginRequiresCsrfToken}, \texttt{revokedEmployeeCannotLogin}, \texttt{rolesAreEnforced}, \texttt{logoutAlwaysReturns204}.
-  \item UC-10, UC-13: \texttt{kioskEndpointsUseApiKey}, \texttt{kioskRevokedAtCoreIsBlockedAtEdge}, \texttt{kioskApiIgnoresSessionCookie}, \texttt{kioskRecreatedUnderNewIdWithSameKeyDoesNotBreakSnapshot}.
-  \item UC-20: \texttt{scanClaimIsValidated}, \texttt{scanClaimIsSingleUseAcrossKiosks}, \texttt{scanClaimRejectsBadCodesWithExactSlug}, \texttt{concurrentClaimsNeverReturn5xx}.
-  \item UC-23: \texttt{eventBatchIsIdempotentAndReachesCore}, \texttt{republishedOutboxRowIsNotDuplicatedAtCore}, \texttt{sameCodeGrantedAtTwoKiosksIsAudited}, \texttt{kioskPostNeedsNoCsrfAndBatchIsLimited}, \texttt{wrongJsonTypeInOneEventIsRejectedNotWholeBatch}, \texttt{brokerOutageKeepsEventsInEdgeOutbox\-AndRelaysEachOnceAfterRecovery}.
-\end{itemize}}
-
-Các test bảo mật QR trong \texttt{QrSecurityTests} (T49, cũng chạy với
-PostgreSQL và RabbitMQ thật qua Testcontainers) ứng với từng use case như sau:
-{\raggedright
-\begin{itemize}
-  \item UC-04: \texttt{employeeRevokedAtCoreIsBlockedAtEdge}, \texttt{keyVersionRevokedAtCoreIsRejectedAtEdge}.
-  \item UC-10: \texttt{revokedKioskCannotClaimOrUploadEvents}.
-  \item UC-20: \texttt{codeOutsideOneStepSkewIsExpiredAtEdge}, \texttt{forgedSignatureIsRejectedAtEdge}, \texttt{offlineGrantThenOnlineClaimAtSecond\-KioskIsOnlyDetectedAtCore}; 1 test tạm bỏ qua (F1): \texttt{grantedEventWithScannedAtFar\-FromQrTimeStepIsRejected}.
-\end{itemize}}
-
-Một số điểm cần lưu ý khi đọc bảng:
-\begin{itemize}
-  \item Kiosk và backend dùng chung bộ vector
-    \ghsrc{docs/api/test-vectors/qr-v1.json}{qr-v1.json}: cả
-    \texttt{verifyQr.test.ts} và \texttt{QrVectorsTest} phải cho cùng kết
-    quả với mọi mã hợp lệ và không hợp lệ, nên mã ký Ed25519 theo định
-    dạng v1 luôn được kiosk và edge xác minh giống nhau (BR-01).
-  \item UC-21 chưa được hiện thực: kiosk chưa kiểm tra hai lượt cùng
-    hướng (BR-06). Phần đã có là chặn dùng lại cùng một mã (BR-03): cache
-    \texttt{nonce} tại kiosk, claim tại edge khi LAN còn hoạt động, và
-    \texttt{RecordAttendance} ghi audit khi hai kiosk cùng chấp nhận một
-    mã lúc mất LAN.
-  \item \texttt{ArchitectureTest}, \texttt{CoreOnlyContextTests} và
-    \texttt{EdgeOnlyContextTests} không gắn với use case nào; chúng kiểm
-    tra ranh giới module và việc profile \texttt{core}, \texttt{edge} chạy
-    độc lập.
-  \item Các use case còn lại (UC-02, UC-03, UC-11, UC-12, UC-21, UC-30
-    đến UC-35, UC-40 đến UC-42) chỉ được đặc tả và thiết kế trong báo cáo.
-\end{itemize}
-
-\subsubsection{Kiểm tra độ phủ}
-Bảng gồm đủ 21 use case được đặc tả ở
-Mục~\ref{sec:functional-requirements}; mỗi use case có component chính.
-Các chức năng nghiệp vụ dùng chung tập trung ở Core Service, còn đường
-quét được phân rã thành các component tại Kiosk. Đối soát liên kiosk và
-đồng bộ khi khôi phục kết nối đi qua Edge Service trước khi tới trung tâm.
-
-\subsubsection{Các đường cần kiểm chứng khi tích hợp}
-Các luồng phân phối khóa và cấu hình (UC-04, UC-10, UC-13, UC-42),
-đồng bộ outbox (UC-23) và gửi HR/Payroll (UC-33) có nhiều ranh giới
-component. Kiểm thử M2 cần tách lỗi từng chặng, xác nhận dữ liệu đã được
-lưu bền vững trước khi báo nhận và bảo đảm retry không tạo bản ghi trùng.
-Sơ đồ sequence ở Mục~6 và fitness functions ở Mục~4 là căn cứ kiểm chứng.
-
-\subsection{NFR -- cơ chế kiến trúc}
-\label{subsec:nfr-architecture-mechanisms}
-
-Các yêu cầu phi chức năng được liên kết với những cơ chế kiến trúc
-nhằm xác định cách hệ thống đáp ứng các yêu cầu về hiệu năng, độ tin cậy,
-bảo mật và tích hợp. Các cơ chế dưới đây được xác định ở mức thiết kế,
-dựa trên các quyết định kiến trúc tại Mục~\ref{sec:adr}.
-Việc triển khai và mức độ đáp ứng của từng cơ chế sẽ được kiểm chứng
-thông qua các kịch bản chất lượng đã trình bày ở Mục~3 và Mục~4.
-
-\subsubsection{Hiệu năng xử lý chấm công (NFR-PER-01)}
-
-Để giảm thời gian xử lý tại kiosk, hệ thống được thiết kế
-với cơ chế xác minh mã QR cục bộ bằng khóa công khai
-Ed25519 đã được phân phối đến kiosk. Sau khi xác minh,
-kiosk gửi yêu cầu claim mã đến edge khi kết nối LAN còn
-hoạt động và gọi API của hệ thống điều khiển cổng xoay
-trong mạng LAN. Việc bố trí edge server tại mỗi nhà máy
-giúp xử lý các tác vụ cục bộ và giảm phụ thuộc vào đường
-truyền đến trung tâm.
-
-Các cơ chế này được mô tả trong ADR-03, ADR-04 và ADR-06;
-ADR-01 xác định định hướng kiến trúc tổng thể. Hiệu năng
-phía server được đánh giá thông qua các kịch bản tải sử
-dụng k6, bao gồm tải riêng từng nhà máy, hai nhà máy
-hoạt động đồng thời, tải cao điểm đổi ca và tình huống
-gửi lại dữ liệu từ outbox.
-
-Kết quả T50 ghi nhận giá trị p95 cao nhất của API
-\texttt{scan-claims} là 14 ms trong các kịch bản S1--S4;
-riêng cửa sổ quan sát khi xả outbox tại S4 có p95 là
-9,6 ms. Tỷ lệ kiểm tra thành công đạt 100\%,
-\texttt{http\_req\_failed} bằng 0\% và không có lượt
-thực thi bị bỏ. Số sự kiện được edge tiếp nhận khớp
-với số sự kiện dự kiến trong các kịch bản kiểm thử.
-
-Ngưỡng p95 dưới 800 ms áp dụng riêng cho API
-\texttt{scan-claims} theo hợp đồng giao tiếp giữa kiosk
-và edge, phù hợp với chính sách fail-open khi edge không
-phản hồi trong thời hạn quy định. Đây không phải kết quả
-đo thời gian toàn bộ lượt quét tại kiosk.
-
-Phạm vi đo T50 sử dụng k6 gọi trực tiếp edge trong mạng
-ảo Docker, không đi qua proxy HTTPS. Các thành phần
-kiểm thử gồm k6, backend, PostgreSQL và RabbitMQ cùng
-chạy trên một laptop. Vì vậy, số liệu phản ánh kết quả
-đo phần server trong môi trường mô phỏng, không đại diện
-cho kết quả đo trên hạ tầng triển khai thực tế.
-
-Thời gian toàn lượt quét tại kiosk, từ khi tiếp nhận mã
-QR đến khi hiển thị kết quả theo QA-01 (không quá 2 giây),
-chưa được đo trong M2 do k6 không thực hiện được các bước
-trên giao diện trình duyệt và camera của kiosk. Phép đo
-này còn bao gồm xác minh Ed25519 cục bộ, ghi outbox,
-gọi \texttt{turnstile.open} và hiển thị kết quả; được
-theo dõi riêng tại issue \#112.
-
-\subsubsection{Độ bền và toàn vẹn dữ liệu (NFR-DUR-01)}
-
-Để duy trì tính toàn vẹn dữ liệu chấm công khi xảy ra
-gián đoạn mạng, hệ thống sử dụng cơ chế lưu sự kiện vào
-outbox cục bộ kèm định danh duy nhất \texttt{eventId}.
-Khi không thể gửi dữ liệu lên hệ thống phía trên, các
-sự kiện được lưu lại để tiếp tục đồng bộ khi kết nối
-được khôi phục.
-
-Edge server tiếp nhận và chuyển sự kiện lên server trung
-tâm thông qua RabbitMQ. Phía nhận sử dụng \texttt{eventId}
-để nhận diện sự kiện đã xử lý, hỗ trợ cơ chế gửi lại
-mà không tạo bản ghi nghiệp vụ trùng lặp.
-
-Các cơ chế này được xác định trong ADR-05 và ADR-07,
-kết hợp với cách bố trí hệ thống tại ADR-06. Nhóm đã tiến
-hành kiểm thử các tình huống gián đoạn kết nối, mất xác
-nhận khi gửi thông điệp, khôi phục dịch vụ và xử lý outbox.
-Sau mỗi lượt kiểm thử, dữ liệu tại kiosk, edge và core
-được đối chiếu thông qua số lượng sự kiện và
-\texttt{eventId}.
-
-Kết quả T48 ghi nhận 8 tình huống kiểm thử tự động,
-bao gồm 7 kiểm thử Vitest và 1 kiểm thử JUnit; đồng thời
-thực hiện 5 lượt kiểm thử mô phỏng L0--L4 với tổng cộng
-710 sự kiện. Qua đối chiếu dữ liệu tại edge và core,
-các lượt kiểm thử ghi nhận 0 sự kiện bị mất và
-0 bản ghi nghiệp vụ bị trùng.
-
-Các kết quả trên thể hiện vai trò của cơ chế outbox,
-định danh sự kiện và xử lý idempotent trong việc duy trì
-tính toàn vẹn dữ liệu khi hệ thống thực hiện đồng bộ
-qua các thành phần phân tán. Kết quả 0 mất và 0 trùng
-được giới hạn trong các tình huống đã kiểm thử.
-
-\subsubsection{Bảo mật mã QR (NFR-SEC-01)}
-
-Để hạn chế giả mạo và sử dụng lại mã QR, hệ thống sử dụng
-mã QR động được ký bằng thuật toán Ed25519 và làm mới
-sau mỗi 30 giây. Mã QR chứa thông tin định danh nhân viên,
-bước thời gian (\texttt{timeStep}), nonce và phiên bản khóa.
-Thành phần phát hành sử dụng khóa riêng để tạo chữ ký;
-kiosk và edge sử dụng khóa công khai tương ứng để xác minh
-tính hợp lệ của mã. Thông tin \texttt{keyVersion} hỗ trợ
-xác định khóa cần sử dụng và quản lý trạng thái khóa
-trong quá trình xác thực.
-
-Khi kết nối LAN còn hoạt động, kiosk gọi
-\texttt{scan-claims} ở edge (\texttt{POST}) để claim mã.
-Nếu mã đã được sử dụng, edge trả về mã lỗi 409
-\texttt{code-already-used}. Nếu edge không phản hồi
-trong 800 ms hoặc xảy ra lỗi kết nối, kiosk tiếp tục
-xử lý theo kết quả xác minh cục bộ và chính sách
-fail-open. Kiosk đồng thời lưu dấu các mã đã được chấp
-nhận trong khoảng thời gian áp dụng để hỗ trợ phát hiện
-việc quét lặp tại cùng thiết bị.
-
-Trong trường hợp nhiều kiosk cùng offline và chấp nhận
-một mã, core phát hiện việc sử dụng trùng sau khi nhận
-dữ liệu đồng bộ thông qua bộ khóa
-(\texttt{employeeId}, \texttt{timeStep}, \texttt{nonce}),
-sau đó ghi nhận audit
-\texttt{ATTENDANCE\_CODE\_REUSED}. Cơ chế này hỗ trợ
-đối chiếu các tình huống sử dụng cùng mã tại nhiều kiosk
-khi không thể claim tập trung qua edge.
-
-Các cơ chế trên được mô tả trong ADR-02 và ADR-03;
-ADR-06 xác định môi trường triển khai liên quan. Kết quả
-kiểm thử T49 ghi nhận bộ kiểm thử gồm 18 tình huống
-(C1--C14, W1--W4), trong đó 17 tình huống đạt và 1 tình
-huống không đạt là C12. C12 giả định \texttt{X-Kiosk-Key}
-và một mã QR thật đã bị lộ; khi đó, sự kiện \texttt{GRANTED} có trường
-\texttt{scannedAt} lệch xa thời điểm của mã QR vẫn được
-edge tiếp nhận do chưa ràng buộc thời gian quét với
-\texttt{timeStep} của mã. Đây là lỗi F1. Kiểm thử
-\texttt{grantedEventWithScannedAtFarFromQrTimeStepIsRejected}
-hiện được đánh dấu \texttt{@Disabled} để chờ nhóm thống nhất
-phương án xử lý.
-
-Bộ kiểm thử phía kiosk có 23 kiểm thử trong
-\texttt{qrSecurity.test.ts}. Phía backend,
-\texttt{QrSecurityTests} có 10 kiểm thử, trong đó
-9 kiểm thử đạt và 1 kiểm thử được bỏ qua.
-
-Ngoài F1, hai tình huống C6 và C7 được đánh dấu đạt theo
-tiêu chí kiểm thử hiện tại nhưng vẫn ghi nhận rủi ro R1,
-R2: hai kiosk cùng offline có thể chấp nhận cùng một mã
-trong cửa sổ thời gian $\pm 1$ bước, tương ứng tối đa
-khoảng 90 giây. Cả hai kiosk có thể thực hiện mở cổng
-cho cùng mã QR, trong khi việc phát hiện sử dụng trùng
-chỉ diễn ra sau khi dữ liệu được đồng bộ về core thông qua
-audit \texttt{ATTENDANCE\_CODE\_REUSED}.
-
-Kết quả T49 cung cấp cơ sở đánh giá cơ chế xác thực
-Ed25519, quản lý khóa công khai, giới hạn thời gian
-và kiểm soát việc sử dụng lại mã QR. Đồng thời, kết
-quả kiểm thử xác định F1 và các rủi ro R1, R2 cần
-được xem xét trong quá trình hoàn thiện cơ chế bảo mật.
-
-\subsubsection{Kiểm soát truy cập và kiểm toán (NFR-AUTH-01)}
-
-Để bảo đảm người dùng chỉ thực hiện các thao tác được cấp phép, hệ
-thống áp dụng kiểm soát truy cập dựa trên vai trò (RBAC) và giới hạn
-phạm vi dữ liệu theo quyền của từng nhóm người dùng. Những thao tác
-ghi dữ liệu chấm công, thay đổi cấu hình hoặc điều chỉnh thông tin
-thuộc phạm vi kiểm toán phải tạo bản ghi audit. Nhật ký được thiết kế
-theo hướng chỉ bổ sung bản ghi, hỗ trợ truy vấn theo thời gian, người
-thực hiện, đối tượng và loại thao tác nhằm phục vụ đối soát và điều
-tra sự cố.
-
-Các cơ chế này được xác định trong ADR-09. Việc kiểm chứng sẽ thử
-các thao tác với tài khoản có quyền phù hợp và không phù hợp, đồng
-thời kiểm tra các thao tác thuộc phạm vi kiểm toán có tạo bản ghi
-audit đầy đủ và có thể tra cứu hay không. Tiêu chí đánh giá là yêu
-cầu trái quyền phải bị từ chối, còn các sự kiện cần kiểm toán phải
-được ghi nhận theo chính sách đã thống nhất.
-
-\subsubsection{Sẵn sàng dữ liệu HR/Payroll (NFR-HR-01)}
-
-Để đáp ứng thời hạn cung cấp dữ liệu chấm công phục vụ đối soát trước
-12:00 ngày đầu tháng, hệ thống được thiết kế để tự động tạo và gửi
-dữ liệu HR/Payroll theo lịch đã xác định. Theo ADR-08, tác vụ gửi dữ
-liệu dự kiến được kích hoạt lúc 00:30 ngày 1 hằng tháng; đồng thời,
-hệ thống cung cấp API để HR/Payroll có thể chủ động lấy lại dữ liệu
-khi cần. Kết quả gửi, trạng thái xác nhận và các trường hợp sai lệch
-được ghi nhận để hỗ trợ việc gửi lại và đối soát.
-
-Việc kiểm chứng sẽ sử dụng API giả lập HR/Payroll để kiểm tra lịch
-chạy, cấu trúc dữ liệu, phản hồi xác nhận và tình huống hệ thống bên
-ngoài tạm thời không sẵn sàng. Tiêu chí đánh giá là dữ liệu của kỳ
-đối soát phải sẵn sàng trước 12:00 ngày đầu tháng; nếu lần gửi tự động
-không thành công, hệ thống phải có trạng thái và cơ chế cho phép thực
-hiện lại hoặc để hệ thống bên ngoài lấy dữ liệu theo thiết kế.
-
-\subsubsection{Bảo vệ dữ liệu cá nhân (NFR-PRIV-01)}
-
-Để hạn chế nguy cơ truy cập và tiết lộ dữ liệu cá nhân trái phép, hệ
-thống được thiết kế triển khai trên hạ tầng nội bộ, với các thành phần
-tại nhà máy và server trung tâm kết nối qua VPN theo ADR-06. Dữ liệu
-được cung cấp cho từng chức năng phải giới hạn theo mục đích sử dụng
-và quyền truy cập. Đối với dữ liệu gửi sang HR/Payroll, hệ thống chỉ
-truyền các trường cần thiết cho việc đối soát chấm công theo đặc tả
-giao tiếp. Quyền xem, quản lý hồ sơ và xuất dữ liệu cần được kiểm soát;
-các thao tác thuộc phạm vi kiểm toán phải được ghi nhận theo ADR-09.
-ADR-10 quy định định hướng lưu dữ liệu cá nhân trong hạ tầng nội bộ,
-giới hạn trường dữ liệu và thời hạn lưu giữ.
-
-Việc kiểm chứng sẽ rà soát các trường dữ liệu được thu thập, lưu trữ
-và truyền sang hệ thống ngoài; kiểm thử quyền truy cập theo vai trò;
-đồng thời đối chiếu thời hạn lưu giữ và mục đích xử lý với các quy
-định pháp luật áp dụng. Tiêu chí đánh giá là dữ liệu chỉ được truy cập
-và xử lý trong phạm vi được phép, dữ liệu truyền sang HR/Payroll
-không chứa các trường ngoài nhu cầu đã xác định và các yêu cầu tuân
-thủ phải được kiểm tra riêng trước khi kết luận hệ thống đáp ứng
-quy định pháp luật.
-
-Nhìn chung, các cơ chế trên tạo mối liên hệ giữa yêu cầu phi chức năng
-và các quyết định kiến trúc tương ứng. Bảng ADR tại Mục~8 ghi lại
-quyết định và phạm vi ảnh hưởng của từng cơ chế; các kịch bản chất
-lượng tại Mục~3 và Mục~4 cung cấp phương pháp kiểm chứng. Nếu kết
-quả kiểm thử không đạt tiêu chí đã thống nhất, nhóm cần xem xét lại
-cơ chế liên quan và cập nhật ADR tương ứng thay vì mặc định rằng
-quyết định kiến trúc đã đáp ứng yêu cầu.
+  NFR-PER-01 Hiệu năng chấm công &
+    Kiosk xác minh mã QR cục bộ bằng public key Ed25519. Khi LAN còn
+    hoạt động, kiosk claim mã ở edge và gọi cổng xoay trong LAN. Mỗi nhà
+    máy có edge server riêng nên đường quét không phụ thuộc WAN. &
+    ADR-01, 03, 04, 06 &
+    T50 (k6 gọi thẳng edge \texttt{scan-claims} trên một laptop): p95 cao
+    nhất trong S1--S4 là 14~ms (ngưỡng 800~ms), 0\% request lỗi. Thời gian toàn lượt quét
+    (QA-01, $\le$ 2~giây) chưa đo, theo dõi ở issue \#112. \\ \hline
+  NFR-DUR-01 Độ bền dữ liệu &
+    Sự kiện ghi vào outbox ở kiosk và ở edge trước khi gửi, kèm
+    \texttt{eventId} duy nhất. Edge chuyển lên core qua RabbitMQ; phía nhận
+    bỏ bản trùng theo \texttt{eventId}, nên gửi lại không tạo bản ghi trùng. &
+    ADR-05, 06, 07 &
+    T48: 8 test tự động (7 Vitest, 1 JUnit) và 5 lượt L0--L4 với 710 sự
+    kiện. Đối chiếu edge và core: 0 sự kiện mất, 0 bản ghi trùng, trong
+    các tình huống đã thử. \\ \hline
+  NFR-SEC-01 Bảo mật mã QR &
+    Mã QR động ký Ed25519, đổi sau 30 giây, có \texttt{keyVersion}. Khóa
+    riêng chỉ ở core; kiosk và edge chỉ giữ public key. Mã đã dùng bị edge
+    trả 409 \texttt{code-already-used}. Khi kiosk offline, core phát hiện
+    mã dùng trùng sau khi đồng bộ và ghi audit
+    \texttt{ATTENDANCE\_CODE\_REUSED}. &
+    ADR-02, 03, 06 &
+    T49: 18 ca (C1--C14, W1--W4), 17 đạt. C12 không đạt (lỗi F1: edge chưa
+    ràng \texttt{scannedAt} với \texttt{timeStep} của mã). Rủi ro còn lại
+    R1, R2: khi ít nhất một kiosk offline, một mã có thể qua hai kiosk
+    trong tối đa khoảng 90 giây. \\ \hline
+  NFR-AUTH-01 Kiểm soát truy cập, kiểm toán &
+    RBAC kèm giới hạn phạm vi dữ liệu theo vai trò. Thao tác ghi dữ liệu
+    chấm công hoặc đổi cấu hình tạo bản ghi audit chỉ ghi thêm. &
+    ADR-09 &
+    Thử thao tác bằng tài khoản đúng và sai quyền; yêu cầu trái quyền phải
+    bị từ chối, thao tác cần kiểm toán phải có bản ghi tra cứu được. \\ \hline
+  NFR-HR-01 Sẵn sàng dữ liệu HR/Payroll &
+    Tác vụ gửi tự động lúc 00:30 ngày 1 hằng tháng, kèm API để HR/Payroll
+    tự lấy lại. Kết quả gửi và trạng thái xác nhận được lưu để gửi lại. &
+    ADR-08 &
+    Dùng API giả lập HR/Payroll, kiểm lịch chạy, cấu trúc dữ liệu và lúc
+    bên nhận không sẵn sàng. Dữ liệu kỳ đối soát phải có trước 12:00 ngày
+    đầu tháng. \\ \hline
+  NFR-PRIV-01 Bảo vệ dữ liệu cá nhân &
+    Triển khai trên hạ tầng nội bộ, nhà máy nối trung tâm qua VPN. Chỉ gửi
+    sang HR/Payroll các trường cần cho đối soát; giới hạn trường lưu và
+    thời hạn lưu giữ; thao tác xem, xuất dữ liệu có audit. &
+    ADR-06, 09, 10 &
+    Rà soát trường dữ liệu thu thập, lưu và truyền ra ngoài; kiểm quyền
+    theo vai trò. Phần tuân thủ pháp luật cần kiểm riêng. \\ \hline
+\end{xltabular}
+}

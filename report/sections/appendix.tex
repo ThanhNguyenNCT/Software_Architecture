@@ -1,61 +1,8 @@
 % =============================================================================
 % PHỤ LỤC                                            Phụ trách: TV1
-% Task: T06 (thuật ngữ), T03 (mẫu UC – TV2), T04 (mẫu ADR – TV6)  ·  ~2 trang
+% Nội dung: Phụ lục A hướng dẫn chạy demo (T63, T68), Phụ lục B thuật ngữ chính (T06)
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
-\section{Thuật ngữ}\label{sec:glossary}
-
-Bảng~\ref{tab:glossary} giải thích thuật ngữ và từ viết tắt dùng trong
-báo cáo, xếp theo thứ tự chữ cái. Thuật ngữ tiếng Anh được giữ nguyên
-khi đó là cách gọi thông dụng trong ngành.
-
-\begin{xltabular}{\textwidth}{|p{3.4cm}|X|}
-  \caption{Thuật ngữ và từ viết tắt}\label{tab:glossary}\\
-  \hline
-  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
-  \endfirsthead
-  \hline
-  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
-  \endhead
-  Actor & Vai trò tương tác trực tiếp với hệ thống trong use case. Ví dụ: Employee, HR Staff. \\ \hline
-  ADR (Architecture Decision Record) & Bản ghi một quyết định kiến trúc: bối cảnh, quyết định, phương án đã cân nhắc và hệ quả. \\ \hline
-  Anti-passback & Quy tắc không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy khi chưa có lượt ra. Dùng để chống đưa mã cho người khác quẹt hộ. \\ \hline
-  API & Giao diện lập trình để hai hệ thống trao đổi dữ liệu. Báo cáo này dùng API qua HTTP. \\ \hline
-  Architecture characteristic & Đặc tính kiến trúc: tiêu chí thành công của hệ thống ngoài chức năng. Ví dụ: hiệu năng, độ tin cậy, bảo mật. \\ \hline
-  Audit log & Nhật ký ghi ai làm gì, lúc nào, trên dữ liệu nào, giá trị trước và sau. Giao diện không cho sửa hoặc xóa. \\ \hline
-  C4 model & Cách vẽ sơ đồ kiến trúc theo bốn mức: Context, Container, Component, Code. \\ \hline
-  Chu kỳ mã & Khoảng thời gian một mã QR động có hiệu lực. Hệ thống dùng chu kỳ 30 giây. \\ \hline
-  Docker Compose & Công cụ khai báo và chạy nhiều container cùng lúc bằng một file cấu hình. \\ \hline
-  Đối soát & Việc so khớp dữ liệu chấm công giữa hệ thống này và HR/Payroll để phát hiện thiếu, thừa hoặc sai lệch trước khi chốt công. \\ \hline
-  Ed25519 & Thuật toán chữ ký số dùng cặp khóa: khóa riêng để ký, khóa công khai để kiểm tra. Có khóa công khai cũng không tạo được chữ ký. Hệ thống dùng nó để ký mã QR. \\ \hline
-  Edge server & Máy chủ đặt tại từng nhà máy. Nó nằm trong LAN cùng kiosk và cổng xoay. \\ \hline
-  \texttt{eventId} & Mã định danh duy nhất của một sự kiện ra vào. Server dựa vào mã này để bỏ qua sự kiện gửi trùng. \\ \hline
-  Fail-open & Cách xử lý khi không hỏi được edge server: kiosk vẫn quyết định dựa trên kiểm tra cục bộ thay vì chặn mọi lượt qua cổng. Hệ thống giới hạn bằng thời gian chờ 800~ms và tuổi tối đa của cấu hình. \\ \hline
-  Fitness function & Phép kiểm tra tự động hoặc thủ công dùng để xác nhận kiến trúc vẫn đạt một đặc tính đã đặt ra. \\ \hline
-  FR (Functional Requirement) & Yêu cầu chức năng: hệ thống phải làm gì. \\ \hline
-  HMAC & Mã xác thực thông điệp dùng hàm băm và một khóa bí mật chung; ai kiểm tra được chữ ký thì cũng tạo được chữ ký. Bản M1 dùng HMAC để ký mã QR; M2 thay bằng Ed25519. \\ \hline
-  HR/Payroll & Hệ thống nhân sự và tiền lương hiện có của TMC, nhận dữ liệu chấm công từ hệ thống này. \\ \hline
-  Idempotency & Tính chất gửi lại cùng một yêu cầu nhiều lần cho kết quả như gửi một lần. \\ \hline
-  Khóa công khai, khóa riêng & Cặp khóa của chữ ký số. Khóa riêng chỉ nằm ở server trung tâm để ký mã QR; khóa công khai được gửi xuống edge và kiosk để kiểm tra. \\ \hline
-  \texttt{keyVersion} & Phiên bản của cặp khóa ký, ghi trong mỗi mã QR. Cho phép thay khóa và thu hồi một khóa cụ thể. \\ \hline
-  Kiosk & Thiết bị đặt tại cổng, gồm máy quét QR và màn hình. Kiosk đọc mã và gửi lệnh mở cổng. \\ \hline
-  LAN, WAN & LAN là mạng nội bộ trong một nhà máy. WAN là kết nối giữa các địa điểm, ở đây là giữa hai nhà máy và server trung tâm. \\ \hline
-  Mock & Chương trình giả lập một hệ thống bên ngoài. Nhóm dùng mock để phát triển và kiểm thử khi không có hệ thống thật. \\ \hline
-  NFR (Non-Functional Requirement) & Yêu cầu phi chức năng: hệ thống phải đạt chất lượng nào, ví dụ thời gian phản hồi, bảo mật. \\ \hline
-  Nonce & Số ngẫu nhiên ghi trong mã QR để mỗi mã khác nhau và để nhận ra mã đã dùng. \\ \hline
-  On-premise & Triển khai trên máy chủ của công ty, do công ty vận hành. Không dùng cloud công cộng. \\ \hline
-  Outbox & Hàng đợi ghi xuống đĩa các sự kiện chưa gửi được. Sự kiện chỉ bị xóa khỏi outbox sau khi bên nhận xác nhận đã lưu. \\ \hline
-  QR động & Mã QR thay đổi theo chu kỳ, chứa \texttt{employeeId}, chu kỳ thời gian, \texttt{keyVersion}, nonce và chữ ký Ed25519. \\ \hline
-  QR tạm & Mã QR chỉ được in và bàn giao tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người phụ trách có quyền xác minh trực tiếp. Không gửi qua email; hết hạn sau 24 giờ. \\ \hline
-  RabbitMQ & Phần mềm message broker. Nó chuyển thông điệp bất đồng bộ giữa các thành phần. \\ \hline
-  RBAC (Role-Based Access Control) & Phân quyền theo vai trò: quyền gán cho vai trò, người dùng nhận quyền qua vai trò được giao. \\ \hline
-  Retry & Gửi lại một yêu cầu đã thất bại. Thời gian chờ giữa các lần thường tăng dần. \\ \hline
-  Stakeholder & Cá nhân hoặc tổ chức có quyền lợi hay trách nhiệm liên quan đến hệ thống. Họ có thể không trực tiếp dùng nó. \\ \hline
-  TOTP & Mật khẩu dùng một lần theo thời gian: sinh mã từ khóa bí mật và thời điểm hiện tại. Mã QR động của hệ thống dùng cùng cách chia thời gian thành chu kỳ, nhưng ký bằng Ed25519. \\ \hline
-  Turnstile (cổng xoay) & Cổng cơ khí cho từng người đi qua. Hệ thống điều khiển cổng xoay của TMC có API mở và đóng cổng. \\ \hline
-  Use case & Mô tả một chuỗi tương tác giữa actor và hệ thống để đạt một mục tiêu cụ thể. \\ \hline
-  VPN & Mạng riêng ảo, nối mạng nội bộ của hai nhà máy và server trung tâm qua Internet có mã hóa. \\ \hline
-\end{xltabular}
-
 \section{Hướng dẫn chạy demo}\label{sec:run-guide}
 
 % T63 (M2) · Phụ trách: TV1 · Cập nhật: 28/11/2026 (T68: sửa theo lần dựng từ clone mới, #48)
@@ -76,6 +23,7 @@ trong \ghsrc{code/infra/README.md}{code/infra/README.md}.
     thoại. Không nên dùng Wi-Fi công cộng: phải mở cổng của laptop cho mạng đó,
     và nhiều mạng công cộng chặn các máy kết nối với nhau.
 \end{itemize}
+Các lệnh viết cho Windows (Git Bash hoặc PowerShell).
 
 \subsection*{Các bước}
 {\raggedright
@@ -127,13 +75,10 @@ docker compose up -d --build
     lệnh \texttt{docker compose exec}. Lệnh cuối bật thêm proxy, kiosk,
     web-portal và turnstile-mock. Câu \texttt{INSERT} chỉ chạy một lần cho
     mỗi database; những lần sau chỉ cần \texttt{docker compose up -d}. Giữ
-    lại file SQL: sau \texttt{docker compose down -v} database bị xóa và
-    phải chạy lại nó, mà script không in lại được vì không ghi đè file khóa đã có (muốn tạo
-    khóa mới thì xóa file \texttt{.pk8} rồi chạy lại script). Kiểm tra từ
-    điện thoại bằng \url{https://<IP>/actuator/health}. Backend không khai
-    báo healthcheck nên \texttt{docker compose ps} chỉ hiện \texttt{running}.
-    Trên Windows, \texttt{curl.exe} gọi \texttt{https://localhost} cần thêm
-    \texttt{--ssl-no-revoke}.
+    lại file SQL để dùng lại khi phải tạo lại database. Kiểm tra từ điện thoại
+    bằng \url{https://<IP>/actuator/health}. Các lưu ý khác (sau
+    \texttt{docker compose down -v}, \texttt{docker compose ps} không có
+    healthcheck cho backend, \texttt{curl.exe} trên Windows) nằm trong README.
   \item Trên cả hai điện thoại, mở \url{http://<IP>/rootCA.pem} và cài
     chứng chỉ gốc (iOS cần bật thêm \emph{full trust}).
   \item Điện thoại B mở \url{https://<IP>:8443} (kiosk), cho phép camera.
@@ -168,3 +113,35 @@ Kiosk & \texttt{BD-K01} ở cổng \texttt{BD-G01}, \texttt{BD-K02} ở cổng \
 \caption{Dữ liệu mẫu dùng cho demo}\label{tab:demo-seed}
 \end{table}
 
+\section{Thuật ngữ}\label{sec:glossary}
+
+Bảng~\ref{tab:glossary} giải thích các thuật ngữ chính dùng trong
+báo cáo, xếp theo thứ tự chữ cái. Thuật ngữ tiếng Anh được giữ nguyên
+khi đó là cách gọi thông dụng trong ngành.
+
+\begin{xltabular}{\textwidth}{|p{3.4cm}|X|}
+  \caption{Thuật ngữ chính}\label{tab:glossary}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Thuật ngữ} & \textbf{Giải thích} \\ \hline
+  \endhead
+  ADR (Architecture Decision Record) & Bản ghi một quyết định kiến trúc: bối cảnh, quyết định, phương án đã cân nhắc và hệ quả. \\ \hline
+  Anti-passback & Quy tắc không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy khi chưa có lượt ra. Dùng để chống đưa mã cho người khác quẹt hộ. \\ \hline
+  Dead-letter queue & Queue riêng của RabbitMQ nhận các message mà consumer không xử lý được sau khi đã thử lại, hoặc gặp lỗi không tạm thời (message sai định dạng, vi phạm ràng buộc). Đẩy lại từ đây là an toàn vì consumer bỏ qua \texttt{eventId} đã có. \\ \hline
+  Đối soát & Việc so khớp dữ liệu chấm công giữa hệ thống này và HR/Payroll để phát hiện thiếu, thừa hoặc sai lệch trước khi chốt công. \\ \hline
+  Ed25519 & Thuật toán chữ ký số dùng cặp khóa: khóa riêng để ký, khóa công khai để kiểm tra. Có khóa công khai cũng không tạo được chữ ký. Hệ thống dùng nó để ký mã QR. \\ \hline
+  Edge server & Máy chủ đặt tại từng nhà máy. Nó nằm trong LAN cùng kiosk và cổng xoay. \\ \hline
+  \texttt{eventId} & Mã định danh duy nhất của một sự kiện ra vào. Server dựa vào mã này để bỏ qua sự kiện gửi trùng. \\ \hline
+  Fail-open & Cách xử lý khi không hỏi được edge server: kiosk vẫn quyết định dựa trên kiểm tra cục bộ thay vì chặn mọi lượt qua cổng. Hệ thống giới hạn bằng thời gian chờ 800~ms và tuổi tối đa của cấu hình. \\ \hline
+  HMAC & Mã xác thực thông điệp dùng hàm băm và một khóa bí mật chung; ai kiểm tra được chữ ký thì cũng tạo được chữ ký. Bản M1 dùng HMAC để ký mã QR; M2 thay bằng Ed25519. \\ \hline
+  Idempotency & Tính chất gửi lại cùng một yêu cầu nhiều lần cho kết quả như gửi một lần. \\ \hline
+  \texttt{keyVersion} & Phiên bản của cặp khóa ký, ghi trong mỗi mã QR. Cho phép thay khóa và thu hồi một khóa cụ thể. \\ \hline
+  Kiosk & Thiết bị đặt tại cổng, gồm máy quét QR và màn hình. Kiosk đọc mã và gửi lệnh mở cổng. \\ \hline
+  Nonce & Số ngẫu nhiên ghi trong mã QR để mỗi mã khác nhau và để nhận ra mã đã dùng. \\ \hline
+  Outbox & Hàng đợi ghi xuống đĩa các sự kiện chưa gửi được. Sự kiện chỉ bị xóa khỏi outbox sau khi bên nhận xác nhận đã lưu. \\ \hline
+  QR động & Mã QR thay đổi theo chu kỳ, chứa \texttt{employeeId}, chu kỳ thời gian, \texttt{keyVersion}, nonce và chữ ký Ed25519. \\ \hline
+  QR tạm & Mã QR chỉ được in và bàn giao tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người phụ trách có quyền xác minh trực tiếp. Không gửi qua email; hết hạn sau 24 giờ. \\ \hline
+  Turnstile (cổng xoay) & Cổng cơ khí cho từng người đi qua. Hệ thống điều khiển cổng xoay của TMC có API mở và đóng cổng. \\ \hline
+\end{xltabular}

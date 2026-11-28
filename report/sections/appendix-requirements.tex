@@ -1,0 +1,330 @@
+% Phụ lục chi tiết (rút gọn báo cáo M2, 29/11/2026). Nội dung chuyển từ phần chính, giữ nguyên \label.
+% Chi tiết Mục 2 (đặc tả 21 use case, TV2) và Mục 3 (chi tiết NFR, TV3).
+\section{Đặc tả use case}\label{sec:uc-specs}
+
+Phụ lục này đặc tả 21 use case của Mục~\ref{sec:functional-requirements},
+xếp theo năm nhóm chức năng. Mã BR-xx dẫn chiếu Bảng~\ref{tab:business-rules},
+mã GT-xx và RB-xx dẫn chiếu Phụ lục~\ref{subsec:assumptions}. UC-32 đã bị
+loại khỏi phạm vi nên không có đặc tả; các mã UC còn lại giữ nguyên.
+
+% =============================================================================
+% 1. QUẢN LÝ NGƯỜI DÙNG VÀ MÃ QR
+% =============================================================================
+\subsection{Quản lý người dùng và mã QR}
+Nhóm này quản lý tài khoản, hồ sơ nhân viên và chứng danh QR, và cho nhân
+viên lấy mã QR để qua cổng.
+
+\input{sections/uc/UC-01}
+\input{sections/uc/UC-02}
+\input{sections/uc/UC-03}
+\input{sections/uc/UC-04}
+\input{sections/uc/UC-05}
+
+% =============================================================================
+% 2. QUẢN LÝ TRẠM CỔNG
+% =============================================================================
+\subsection{Quản lý trạm cổng}
+Nhóm này quản lý kiosk và cổng xoay tại hai nhà máy, theo dõi trạng thái
+và xử lý trường hợp phải mở cổng bằng tay.
+
+\input{sections/uc/UC-10}
+\input{sections/uc/UC-13}
+\input{sections/uc/UC-11}
+\input{sections/uc/UC-12}
+
+% =============================================================================
+% 3. GHI NHẬN SỰ KIỆN CHẤM CÔNG
+% =============================================================================
+\subsection{Ghi nhận sự kiện chấm công}
+Đây là nhóm chức năng cốt lõi. UC-20 nằm trên đường quét và phải đáp ứng
+NFR-PER-01; UC-22 và UC-23 bảo đảm NFR-DUR-01.
+
+\input{sections/uc/UC-20}
+\input{sections/uc/UC-21}
+\input{sections/uc/UC-22}
+\input{sections/uc/UC-23}
+
+% =============================================================================
+% 4. BÁO CÁO VÀ AUDIT
+% =============================================================================
+\subsection{Báo cáo và audit}
+Nhóm này tổng hợp dữ liệu chấm công, xử lý sai sót, chốt kỳ và gửi dữ liệu
+sang HR/Payroll.
+
+\input{sections/uc/UC-30}
+\input{sections/uc/UC-31}
+\input{sections/uc/UC-33}
+\input{sections/uc/UC-34}
+\input{sections/uc/UC-35}
+
+% =============================================================================
+% 5. QUẢN TRỊ HỆ THỐNG
+% =============================================================================
+\subsection{Quản trị hệ thống}
+Nhóm này cho quản trị viên cấu hình phân quyền, ca làm việc và tham số
+vận hành.
+
+\input{sections/uc/UC-40}
+\input{sections/uc/UC-41}
+\input{sections/uc/UC-42}
+
+
+\section{Chi tiết yêu cầu phi chức năng}\label{sec:nfr-details}
+
+Phụ lục này giữ phần tính toán tải và sáu kịch bản chất lượng đầy đủ
+của Mục~3. Phần chính chỉ giữ bảng tổng hợp.
+
+\subsection{Cách tính tải}
+
+Số nhân viên, tải giao dịch trong 30 phút và giới hạn phản hồi lấy từ
+đề bài. Số ngày làm việc, số sự kiện trên mỗi nhân viên mỗi ngày và
+dung lượng một bản ghi là giả định sơ bộ, vì chưa có số liệu vận hành
+thực tế và mô hình dữ liệu hoàn chỉnh.
+
+\subsubsection*{Thông lượng giao dịch}
+
+Thông lượng trung bình được xác định bằng số giao dịch phát sinh chia
+cho khoảng thời gian tương ứng:
+
+\[
+\lambda_{\mathrm{avg}}=\frac{N}{T},
+\]
+
+trong đó $N$ là số giao dịch và $T$ là khoảng thời gian tính bằng
+giây. Với 800 giao dịch trong 30 phút tại mỗi nhà máy, ta có:
+
+\[
+\lambda_{\mathrm{site}}
+=\frac{800}{30\times60}
+\approx 0{,}444\ \text{giao dịch/giây}.
+\]
+
+Khi cả hai nhà máy hoạt động đồng thời, tổng tải tương ứng 1.600 giao
+dịch trong 30 phút:
+
+\[
+\lambda_{\mathrm{total}}
+=\frac{2\times800}{30\times60}
+\approx 0{,}889\ \text{giao dịch/giây}.
+\]
+
+Kết quả tổng hợp ở Bảng~\ref{tab:transaction-load}. Nếu một nhà máy có $G$ cổng hoạt động và tải được phân bố đều, thông
+lượng trung bình trên mỗi cổng có thể ước lượng theo:
+
+\[
+\lambda_{\mathrm{gate}}
+=\frac{800}{30\times60\times G}.
+\]
+
+\subsubsection*{Ước lượng khối lượng dữ liệu}
+
+Để ước lượng số sự kiện chấm công hằng tháng, báo cáo giả định mỗi
+nhân viên phát sinh trung bình hai sự kiện mỗi ngày làm việc, tương
+ứng với một lần vào và một lần ra. Gọi $N_e$ là tổng số nhân viên,
+$D$ là số ngày làm việc trong tháng và $F$ là số sự kiện trung bình
+trên mỗi nhân viên mỗi ngày. Số sự kiện ước lượng được tính bằng:
+
+\[
+E_{\mathrm{month}}=N_e\times D\times F.
+\]
+
+Với $N_e=1.400$, $F=2$ và giả định từ 22 đến 26 ngày làm việc mỗi
+tháng, số sự kiện được ước lượng như sau:
+
+\[
+\begin{aligned}
+E_{22}&=1.400\times22\times2=61.600,\\
+E_{26}&=1.400\times26\times2=72.800.
+\end{aligned}
+\]
+
+Như vậy, khối lượng cơ sở ước lượng vào khoảng 61.600--72.800 sự
+kiện chấm công mỗi tháng. Đây không phải giới hạn tối đa của hệ thống;
+số lượng thực tế có thể tăng do các lượt ra vào bổ sung, giao dịch bị
+từ chối, thao tác quét lặp và các bản ghi nghiệp vụ khác.
+
+Giả sử dung lượng logic của một bản ghi sự kiện nằm trong khoảng
+1--2 KB, dung lượng dữ liệu thô được ước lượng theo:
+
+\[
+S_{\mathrm{raw}}=E_{\mathrm{month}}\times B,
+\]
+
+trong đó $B$ là dung lượng trung bình giả định của một bản ghi. Với
+các giả định trên, dữ liệu thô tương ứng khoảng 61,6--145,6 MB mỗi
+tháng theo cách quy đổi thập phân. Giá trị này chưa bao gồm chỉ mục
+cơ sở dữ liệu, nhật ký kiểm toán, nhật ký hệ thống, bản sao lưu và
+dữ liệu phục vụ khôi phục.
+
+\subsubsection*{Phương pháp kiểm chứng định lượng}
+
+Trong kiểm thử hiệu năng, hệ thống cần được kiểm tra ở tải cơ sở của
+từng nhà máy và khi hai nhà máy hoạt động đồng thời. Các phép đo cần
+ghi nhận thời gian phản hồi, tỷ lệ giao dịch lỗi và số lượng sự kiện
+được ghi nhận thành công. Ngưỡng 800~ms cho \texttt{scan-claims} và
+việc đo riêng thời gian toàn lượt đã nêu ở Mục~\ref{subsec:quantitative-load}.
+
+Đối với độ bền dữ liệu, cần mô phỏng gián đoạn kết nối hoặc dừng tiến
+trình đồng bộ sau khi sự kiện đã được ghi nhận. Sau khi hệ thống phục
+hồi, nhóm đối chiếu các mã sự kiện để xác nhận dữ liệu đã ghi nhận
+bền vững không bị mất và việc gửi lại không tạo bản ghi trùng. Phép
+kiểm chứng này cần phân biệt mất kết nối WAN với sự cố LAN, edge
+server hoặc thiết bị điều khiển cổng; hành vi trong từng tình huống ở
+Mục~\ref{sec:issue-connection}.
+
+\subsection{Kịch bản chất lượng đầy đủ}
+
+Mỗi kịch bản gồm sáu thành phần: nguồn phát sinh (Source), kích thích
+(Stimulus), môi trường (Environment), thành phần chịu tác động
+(Artifact), phản ứng (Response) và chỉ số đánh giá (Response Measure).
+
+\subsubsection*{QA-01 -- Hiệu năng xử lý chấm công}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-PER-01.
+  \item \textbf{Source:} Nhân viên thực hiện chấm công tại kiosk.
+  \item \textbf{Stimulus:} Nhiều yêu cầu quét mã QR được gửi đến hệ
+  thống trong thời điểm đổi ca.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường và chịu
+  tải kiểm thử tương ứng với yêu cầu bài toán.
+  \item \textbf{Artifact:} Kiosk và các thành phần xác thực QR, xử lý
+  giao dịch, ghi nhận dữ liệu và trả kết quả.
+  \item \textbf{Response:} Hệ thống xử lý yêu cầu, ghi nhận giao dịch
+  theo quy tắc nghiệp vụ và trả kết quả cho kiosk.
+  \item \textbf{Response Measure:} Thời gian từ khi kiosk tiếp nhận
+  dữ liệu QR đến khi hiển thị kết quả không vượt quá 2 giây. Kiểm
+  thử 800 giao dịch trong 30 phút tại mỗi nhà máy và 1.600 giao dịch
+  trong 30 phút khi hai nhà máy hoạt động đồng thời. Các phép đo
+  phải ghi nhận thời gian phản hồi, tỷ lệ lỗi và số giao dịch được
+  xử lý thành công.
+\end{itemize}
+
+\subsubsection*{QA-02 -- Bảo toàn dữ liệu khi gián đoạn}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-DUR-01.
+  \item \textbf{Source:} Sự cố kết nối mạng hoặc tiến trình đồng bộ.
+  \item \textbf{Stimulus:} Kết nối hoặc tiến trình đồng bộ bị gián
+  đoạn sau khi một sự kiện đã được ghi nhận bền vững nhưng chưa
+  hoàn tất việc đồng bộ.
+  \item \textbf{Environment:} Hệ thống đang vận hành và có các sự
+  kiện đã lưu tại thành phần chịu trách nhiệm lưu giữ dữ liệu.
+  \item \textbf{Artifact:} Thành phần lưu trữ sự kiện và cơ chế đồng
+  bộ dữ liệu giữa các thành phần của hệ thống.
+  \item \textbf{Response:} Sau khi hệ thống phục hồi, các sự kiện
+  chưa đồng bộ được xử lý tiếp. Việc gửi lại cùng một mã sự kiện
+  không tạo thêm bản ghi nghiệp vụ trùng.
+  \item \textbf{Response Measure:} Đối chiếu mã và số lượng sự kiện
+  trước và sau kiểm thử. Không mất sự kiện đã được xác nhận là lưu
+  bền vững; gửi lại cùng mã sự kiện không tạo bản ghi trùng. Cơ chế
+  outbox và các điểm đứt được kiểm ở Mục~\ref{sec:issue-connection}.
+\end{itemize}
+
+\subsubsection*{QA-03 -- Bảo mật và chống phát lại mã QR}
+
+\begin{itemize}
+    \item \textbf{NFR liên quan:} NFR-SEC-01.
+
+    \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ thể
+    gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
+
+    \item \textbf{Stimulus:} Thành phần xác thực tiếp nhận mã QR,
+    bao gồm trường hợp mã bị sửa đổi, giả mạo chữ ký, phát lại
+    hoặc nằm ngoài giới hạn sai lệch thời gian cho phép.
+
+    \item \textbf{Environment:} Hệ thống hoạt động bình thường;
+    kiosk được phân phối khóa công khai để xác minh chữ ký QR
+    cục bộ. Khi kết nối LAN còn hoạt động, kiosk có thể gửi yêu
+    cầu claim mã đến edge để kiểm tra trạng thái sử dụng giữa
+    các kiosk.
+
+    \item \textbf{Artifact:} Thành phần phát hành và xác thực mã QR,
+    cơ chế quản lý phiên bản khóa, kiểm tra thời hạn mã và dịch vụ
+    claim mã tại edge.
+
+    \item \textbf{Response:} Hệ thống xác minh chữ ký Ed25519,
+    thời gian hiệu lực và phiên bản khóa trước khi chấp nhận mã.
+    Khi LAN còn hoạt động, kiosk gửi yêu cầu
+    \texttt{POST /api/kiosk/scan-claims} đến edge. Nếu mã đã được
+    claim trước đó, edge từ chối yêu cầu với mã lỗi
+    \texttt{409 code-already-used}.
+
+    Nếu edge không phản hồi trong 800 ms, xảy ra lỗi kết nối
+    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk quyết
+    định theo kết quả xác minh cục bộ đã thực hiện trước đó
+    (chữ ký và thời hạn mã, bằng khóa công khai đã lưu). Nếu
+    mã hợp lệ theo kết quả đó,
+    kiosk mở cổng theo chính sách fail-open mà không chờ edge
+    phản hồi. Trong trường hợp nhiều kiosk cùng mất kết nối
+    và chấp nhận một mã, core phát hiện các sự kiện sử dụng
+    trùng thông qua bộ khóa
+    (\texttt{employeeId}, \texttt{timeStep}, \texttt{nonce})
+    sau khi dữ liệu được đồng bộ và ghi nhận dấu vết kiểm toán
+    tương ứng.
+
+    \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị
+    sửa đổi, chữ ký không hợp lệ, mã hết hạn, mã phát lại,
+    phiên bản khóa và trạng thái thiết bị. Chu kỳ làm mới mã
+    là 30 giây, với dung sai thời gian $\pm 1$ chu kỳ.
+    Kiểm tra phản hồi claim của edge, bao gồm trường hợp mã
+    đã được sử dụng và trường hợp edge không phản hồi trong
+    thời hạn 800 ms. Kết quả được đối chiếu thông qua phản hồi
+    của kiosk, edge và dữ liệu ghi nhận tại core.
+\end{itemize}
+
+\subsubsection*{QA-04 -- Kiểm soát truy cập và ghi nhật ký kiểm toán}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-AUTH-01.
+  \item \textbf{Source:} Người dùng hoặc quản trị viên thực hiện
+  thao tác trong hệ thống.
+  \item \textbf{Stimulus:} Người dùng yêu cầu truy cập chức năng
+  hoặc tài nguyên, bao gồm trường hợp không có quyền phù hợp; một
+  thao tác thuộc phạm vi kiểm toán được thực hiện.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường, các
+  vai trò và quyền hạn đã được cấu hình, chức năng ghi nhật ký
+  kiểm toán được bật.
+  \item \textbf{Artifact:} Cơ chế kiểm tra quyền truy cập, các chức
+  năng được bảo vệ và thành phần ghi, lưu trữ nhật ký kiểm toán.
+  \item \textbf{Response:} Hệ thống cho phép thao tác khi người dùng
+  có quyền phù hợp và từ chối truy cập trái quyền. Các thao tác
+  thuộc phạm vi kiểm toán được ghi nhận để phục vụ tra cứu.
+  \item \textbf{Response Measure:} Kiểm thử các trường hợp được
+  phép và bị từ chối theo ma trận vai trò--quyền hạn; không phát
+  sinh thay đổi dữ liệu trái phép. Đối chiếu các thao tác kiểm thử
+  với nhật ký để xác nhận các sự kiện thuộc phạm vi kiểm toán
+  được ghi nhận và có thể tra cứu.
+\end{itemize}
+
+\subsubsection*{QA-05 -- Sẵn sàng dữ liệu cho HR/Payroll}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-HR-01.
+  \item \textbf{Source:} Hệ thống HR/Payroll hoặc bộ phận phụ trách
+  đối soát dữ liệu chấm công.
+  \item \textbf{Stimulus:} Đến thời điểm tổng hợp và cung cấp dữ
+  liệu chấm công của kỳ để phục vụ đối soát và tính lương.
+  \item \textbf{Environment:} Cuối kỳ chấm công, hệ thống thực hiện
+  tổng hợp và chuyển dữ liệu theo cơ chế tích hợp đã thống nhất.
+  \item \textbf{Artifact:} Tiến trình tổng hợp dữ liệu và thành phần
+  xuất hoặc truyền dữ liệu sang HR/Payroll.
+  \item \textbf{Response:} Hệ thống hoàn thành việc chuẩn bị và
+  cung cấp dữ liệu của kỳ cần đối soát. Nếu truyền dữ liệu thất
+  bại, lỗi được phát hiện và xử lý lại theo cơ chế tích hợp.
+  \item \textbf{Response Measure:} Dữ liệu phải sẵn sàng trước
+  12:00 ngày đầu tháng. Đối chiếu số lượng và nội dung bản ghi
+  giữa hệ thống nguồn và dữ liệu HR/Payroll nhận được; kiểm tra
+  khả năng phát hiện và xử lý lỗi truyền dữ liệu.
+\end{itemize}
+
+\subsubsection*{QA-06 -- Bảo vệ dữ liệu cá nhân}
+
+\begin{itemize}
+  \item \textbf{NFR liên quan:} NFR-PRIV-01.
+  \item \textbf{Source:} Người dùng nội bộ hoặc nhân viên (chủ thể dữ liệu).
+  \item \textbf{Stimulus:} Yêu cầu tra cứu hoặc xử lý dữ liệu cá nhân, kể cả từ tài khoản không đủ quyền hoặc vượt phạm vi.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường; phạm vi dữ liệu, mục đích xử lý và ma trận phân quyền đã được cấu hình.
+  \item \textbf{Artifact:} API quản lý nhân sự, dịch vụ xử lý dữ liệu cá nhân, cơ sở dữ liệu và cơ chế RBAC.
+  \item \textbf{Response:} Chỉ trả dữ liệu trong phạm vi được cấp; từ chối yêu cầu trái quyền và ghi audit log.
+  \item \textbf{Response Measure:} Kiểm thử truy cập hợp lệ và trái quyền: không tài khoản nào lấy được dữ liệu ngoài phạm vi. Căn cứ pháp lý (Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, Nghị định 356/2025/NĐ-CP) và tiêu chí tuân thủ ở Mục~\ref{subsec:personal-data-compliance}.
+\end{itemize}

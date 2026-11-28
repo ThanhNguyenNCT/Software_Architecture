@@ -1,0 +1,57 @@
+% Phụ lục chi tiết (rút gọn báo cáo M2, 29/11/2026). Nội dung chuyển từ phần chính, giữ nguyên \label.
+% Chuyển từ Mục 7.4 (07-physical-architecture.tex): môi trường demo và sơ đồ triển khai demo.
+\section{Môi trường demo (Milestone 2)}\label{subsec:physical-demo}
+
+Bản demo dùng một laptop và hai điện thoại cùng một mạng Wi-Fi (GT-08,
+RB-09). Laptop chạy toàn bộ phía server bằng Docker Compose theo
+\texttt{code/infra/docker-compose.yml}; lệnh
+\texttt{docker compose up -d -{}-build} bật mọi service của demo, kể cả
+hai service phục vụ file tĩnh \texttt{kiosk} và \texttt{web-portal}; chỉ
+edge thứ hai (profile \texttt{edge2}) và \texttt{hr-mock} (profile
+\texttt{hr}) phải bật riêng.
+Điện thoại A mở \texttt{web-portal}
+để hiện mã QR; điện thoại B chạy kiosk và quét bằng camera.
+Hình~\ref{fig:deployment-demo} là sơ đồ triển khai demo;
+Bảng~\ref{tab:demo-vs-real} so sánh với triển khai thật để tránh hiểu nhầm
+hai view này là một.
+
+\diagram{07-deployment-demo.png}{Sơ đồ triển khai môi trường demo}{fig:deployment-demo}{0.9}
+
+\begin{xltabular}{\textwidth}{|p{4.0cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Thành phần thật và thành phần trong demo}\label{tab:demo-vs-real}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Triển khai thật} & \textbf{Trong demo} \\ \hline
+  \endhead
+  Kiosk và máy quét & Kiosk là PWA chạy trên trình duyệt của điện thoại B, quét bằng camera điện thoại. Trình duyệt chỉ cho dùng camera và WebCrypto (xác minh chữ ký Ed25519) trên HTTPS, nên kiosk được phục vụ qua HTTPS trong LAN bằng chứng chỉ do mkcert cấp; điện thoại cài root CA của mkcert một lần. Outbox lưu trong IndexedDB của trình duyệt (BR-09). Kiosk xác thực với edge bằng API key riêng thay cho chứng chỉ thiết bị. \\ \hline
+  Điện thoại của nhân viên & Điện thoại A mở \texttt{web-portal} qua HTTPS, đăng nhập rồi hiện mã QR đổi mỗi 30 giây. \\ \hline
+  Bộ điều khiển cổng xoay & \texttt{turnstile-mock} (cổng 8081, chỉ mở trên laptop), theo hợp đồng \texttt{docs/api/turnstile-mock.yaml}. Laptop mở trang cổng cánh kính 3D; trang này nhận trạng thái cổng qua SSE và có thanh điều khiển để chỉnh độ trễ, tỉ lệ lỗi trong lúc demo. \\ \hline
+  Reverse proxy và DMZ & Không có DMZ. Một proxy nginx trên laptop kết thúc TLS và gom mọi thứ về cùng origin: \texttt{https://<IP-LAN>} tới \texttt{web-portal}, \texttt{https://<IP-LAN>:8443} tới kiosk; trong cả hai origin, \texttt{/api} tới \texttt{backend} và \texttt{/gates} tới \texttt{turnstile-mock}. Nhờ cùng origin, kiosk chạy HTTPS vẫn gọi được backend và mock mà không cần CORS. Proxy này không giới hạn số yêu cầu như reverse proxy thật. \\ \hline
+  Edge server và server trung tâm & Một container \texttt{backend} chạy cả hai profile \texttt{core} và \texttt{edge}, đóng cả hai vai. Cổng 8080 chỉ mở trên laptop; điện thoại đi qua proxy. Hai vai dùng chung một PostgreSQL nhưng tách schema \texttt{core} và \texttt{edge}; mã của edge không đọc bảng của core. \\ \hline
+  Edge server thứ hai (Long An) & Chỉ chạy khi cần thử chặng edge $\rightarrow$ trung tâm: \texttt{docker compose -{}-profile edge2 up -d} thêm container \texttt{backend-edge2} cùng image, \texttt{SPRING\_PROFILES\_ACTIVE=edge}, mã nhà máy \texttt{LA} và PostgreSQL riêng (\texttt{postgres-edge2}). \\ \hline
+  RabbitMQ edge, RabbitMQ trung tâm, VPN & Một RabbitMQ chung cho mọi vai, nên không có Shovel và VPN. Exchange, queue và dead-letter queue giống triển khai thật (ADR-07). \\ \hline
+  HR/Payroll & Không hiện thực ở M2: gửi dữ liệu HR chỉ được mô tả trong báo cáo. \texttt{hr-mock} chỉ giữ chỗ trong compose (profile \texttt{hr}). \\ \hline
+  Máy chủ sao lưu & Không có; dữ liệu nằm trong volume Docker \texttt{pgdata} (và \texttt{pgdata-edge2}). \\ \hline
+\end{xltabular}
+
+Demo phải tạo được lỗi để thử các luồng ngoại lệ:
+\begin{itemize}
+  \item \texttt{turnstile-mock} đổi được độ trễ và tỉ lệ lỗi khi đang chạy.
+    Độ trễ trên 1 giây giả lập cổng không phản hồi kịp (UC-20, E6); tỉ lệ
+    lỗi bằng 1 giả lập cổng hỏng hẳn. Mock mở cổng đúng một lần cho mỗi
+    \texttt{eventId}, nên kiosk gọi lại không làm cổng mở hai lần (ADR-04).
+  \item Mất kết nối giả lập chủ yếu bằng \texttt{docker compose stop backend}
+    trong lúc quét. Proxy trả 502 hoặc 504, kiosk coi là mất kết nối, ghi
+    outbox và vẫn mở cổng; \texttt{docker compose start backend} thì kiosk
+    gửi lại outbox (UC-22, UC-23). Dừng riêng \texttt{rabbitmq} để thử chặng
+    edge $\rightarrow$ trung tâm.
+\end{itemize}
+
+Demo không thay thế kiểm thử trên hạ tầng thật. Kết quả đo hiệu năng trên
+laptop không đại diện cho tải của hai nhà máy trên phần cứng thật. Vì core và
+edge chạy chung một container, \texttt{stop backend} tắt cả hai vai cùng lúc;
+trường hợp chỉ mất server trung tâm mà edge vẫn chạy được thử bằng edge thứ
+hai (profile \texttt{edge2}). Shovel qua VPN chưa được thử vì demo chỉ có một
+RabbitMQ.

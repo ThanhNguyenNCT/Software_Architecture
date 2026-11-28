@@ -2,25 +2,28 @@
 % MỤC 2 — FUNCTIONAL REQUIREMENTS                   Phụ trách: TV2
 % Task: T08, T09, T17  ·  Hạn: danh sách UC 14/10 (G1), đủ đặc tả 17/10 (G2)  ·  ~7 trang
 % Dùng usecasespec trong config/macros.tex; mẫu tại templates/usecase-template.tex.
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập): đặc tả UC chuyển sang appendix-requirements.tex, bỏ user stories.
 % =============================================================================
 \section{Yêu cầu chức năng}
 \label{sec:functional-requirements}
 
-Mục này đặc tả yêu cầu chức năng theo năm nhóm của đề bài
+Mục này liệt kê yêu cầu chức năng theo năm nhóm của đề bài
 (Bảng~\ref{tab:scope-in}) và sáu chức năng nhóm bổ sung
-(Mục~\ref{subsec:scope}). Mỗi yêu cầu có mã FR và được hiện thực bằng
-một use case. Use case dẫn chiếu actor ở Bảng~\ref{tab:actors}, giả định
-GT-xx và ràng buộc RB-xx ở Mục~\ref{subsec:assumptions}, NFR ở
-Bảng~\ref{tab:nfr-list}. Các quy tắc nghiệp vụ dùng chung giữa nhiều use
-case được gom ở Mục~\ref{subsec:business-rules} và dẫn chiếu bằng mã BR-xx.
+(Mục~\ref{subsec:scope}). Mỗi yêu cầu có mã FR và được đặc tả bằng
+use case ở cột cuối. Đặc tả đầy đủ của 21 use case (luồng chính, luồng thay thế,
+ngoại lệ, tiền và hậu điều kiện) nằm ở Phụ lục~\ref{sec:uc-specs}. Quy
+tắc nghiệp vụ dùng chung giữa nhiều use case được gom ở
+Mục~\ref{subsec:business-rules} và dẫn chiếu bằng mã BR-xx; giả định
+GT-xx và ràng buộc RB-xx ở Phụ lục~\ref{subsec:assumptions}, NFR ở
+Bảng~\ref{tab:nfr-list}.
 
 \subsection{Sơ đồ use case tổng quát}
 \diagram{02-usecase-overview.png}{Sơ đồ use case tổng quát}{fig:usecase-overview}{0.8}
 
-Hai hệ thống bên ngoài là actor phụ. Turnstile Control System nhận lệnh
-mở cổng trong UC-20 và UC-12. HR/Payroll System nhận dữ liệu chấm công
-và có thể tự lấy lại dữ liệu trong UC-33. UC-20 luôn gọi UC-21; UC-22 mở
-rộng UC-20 khi kiosk không gửi được sự kiện lên server.
+UC-20 luôn gọi UC-21; UC-22 mở
+rộng UC-20 khi kiosk không gửi được sự kiện lên server. UC-20 nằm trên
+đường quét và phải đáp ứng NFR-PER-01; UC-22 và UC-23 bảo đảm
+NFR-DUR-01.
 
 \subsection{Danh sách yêu cầu chức năng}
 \label{subsec:fr-list}
@@ -35,7 +38,7 @@ rộng UC-20 khi kiosk không gửi được sự kiện lên server.
   \endhead
   \rowcolor{gray!10}\multicolumn{3}{|l|}{\textbf{1. Quản lý người dùng và mã QR}} \\ \hline
   FR-1.1 & Hiển thị mã QR động của nhân viên trên ứng dụng di động và web portal, đổi mã mỗi 30 giây. & UC-01 \\ \hline
-  FR-1.2 & HR/người quản lý hoặc kiểm soát được cấp quyền xác minh trực tiếp thông tin nhân viên và in QR tạm tại điểm quét; không gửi qua email. Mã hết hạn sau 24 giờ. & UC-02 \\ \hline
+  FR-1.2 & HR hoặc người được cấp quyền xác minh trực tiếp thông tin nhân viên rồi in QR tạm tại điểm quét; không gửi qua email. Mã hết hạn sau 24 giờ. & UC-02 \\ \hline
   FR-1.3 & Quản lý hồ sơ nhân viên và tài khoản: tạo, sửa, khóa, mở khóa, đánh dấu nghỉ việc. & UC-03 \\ \hline
   FR-1.4 & Cấp, khóa và thu hồi chứng danh QR; thông báo danh sách thu hồi xuống kiosk. & UC-04 \\ \hline
   FR-1.5 & Đăng nhập bằng tài khoản nội bộ, đăng xuất và quản lý phiên; không tích hợp SSO. & UC-05 \\ \hline
@@ -62,6 +65,9 @@ rộng UC-20 khi kiosk không gửi được sự kiện lên server.
   FR-5.3 & Cấu hình tham số hệ thống, tích hợp và giám sát trạng thái tích hợp với hệ thống bên ngoài. & UC-42 \\ \hline
 \end{xltabular}
 
+FR-4.3 (UC-32) đã loại khỏi phạm vi nên không còn trong bảng; các mã
+khác giữ nguyên.
+
 \subsection{Quy tắc nghiệp vụ dùng chung}
 \label{subsec:business-rules}
 
@@ -75,7 +81,7 @@ rộng UC-20 khi kiosk không gửi được sự kiện lên server.
   \endhead
   BR-01 & Mã QR động có dạng \texttt{v1.<payload>.<chữ ký>} (base64url). Payload 18 byte gồm \texttt{employeeId}, số thứ tự chu kỳ 30 giây (\texttt{timeStep}), phiên bản khóa (\texttt{keyVersion}) và \texttt{nonce} ngẫu nhiên 8 byte. Core Service ký Ed25519 bằng private key; kiosk chỉ giữ public key theo \texttt{keyVersion} và tự xác minh, không gọi server. Mã không chứa họ tên hay thông tin liên lạc (GT-01). Định dạng chi tiết: \ghsrc{docs/api/qr-format.md}{qr-format.md}. & UC-01, UC-20 \\ \hline
   BR-02 & Kiosk chấp nhận \texttt{timeStep} bằng chu kỳ hiện tại hoặc lệch $\pm$1 chu kỳ. Một mã có hiệu lực tối đa 90 giây. & UC-20 \\ \hline
-  BR-03 & Mỗi mã chỉ được chấp nhận một lần. Kiosk lưu \texttt{nonce} của các mã đã chấp nhận trong cửa sổ 90 giây và từ chối lần quét lại. Khi LAN còn hoạt động, kiosk claim mã tại edge server trước khi mở cổng, nên kiosk khác của cùng nhà máy từ chối mã đã claim. Mất LAN thì kiosk vẫn chấp nhận; cùng một mã được chấp nhận ở hai kiosk khác nhau thì server phát hiện khi nhận sự kiện theo \texttt{(employeeId, timeStep, nonce)}, gắn cờ và cảnh báo (rủi ro đã nêu ở Mục~\ref{subsec:assumptions}). & UC-20, UC-23 \\ \hline
+  BR-03 & Mỗi mã chỉ được chấp nhận một lần. Kiosk lưu \texttt{nonce} của các mã đã chấp nhận trong cửa sổ 90 giây và từ chối lần quét lại. Khi LAN còn hoạt động, kiosk claim mã tại edge server trước khi mở cổng, nên kiosk khác của cùng nhà máy từ chối mã đã claim. Mất LAN thì kiosk vẫn chấp nhận; cùng một mã được chấp nhận ở hai kiosk khác nhau thì server phát hiện khi nhận sự kiện theo \texttt{(employeeId, timeStep, nonce)}, gắn cờ và cảnh báo (rủi ro đã nêu ở Phụ lục~\ref{subsec:assumptions}). & UC-20, UC-23 \\ \hline
   BR-04 & Mã QR tạm chỉ được cấp và in tại điểm quét sau khi nhân viên khai báo đầy đủ thông tin và được HR/người phụ trách có quyền xác minh trực tiếp; không gửi mã qua email. Mã có thời hạn 24 giờ, dùng được nhiều lượt trong thời hạn và vẫn chịu anti-passback. Cấp mã tạm mới thì mã tạm cũ của cùng nhân viên bị thu hồi (GT-02). & UC-02, UC-20 \\ \hline
   BR-05 & Hướng vào hoặc ra của sự kiện lấy theo làn của kiosk, khai báo khi đăng ký kiosk. Kiosk không hỏi server để xác định hướng (GT-03). & UC-10, UC-20 \\ \hline
   BR-06 & Anti-passback: không chấp nhận hai lượt cùng hướng liên tiếp của một nhân viên tại cùng nhà máy. Kiosk từ chối khi phát hiện trên dữ liệu nó có. Vi phạm giữa các kiosk khác nhau được server phát hiện sau khi nhận sự kiện. & UC-21 \\ \hline
@@ -87,70 +93,9 @@ rộng UC-20 khi kiosk không gửi được sự kiện lên server.
   BR-12 & Mỗi lần gửi HR/Payroll là một lô có mã \texttt{batchId} gồm kỳ, nhà máy và số phiên bản. Gửi lại cùng \texttt{batchId} không tạo dữ liệu trùng phía nhận. HR/Payroll xác nhận bằng số bản ghi và checksum của lô. & UC-33 \\ \hline
   BR-13 & Sau khi HR/Payroll xác nhận lô, dữ liệu kỳ đó bị khóa. Sự kiện quét thực tế đến muộn qua đồng bộ outbox được gửi bằng lô bổ sung có số phiên bản tăng dần; không nhập bù giờ công thủ công. & UC-23, UC-33 \\ \hline
   BR-14 & Mọi truy cập dữ liệu bị giới hạn theo vai trò và phạm vi dữ liệu: bản thân, bộ phận, nhà máy hoặc toàn công ty (Bảng~\ref{tab:actors}). & Tất cả \\ \hline
-  BR-15 & Audit log chỉ được ghi thêm, không có chức năng sửa hay xóa. Thời hạn lưu theo chính sách lưu trữ ở Mục~\ref{subsec:personal-data-compliance}. & UC-34 và các UC có thao tác ghi \\ \hline
+  BR-15 & Audit log chỉ được ghi thêm, không có chức năng sửa hay xóa. Thời hạn lưu do TMC quy định (Mục~\ref{subsec:personal-data-compliance}). & UC-34 và các UC có thao tác ghi \\ \hline
   BR-16 & Chứng danh bị khóa hoặc thu hồi được đưa vào danh sách thu hồi. Danh sách được đẩy xuống mọi kiosk của nhà máy; kiosk từ chối \texttt{employeeId} có trong danh sách. & UC-04, UC-20 \\ \hline
 \end{xltabular}
-
-% =============================================================================
-% 1. QUẢN LÝ NGƯỜI DÙNG VÀ MÃ QR
-% =============================================================================
-\subsection{Quản lý người dùng và mã QR}
-Nhóm này quản lý tài khoản, hồ sơ nhân viên và chứng danh QR, và cho nhân
-viên lấy mã QR để qua cổng.
-
-\input{sections/uc/UC-01}
-\input{sections/uc/UC-02}
-\input{sections/uc/UC-03}
-\input{sections/uc/UC-04}
-\input{sections/uc/UC-05}
-
-% =============================================================================
-% 2. QUẢN LÝ TRẠM CỔNG
-% =============================================================================
-\subsection{Quản lý trạm cổng}
-Nhóm này quản lý kiosk và cổng xoay tại hai nhà máy, theo dõi trạng thái
-và xử lý trường hợp phải mở cổng bằng tay.
-
-\input{sections/uc/UC-10}
-\input{sections/uc/UC-13}
-\input{sections/uc/UC-11}
-\input{sections/uc/UC-12}
-
-% =============================================================================
-% 3. GHI NHẬN SỰ KIỆN CHẤM CÔNG
-% =============================================================================
-\subsection{Ghi nhận sự kiện chấm công}
-Đây là nhóm chức năng cốt lõi. UC-20 nằm trên đường quét và phải đáp ứng
-NFR-PER-01; UC-22 và UC-23 bảo đảm NFR-DUR-01.
-
-\input{sections/uc/UC-20}
-\input{sections/uc/UC-21}
-\input{sections/uc/UC-22}
-\input{sections/uc/UC-23}
-
-% =============================================================================
-% 4. BÁO CÁO VÀ AUDIT
-% =============================================================================
-\subsection{Báo cáo và audit}
-Nhóm này tổng hợp dữ liệu chấm công, xử lý sai sót, chốt kỳ và gửi dữ liệu
-sang HR/Payroll.
-
-\input{sections/uc/UC-30}
-\input{sections/uc/UC-31}
-\input{sections/uc/UC-33}
-\input{sections/uc/UC-34}
-\input{sections/uc/UC-35}
-
-% =============================================================================
-% 5. QUẢN TRỊ HỆ THỐNG
-% =============================================================================
-\subsection{Quản trị hệ thống}
-Nhóm này cho quản trị viên cấu hình phân quyền, ca làm việc và tham số
-vận hành.
-
-\input{sections/uc/UC-40}
-\input{sections/uc/UC-41}
-\input{sections/uc/UC-42}
 
 % =============================================================================
 % YÊU CẦU CHỨC NĂNG BỔ SUNG
@@ -174,35 +119,4 @@ sáu chức năng nhóm bổ sung và use case đặc tả từng chức năng.
   Mở cổng thủ công & Bảo vệ mở cổng khi kiosk hoặc cổng lỗi, khẩn cấp; bắt buộc lý do (BR-07). & Cổng phải thông suốt khi thiết bị lỗi, nhưng mọi lần mở ngoài quy trình đều truy vết được. & UC-12 \\ \hline
   Quản lý ca làm việc & Khai báo giờ ca, ngưỡng đi trễ, về sớm, ca qua đêm (BR-11). & Báo cáo cần phân biệt đi trễ, về sớm; ca đêm cắt qua nửa đêm. & UC-41, UC-30 \\ \hline
   Yêu cầu kiểm tra & Nhân viên gửi yêu cầu để HR đối chiếu dữ liệu và trả lời; không sửa lượt quét hoặc nhập bù giờ (BR-10). & Nhân viên có kênh kiểm tra dữ liệu của mình theo MT5 mà không tạo quyền sửa chấm công. & UC-35 \\ \hline
-\end{xltabular}
-
-% =============================================================================
-% USER STORIES
-% =============================================================================
-\subsection{User stories}
-\label{subsec:user-stories}
-Bảng~\ref{tab:user-stories} tóm tắt yêu cầu theo góc nhìn từng actor. Tiêu chí
-chấp nhận (AC) là điều kiện tối thiểu để nghiệm thu story; chi tiết nằm
-trong use case tương ứng.
-
-\begin{xltabular}{\textwidth}{|p{1.1cm}|>{\raggedright\arraybackslash}p{2.7cm}|X|X|>{\raggedright\arraybackslash}p{1.5cm}|}
-  \caption{Danh sách user stories}\label{tab:user-stories}\\
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Actor} & \textbf{User story} & \textbf{Tiêu chí chấp nhận} & \textbf{UC} \\ \hline
-  \endfirsthead
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Actor} & \textbf{User story} & \textbf{Tiêu chí chấp nhận} & \textbf{UC} \\ \hline
-  \endhead
-  US-01 & Employee & Là nhân viên, tôi muốn mở app là thấy mã QR để qua cổng mà không phải thao tác thêm. & Mã hiện kèm đồng hồ đếm ngược 30 giây và tự làm mới. Ảnh chụp mã quá 90 giây bị kiosk từ chối. & UC-01 \\ \hline
-  US-02 & Employee & Là nhân viên, tôi muốn quét mã và qua cổng ngay. & Kiosk hiển thị kết quả và cổng mở trong $\le$ 2 giây kể cả khi mất kết nối tới server. & UC-20 \\ \hline
-  US-03 & Employee & Là nhân viên, tôi muốn xem lịch sử chấm công tháng của mình và báo khi thấy sai. & Chỉ thấy dữ liệu của bản thân. Gửi được yêu cầu kiểm tra kèm ngày và mô tả; nhận được kết quả xử lý. & UC-30, UC-35 \\ \hline
-  US-04 & HR Staff & Là nhân viên HR, tôi muốn cấp mã tạm cho nhân viên quên điện thoại. & Chỉ in mã khi nhân viên có mặt, khai báo đủ thông tin và được người có quyền xác minh tại điểm quét; mã hết hạn sau 24 giờ; mã cũ bị thu hồi; có audit. & UC-02 \\ \hline
-  US-06 & HR Staff & Là nhân viên HR, tôi muốn dữ liệu tháng trước đã có ở HR/Payroll trước 12:00 ngày 1. & Lô được gửi từ 00:30 ngày 1; HR/Payroll xác nhận số bản ghi khớp; nếu lỗi thì có cảnh báo và tự lấy lại được qua API. & UC-33 \\ \hline
-  US-07 & Production Supervisor & Là quản lý sản xuất, tôi muốn biết ai có mặt và ai đi trễ trong ca của bộ phận. & Báo cáo lọc theo ca và bộ phận được giao; không thấy bộ phận khác. & UC-30 \\ \hline
-  US-08 & Security Guard & Là bảo vệ, tôi muốn mở cổng bằng tay khi kiosk lỗi. & Bắt buộc chọn lý do; không tạo sự kiện chấm công; có bản ghi audit. & UC-12 \\ \hline
-  US-09 & Security Guard & Là bảo vệ, tôi muốn biết ngay khi kiosk hoặc cổng mất kết nối. & Trạng thái chuyển offline và có cảnh báo trong vòng 1 phút sau khi mất heartbeat. & UC-11 \\ \hline
-  US-10 & System Administrator & Là quản trị viên, tôi muốn đăng ký kiosk mới và gán cho nhà máy. & Kiosk chỉ nhận quét sau khi được kích hoạt và gán nhà máy, làn. & UC-10, UC-13 \\ \hline
-  US-11 & System Administrator & Là quản trị viên, tôi muốn khai báo ca, kể cả ca qua đêm. & Ca qua đêm được tính vào ngày bắt đầu ca; thay đổi chỉ có hiệu lực từ hôm nay trở đi và có audit. & UC-41 \\ \hline
-  US-12 & System Administrator & Là quản trị viên, tôi muốn phân quyền theo vai trò và phạm vi dữ liệu. & Thao tác ngoài quyền bị từ chối và ghi log; mọi thay đổi quyền có audit. & UC-40 \\ \hline
-  US-13 & Executive Management & Là lãnh đạo, tôi muốn xem tỷ lệ chuyên cần của hai nhà máy. & Dashboard tổng hợp theo nhà máy, bộ phận; không hiện dữ liệu cá nhân nếu không được cấp quyền riêng. & UC-30 \\ \hline
 \end{xltabular}

@@ -2,62 +2,45 @@
 % MỤC 1 — BỐI CẢNH HỆ THỐNG                         Phụ trách: TV1
 % Task: T05, T06, T07  ·  Hạn nháp: 14/10/2026 (mốc G1)  ·  ~5 trang
 % M2: T51 (cập nhật cho M2, GT-01/03/04/08, rủi ro, mục tiêu M2, lộ trình đọc)
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
 \section{Bối cảnh hệ thống}
 
 \subsection{Giới thiệu doanh nghiệp và bài toán}
 \label{subsec:introduction}
 
-Công ty Cổ phần Sản xuất TMC hoạt động trong lĩnh vực sản xuất, có hai
-nhà máy: Bình Dương với khoảng 800 nhân viên và Long An với khoảng 600
-nhân viên. Công ty cần một hệ thống kiểm soát việc ra vào nơi làm việc
-của nhân viên, đồng thời lập được báo cáo chấm công hằng tháng.
+Công ty Cổ phần Sản xuất TMC có hai nhà máy: Bình Dương với khoảng 800
+nhân viên và Long An với khoảng 600 nhân viên. Công ty cần một hệ thống
+kiểm soát việc ra vào nơi làm việc của nhân viên và lập được báo cáo
+chấm công hằng tháng.
 
-Nhân viên được nhận diện bằng mã QR. Mỗi nhân viên có điện thoại cá
-nhân, truy cập được ứng dụng di động, web portal hoặc email của công ty
-để hiển thị mã. Khi nhân viên qua cổng, máy quét đọc mã và gửi tín hiệu
-tới bộ điều khiển cổng xoay để mở cổng. Mỗi lượt vào hoặc ra được ghi
-thành một giao dịch chấm công.
+Nhân viên được nhận diện bằng mã QR hiển thị trên điện thoại cá nhân,
+qua ứng dụng di động hoặc web portal. Khi nhân viên qua cổng, máy quét
+đọc mã và gửi tín hiệu tới bộ điều khiển cổng xoay để mở cổng. Mỗi lượt
+vào hoặc ra được ghi thành một giao dịch chấm công. TMC đã có hệ thống
+HR/Payroll và hệ thống cổng xoay, cả hai đều cung cấp API. Dữ liệu chấm
+công phải được chuyển sang HR/Payroll và sẵn sàng để đối soát trước
+12:00 ngày 1 mỗi tháng.
 
-Hệ thống mới không đứng riêng. TMC đã có hệ thống HR/Payroll và hệ
-thống cổng xoay, cả hai đều cung cấp API. Dữ liệu chấm công phải được
-chuyển sang HR/Payroll qua API và sẵn sàng để đối soát trước 12:00 ngày 1
-mỗi tháng. Việc mở và đóng cổng cho từng lượt đi qua API của hệ thống
-cổng xoay.
+Bài toán khó nhất nằm ở lúc đổi ca: mỗi nhà máy có khoảng 800 lượt qua
+cổng trong 30 phút, kiosk phải phản hồi trong 2 giây và không được mất
+bản ghi vì dữ liệu dùng để tính lương. Hệ thống còn xử lý dữ liệu cá
+nhân của khoảng 1.400 nhân viên nên phải phân quyền theo vai trò, ghi
+audit và tuân thủ quy định về bảo vệ dữ liệu cá nhân.
 
-Bài toán khó nhất nằm ở lúc đổi ca. Mỗi nhà máy có khoảng 800 lượt qua
-cổng trong 30 phút, và kiosk phải phản hồi trong 2 giây để không gây ùn
-tắc. Dữ liệu chấm công dùng để tính lương nên không được mất bản ghi.
-Hệ thống còn xử lý dữ liệu cá nhân của khoảng 1.400 nhân viên, nên phải
-phân quyền theo vai trò, ghi audit và tuân thủ quy định về bảo vệ dữ
-liệu cá nhân.
-
-Đề bài chia dự án thành hai milestone. M1 gồm phân tích yêu cầu và
-thiết kế kiến trúc. M2 hoàn thiện thiết kế, hiện thực ít nhất một
-module và kiểm thử. Báo cáo này là bản M2: các Mục~1--10 giữ cấu trúc
-của M1 và được sửa lại theo thiết kế mới, các mục mới của M2 đặt sau
-Mục~10 để số mục cũ không đổi. Người đọc đã biết bản M1 có thể đọc theo
-lộ trình sau:
-\begin{itemize}
-  \item Mục~1--10: yêu cầu và kiến trúc. Thay đổi lớn nhất so với M1 là
-    mã QR ký bằng Ed25519 thay cho HMAC (GT-01, GT-03) và việc xử lý mất
-    kết nối trở thành yêu cầu bắt buộc (GT-04).
-  \item Mục~\ref{sec:views}: các view kiến trúc (module, component and
-    connector, allocation) của hệ thống đã hiện thực.
-  \item Mục~\ref{sec:issue-connection} và Mục~\ref{sec:issue-qr}: giải
-    pháp cho hai Issue của đề M2, mất kết nối khi đang xử lý giao dịch và
-    mã QR bị lộ.
-  \item Mục~\ref{sec:implementation}: phạm vi module đã hiện thực, cách
-    chạy và kết quả kiểm thử.
-\end{itemize}
-Các mục tiếp theo của Mục~1 nêu mục tiêu, phạm vi, các bên liên quan,
-hệ thống bên ngoài, giả định và ràng buộc, và sơ đồ ngữ cảnh.
+Báo cáo này là bản M2. So với M1, mã QR ký bằng Ed25519 thay cho HMAC
+và xử lý mất kết nối là yêu cầu bắt buộc. Phần mới của M2 gồm các view
+kiến trúc (Mục~\ref{sec:views}), hai Issue
+(Mục~\ref{sec:issue-connection}, \ref{sec:issue-qr}) và module đã hiện
+thực (Mục~\ref{sec:implementation}).
 
 \subsection{Mục tiêu dự án}
 \label{subsec:goals}
 
-Dự án có năm mục tiêu. Mỗi mục tiêu gắn với một chỉ số kiểm chứng được
-khi nghiệm thu. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi tiết và cách đo.
+Dự án có năm mục tiêu, mỗi mục tiêu gắn với một chỉ số kiểm chứng được
+khi nghiệm thu. Chỉ tiêu tải chi tiết nằm ở Mục~\ref{subsec:quantitative-load}.
+Yêu cầu bảo vệ dữ liệu cá nhân được trình bày ở
+Mục~\ref{subsec:personal-data-compliance}.
 
 \begin{table}[H]
   \centering
@@ -73,7 +56,7 @@ khi nghiệm thu. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi ti�
     MT2 & Kiosk trả kết quả quét đủ nhanh để không gây ùn tắc lúc đổi ca. &
       Thời gian phản hồi tại kiosk $\le$ 2 giây với tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. \\ \hline
     MT3 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. &
-      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở máy chủ trung tâm. Không có bản ghi trùng. \\ \hline
+      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở server trung tâm. Không có bản ghi trùng. \\ \hline
     MT4 & Dữ liệu chấm công hằng tháng của cả hai nhà máy được chuyển sang hệ thống HR/Payroll qua API. &
       Dữ liệu tháng trước sẵn sàng để đối soát trước 12:00 ngày 1 mỗi tháng; HR/Payroll xác nhận đã nhận đủ. \\ \hline
     MT5 & Chỉ người có quyền mới xem hoặc sửa được dữ liệu; mọi thay đổi đều truy vết được. &
@@ -81,41 +64,35 @@ khi nghiệm thu. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi ti�
   \end{tabularx}
 \end{table}
 
-Đề bài còn yêu cầu bảo vệ dữ liệu cá nhân của nhân viên. Mục~1 không
-đặt chỉ số riêng cho yêu cầu này. Văn bản pháp lý áp dụng đang được
-kiểm tra; chỉ tiêu cụ thể nằm ở Mục~3.
-
-\subsubsection{Mục tiêu của M2}
-
-M2 không đổi năm mục tiêu trên. Đề M2 thêm bốn việc cụ thể, mỗi việc
-được kiểm chứng ở một mục của báo cáo:
+M2 giữ năm mục tiêu trên và thêm bốn việc:
 \begin{itemize}
-  \item Hiện thực module ghi nhận sự kiện chấm công: điện thoại hiển thị
-    mã QR có chữ ký, kiosk kiểm tra mã ngay tại cổng, gọi API cổng xoay
-    (mock) và đồng bộ sự kiện về server. Module này phục vụ MT1, MT2 và
-    MT3. Kết quả ở Mục~\ref{sec:implementation}.
-  \item Giải quyết Issue 1 (mất kết nối khi đang xử lý giao dịch): không
-    mất và không ghi trùng sự kiện khi mạng đứt ở bất kỳ bước nào, đo
-    bằng kiểm thử ngắt kết nối tại từng điểm đứt
-    (Mục~\ref{sec:issue-connection}).
-  \item Giải quyết Issue 2 (mã QR bị lộ): kiosk không giữ khóa ký, mã bị
-    chụp lại hoặc giả chữ ký đều bị từ chối, kiosk bị mất có thể thu hồi
+  \item Hiện thực module ghi nhận sự kiện chấm công, phục vụ MT1--MT3
+    (Mục~\ref{sec:implementation}).
+  \item Giải quyết Issue 1: không mất và không ghi trùng sự kiện khi
+    mạng đứt ở bất kỳ bước nào (Mục~\ref{sec:issue-connection}).
+  \item Giải quyết Issue 2: kiosk không giữ khóa ký, mã chụp lại hoặc
+    giả chữ ký đều bị từ chối, kiosk bị mất có thể thu hồi
     (Mục~\ref{sec:issue-qr}).
-  \item Bổ sung các view kiến trúc và chứng minh code tuân theo SOLID
+  \item Bổ sung các view kiến trúc và chứng minh code theo SOLID
     (Mục~\ref{sec:views} và Mục~\ref{sec:design-principles}).
 \end{itemize}
-Các chức năng còn lại trong phạm vi (gửi dữ liệu HR, báo cáo, quản trị)
-vẫn thuộc thiết kế nhưng ở M2 chỉ được mô tả, không hiện thực.
+Gửi dữ liệu HR, báo cáo và quản trị vẫn thuộc thiết kế nhưng ở M2 chỉ
+được mô tả, không hiện thực.
+
 
 \subsection{Phạm vi}
 \label{subsec:scope}
 
-\subsubsection{Trong phạm vi}
+Hệ thống phục vụ hai nhà máy Bình Dương và Long An. Bảng~\ref{tab:scope-in}
+liệt kê năm nhóm chức năng bắt buộc; sáu chức năng nhóm bổ sung ở
+Bảng~\ref{tab:fr-bo-sung}.
 
-Hệ thống phục vụ hai nhà máy của TMC: Bình Dương (khoảng 800 nhân viên)
-và Long An (khoảng 600 nhân viên). Đề bài nêu năm nhóm chức năng bắt
-buộc, liệt kê trong Bảng~\ref{tab:scope-in}. Mục~2 đặc tả use case
-của từng nhóm.
+Ngoài phạm vi gồm quản lý khách và tính lương (do đề bài loại trừ), cùng
+các điểm nhóm tự giới hạn: nhập bù, sửa giờ hay duyệt điều chỉnh chấm
+công thủ công; tích hợp SSO; nghiệp vụ nhân sự khác (hợp đồng, nghỉ
+phép, tăng ca, đánh giá); phần cứng và firmware cổng xoay, kể cả cơ chế
+mở cổng khi thoát hiểm; sinh trắc học hoặc thẻ từ; kiểm soát ra vào bên
+trong nhà máy.
 
 \begin{table}[H]
   \centering
@@ -134,234 +111,73 @@ của từng nhóm.
   \end{tabularx}
 \end{table}
 
-Đề bài cho phép đề xuất thêm yêu cầu. Nhóm bổ sung sáu chức năng dưới đây.
-Lý do và đặc tả chi tiết nằm ở Mục~2.
-\begin{itemize}
-  \item Mã QR động, đổi mỗi 30 giây và mỗi mã chỉ dùng một lần, để ảnh chụp màn hình không dùng lại được.
-  \item QR tạm chỉ được in tại điểm quét khi nhân viên khai báo đầy đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không gửi QR tạm qua email; mã hết hạn sau 24 giờ.
-  \item Chống quẹt hộ (anti-passback): không chấp nhận hai lượt vào liên tiếp của cùng một nhân viên tại cùng nhà máy.
-  \item Bảo vệ mở cổng thủ công, bắt buộc ghi lý do và lưu audit.
-  \item Khai báo ca làm việc để báo cáo phân biệt đi trễ, về sớm và ca qua đêm.
-  \item Nhân viên gửi yêu cầu kiểm tra dữ liệu chấm công; HR đối chiếu và trả lời, không thêm lượt hoặc sửa giờ công.
-\end{itemize}
-
-\subsubsection{Ngoài phạm vi}
-
-Hai mục đầu do đề bài loại trừ. Các mục còn lại do nhóm xác định để
-giới hạn trách nhiệm của hệ thống.
-\begin{itemize}
-  \item Quản lý khách (visitor management).
-  \item Tính lương. HR/Payroll tính lương. Hệ thống chỉ xuất dữ liệu chấm công.
-  \item Nhập bù, sửa giờ hoặc duyệt điều chỉnh chấm công thủ công; tích hợp SSO.
-  \item Nghiệp vụ nhân sự khác: hợp đồng, nghỉ phép, đăng ký và duyệt tăng ca, đánh giá nhân viên. Các nghiệp vụ này vẫn nằm ở hệ thống HR hiện có.
-  \item Phần cứng và firmware cổng xoay, gồm cơ chế mở cổng khi thoát hiểm. Hệ thống chỉ gửi lệnh qua API mà hệ thống cổng xoay cung cấp.
-  \item Nhận diện bằng sinh trắc học (vân tay, khuôn mặt) hoặc thẻ từ. Mã QR là phương thức nhận diện duy nhất.
-  \item Kiểm soát ra vào bên trong nhà máy, giữa các xưởng hay phòng. Phạm vi chỉ gồm cổng ra vào nhà máy.
-\end{itemize}
-
 \subsection{Stakeholder và actor}
 \label{subsec:stakeholders-actors}
 
-Báo cáo phân biệt hai khái niệm. \emph{Stakeholder} là cá nhân hoặc tổ
-chức có quyền lợi hay trách nhiệm liên quan đến hệ thống, kể cả khi
-không trực tiếp dùng nó. \emph{Actor} là vai trò tương tác trực tiếp
-với hệ thống. Actor xuất hiện trong use case.
+Stakeholder là bên có quyền lợi hay trách nhiệm với hệ thống, kể cả khi
+không trực tiếp dùng nó: ban giám đốc, phòng Nhân sự, nhân viên hai nhà
+máy, quản lý sản xuất, đội bảo vệ, bộ phận IT, đơn vị cung cấp
+HR/Payroll và cổng xoay, cơ quan quản lý về bảo vệ dữ liệu cá nhân.
+Mối quan tâm của từng bên ở Bảng~\ref{tab:stakeholders} (phụ lục).
 
-\subsubsection{Stakeholder}
-
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \caption{Stakeholder và mối quan tâm}
-  \label{tab:stakeholders}
-  \begin{tabularx}{\textwidth}{|p{3.6cm}|X|X|}
-    \hline
-    \rowcolor{gray!20}\textbf{Stakeholder} & \textbf{Quan tâm chính} & \textbf{Ảnh hưởng đến kiến trúc} \\ \hline
-    Ban giám đốc TMC & Chi phí đầu tư và vận hành; số liệu chuyên cần của hai nhà máy. & Ưu tiên triển khai on-premise, chi phí thấp; cần báo cáo tổng hợp toàn công ty. \\ \hline
-    Phòng Nhân sự & Dữ liệu chấm công đúng, đủ, kịp hạn chốt công. & Hạn 12:00 ngày 1; đối soát từ sự kiện quét thực tế; không nhập bù chấm công thủ công. \\ \hline
-    Nhân viên hai nhà máy & Qua cổng nhanh, không bị ghi sai công; thông tin cá nhân không bị lộ. & Phản hồi kiosk $\le$ 2 giây; mã QR chỉ chứa mã nhân viên và thời điểm, không chứa họ tên hay thông tin liên lạc; nhân viên xem được lịch sử chấm công của mình. \\ \hline
-    Quản lý sản xuất & Biết ai có mặt trong ca, ai đi trễ. & Báo cáo theo bộ phận và ca; dữ liệu giới hạn theo bộ phận được giao. \\ \hline
-    Đội bảo vệ & Cổng chạy ổn định; xử lý được trường hợp ngoại lệ. & Có quy trình mở cổng thủ công; cảnh báo khi kiosk hoặc cổng lỗi. \\ \hline
-    Bộ phận IT của TMC & Triển khai, sao lưu, giám sát, xử lý sự cố. & Chạy được trên máy chủ nội bộ tại mỗi nhà máy; có log và giám sát. \\ \hline
-    Đơn vị cung cấp HR/Payroll và hệ thống cổng xoay & Tích hợp đúng hợp đồng API, không phải sửa hệ thống của họ. & Hệ thống mới theo API sẵn có; phải chịu được lỗi và timeout từ phía họ. \\ \hline
-    Cơ quan quản lý nhà nước về bảo vệ dữ liệu cá nhân & Doanh nghiệp xử lý dữ liệu cá nhân của người lao động đúng luật. & Thu thập tối thiểu, phân quyền, audit, chính sách lưu trữ (chi tiết ở Mục~3). \\ \hline
-  \end{tabularx}
-\end{table}
-
-\subsubsection{Actor}
-
-Đề bài nêu sáu actor người dùng, mô tả ở Bảng~\ref{tab:actors}. Quyền
-được gán theo vai trò. Mỗi quyền còn bị giới hạn theo phạm vi dữ liệu:
-bản thân, bộ phận, nhà máy hoặc toàn công ty. Một người có thể giữ nhiều vai trò.
-Quản lý sản xuất vẫn là nhân viên và vẫn quét QR khi qua cổng. Hai hệ
-thống HR/Payroll và cổng xoay là actor phụ, mô tả ở
-Mục~\ref{subsec:external-systems}.
-
-\begin{xltabular}{\textwidth}{|p{2.6cm}|X|X|p{2.3cm}|}
-  \caption{Các actor của hệ thống}\label{tab:actors}\\
-  \hline
-  \rowcolor{gray!20}\textbf{Actor} & \textbf{Mục tiêu khi dùng hệ thống} & \textbf{Quyền chính và phạm vi dữ liệu} & \textbf{Kênh truy cập} \\ \hline
-  \endfirsthead
-  \hline
-  \rowcolor{gray!20}\textbf{Actor} & \textbf{Mục tiêu khi dùng hệ thống} & \textbf{Quyền chính và phạm vi dữ liệu} & \textbf{Kênh truy cập} \\ \hline
-  \endhead
-  Employee (nhân viên) & Qua cổng vào và ra; kiểm tra công của mình. &
-    Hiển thị mã QR của mình; xem lịch sử chấm công của bản thân; báo sai sót để HR xử lý. Không xem dữ liệu người khác. &
-    Ứng dụng di động, web portal; bản in QR tạm tại điểm quét \\ \hline
-  Production Supervisor (quản lý sản xuất) & Theo dõi số người có mặt của bộ phận trong ca. &
-    Xem chấm công và báo cáo của nhân viên thuộc bộ phận được giao. Chỉ được cấp/in QR tạm tại điểm quét khi được ủy quyền riêng và xác minh trực tiếp nhân viên. Không sửa dữ liệu chấm công. &
-    Web portal \\ \hline
-  HR Staff (nhân viên nhân sự) & Có dữ liệu chấm công chính xác để chốt công hằng tháng. &
-    Quản lý hồ sơ và chứng danh QR; xác minh trực tiếp thông tin và in QR tạm tại điểm quét; đối soát, trả lời yêu cầu kiểm tra và gửi dữ liệu sang HR/Payroll. Không sửa giờ hoặc nhập bù chấm công. Phạm vi theo nhà máy được giao. &
-    Web portal \\ \hline
-  Security Guard (bảo vệ) & Giữ cổng thông suốt và xử lý trường hợp ngoại lệ. &
-    Xem kết quả quét và thông tin tối thiểu của người qua cổng tại cổng phụ trách; mở cổng thủ công kèm lý do; báo lỗi kiosk hoặc cổng. Không được tự ý mở cổng. Chỉ cấp/in QR tạm khi được ủy quyền riêng tại điểm quét và đã xác minh trực tiếp thông tin khai báo; không sửa chấm công. &
-    Màn hình kiosk, web portal \\ \hline
-  System Administrator (quản trị hệ thống) & Hệ thống chạy ổn định và cấu hình đúng. &
-    Quản lý tài khoản, vai trò và quyền; cấu hình ca, kiosk, cổng, tích hợp; xem audit log và log hệ thống. Không mặc nhiên được sửa dữ liệu chấm công. &
-    Web portal \\ \hline
-  Executive Management (ban lãnh đạo) & Nắm số liệu chuyên cần toàn công ty để ra quyết định. &
-    Xem báo cáo và dashboard tổng hợp của hai nhà máy. Chỉ xem dữ liệu từng cá nhân khi được cấp quyền riêng. &
-    Web portal \\ \hline
-\end{xltabular}
+Actor là vai trò dùng trực tiếp hệ thống. Đề bài nêu sáu actor:
+\begin{itemize}
+  \item Employee: hiển thị mã QR để qua cổng, xem công của mình và báo sai sót.
+  \item Production Supervisor: xem chấm công của bộ phận được giao.
+  \item HR Staff: quản lý hồ sơ và chứng danh QR, đối soát và gửi dữ liệu sang HR/Payroll.
+  \item Security Guard: theo dõi kết quả quét tại cổng, mở cổng thủ công kèm lý do.
+  \item System Administrator: quản lý tài khoản, vai trò, cấu hình kiosk, ca và tích hợp.
+  \item Executive Management: xem báo cáo tổng hợp của hai nhà máy.
+\end{itemize}
+Quyền chi tiết và phạm vi dữ liệu của từng actor ở Bảng~\ref{tab:actors}
+(phụ lục). Không vai trò nào sửa được dữ liệu chấm công, vì hệ thống
+không có chức năng thêm lượt hay sửa giờ (BR-10,
+Bảng~\ref{tab:business-rules}).
 
 \subsection{Hệ thống bên ngoài}
 \label{subsec:external-systems}
-Hệ thống trao đổi dữ liệu với ba hệ thống bên ngoài, liệt kê ở
-Bảng~\ref{tab:external-systems}. Hai hệ thống đầu do đề bài nêu và là
-actor phụ trong use case. Máy chủ email phục vụ kích hoạt tài khoản và khôi phục mật khẩu
-(UC-03, UC-05), không gửi mã QR tạm (GT-02). Theo RB-04, hệ thống mới không được sửa các hệ thống này mà
-phải dùng API chúng đang có. Đề bài không cho đặc tả API nên nhóm tự
-định nghĩa hợp đồng và dùng mock ở M2 (GT-07).
 
-\begin{table}[H]
-  \centering
-  \small
-  \renewcommand{\arraystretch}{1.3}
-  \caption{Các hệ thống bên ngoài}
-  \label{tab:external-systems}
-  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.6cm}|}
-    \hline
-    \rowcolor{gray!20}\textbf{Hệ thống} & \textbf{Trao đổi với hệ thống mới} & \textbf{Yêu cầu khi tích hợp} & \textbf{Use case} \\ \hline
-    Turnstile Control System (hệ thống cổng xoay) &
-      Kiosk gửi lệnh mở cổng cho từng lượt quét hợp lệ và nhận kết quả. Bảo vệ mở cổng thủ công cũng đi qua API này. &
-      Gọi trong LAN nhà máy để không phụ thuộc WAN. Lệnh mở phải nằm trong ngân sách 2 giây của RB-01. Cổng không phản hồi thì kiosk báo lỗi cho nhân viên và bảo vệ. &
-      UC-20, UC-12 \\ \hline
-    HR/Payroll System (hệ thống nhân sự và tính lương) &
-      Nhận dữ liệu chấm công tháng trước theo lô. Có thể gọi API của hệ thống mới để lấy lại dữ liệu một kỳ khi đối soát. &
-      Hệ thống tự đẩy lúc 00:30 ngày 1 và retry khi lỗi (GT-06). Mỗi lô có \texttt{batchId}, gửi lại không tạo trùng; HR/Payroll xác nhận bằng số bản ghi và checksum. Hạn chót 12:00 ngày 1 (RB-03). &
-      UC-33 \\ \hline
-    Máy chủ email của TMC &
-      Gửi email kích hoạt tài khoản hoặc liên kết khôi phục mật khẩu. &
-      Không gửi QR tạm qua email. Việc kích hoạt và đặt lại mật khẩu chỉ gửi tới địa chỉ trong hồ sơ tài khoản. &
-      UC-03, UC-05 \\ \hline
-  \end{tabularx}
-\end{table}
+Hệ thống trao đổi dữ liệu với ba hệ thống bên ngoài. Hai hệ thống đầu do
+đề bài nêu và là actor phụ trong use case. Turnstile Control System nhận
+lệnh mở cổng cho từng lượt quét hợp lệ và cho lệnh mở thủ công của bảo
+vệ; lệnh được gọi trong LAN nhà máy và phải nằm trong
+ngân sách 2 giây của RB-01. HR/Payroll System nhận dữ liệu chấm công
+tháng trước theo lô, do hệ thống tự đẩy lúc 00:30 ngày 1 kèm retry, và
+có thể gọi API để lấy lại dữ liệu một kỳ khi đối soát (GT-06).
+Máy chủ email của TMC chỉ gửi email kích hoạt tài khoản và khôi phục mật
+khẩu, không gửi QR tạm. Theo RB-04, hệ thống mới không
+được sửa các hệ thống này mà phải dùng API sẵn có. Đề bài không cho đặc
+tả API nên nhóm tự định nghĩa hợp đồng và dùng mock ở M2 (GT-07). Yêu
+cầu tích hợp chi tiết ở Bảng~\ref{tab:external-systems} (phụ lục).
 
-\subsection{Giả định và ràng buộc}
-\label{subsec:assumptions}
+\subsection{Giả định và ràng buộc chính}
+\label{subsec:assumptions-summary}
 
-Giả định là điều nhóm coi là đúng để thiết kế, dù đề bài không nói tới
-hoặc chưa xác nhận. Ràng buộc là giới hạn cố định mà thiết kế phải tuân
-theo. Mỗi mục có mã riêng. Các phần sau dẫn chiếu theo mã này. Hệ thống không tích hợp SSO; QR tạm chỉ được cấp và in trực tiếp tại
-điểm quét sau xác minh thông tin; không có chức năng điều chỉnh
-chấm công thủ công. Thuật ngữ viết tắt
-được giải thích ở Phụ lục~\ref{sec:glossary}.
-
-\subsubsection{Giả định thiết kế}
-
-\begin{xltabular}{\textwidth}{|p{1.1cm}|p{2.4cm}|X|X|}
-  \caption{Giả định thiết kế}\label{tab:assumptions}\\
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Chủ đề} & \textbf{Giả định} & \textbf{Lý do} \\ \hline
-  \endfirsthead
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Chủ đề} & \textbf{Giả định} & \textbf{Lý do} \\ \hline
-  \endhead
-  GT-01 & Mã QR động &
-    Mã gồm \texttt{employeeId}, chu kỳ thời gian, phiên bản khóa (\texttt{keyVersion}), một số ngẫu nhiên (nonce) và chữ ký Ed25519 do server trung tâm tạo bằng khóa riêng. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
-    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. Khóa riêng chỉ nằm ở server trung tâm nên không ai khác tạo được mã hợp lệ (M2 đổi từ HMAC sang Ed25519). \\ \hline
-  GT-02 & Mã QR tạm &
-    Chỉ in QR tạm tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không cấp mã qua email. Mã hết hạn sau 24 giờ. &
-    Xác minh đúng nhân viên có mặt tại trạm; việc cấp mã không thay cho thao tác quét chấm công. \\ \hline
-  GT-03 & Kiểm tra mã tại cổng &
-    Kiosk tự kiểm tra chữ ký bằng khóa công khai nhận từ server, không giữ khóa riêng. Khi LAN tới edge server còn hoạt động, kiosk hỏi edge để chặn một mã dùng ở hai kiosk; nếu edge không trả lời trong 800~ms, kiosk chỉ dựa vào kiểm tra cục bộ. &
-    Đường quét vẫn chạy khi mất mạng và đạt thời gian phản hồi $\le$ 2 giây. Mất một kiosk không làm lộ khả năng tạo mã. \\ \hline
-  GT-04 & Mất kết nối &
-    Kiosk vẫn kiểm tra mã và mở cổng. Sự kiện được ghi vào outbox trước khi mở cổng và gửi lên khi có mạng lại; edge server cũng dùng outbox khi gửi về server trung tâm. Mỗi sự kiện có \texttt{eventId} để server không ghi trùng. Chiều ngược lại, server trung tâm chỉ gửi xuống cấu hình (khóa công khai, danh sách kiosk, nhân viên bị khóa). &
-    Đề M2 bắt buộc giải quyết mất kết nối khi đang xử lý giao dịch (Issue 1). Giải pháp chi tiết ở Mục~\ref{sec:issue-connection}. \\ \hline
-  GT-05 & Hạ tầng &
-    Triển khai on-premise. Mỗi nhà máy có một edge server; công ty có một server trung tâm. Hai nhà máy nối với nhau qua VPN. &
-    Cổng xoay và kiosk nằm trong LAN nhà máy nên độ trễ thấp. Dữ liệu cá nhân nằm trong hạ tầng của công ty. \\ \hline
-  GT-06 & Gửi dữ liệu HR &
-    Hệ thống tự đẩy dữ liệu tháng trước lúc 00:30 ngày 1, có retry khi lỗi. HR/Payroll có API để tự lấy lại dữ liệu khi đối soát. &
-    Hạn chót là 12:00 ngày 1. Từ 00:30 đến 12:00 còn hơn 11 giờ để retry hoặc lấy thủ công. \\ \hline
-  GT-07 & API bên ngoài &
-    API cổng xoay nhận lệnh mở cho từng lượt và trả kết quả trong LAN. API của HR/Payroll nhận dữ liệu chấm công theo lô. Đề bài chưa mô tả định dạng. Nhóm tự định nghĩa và dùng mock. &
-    Đề bài chỉ nói hai hệ thống có API, không đưa đặc tả. \\ \hline
-  GT-08 & Demo M2 &
-    Backend, cơ sở dữ liệu, message broker và mock chạy trên một laptop bằng Docker Compose. Hai điện thoại cùng mạng Wi-Fi: một máy hiển thị QR trên web portal, một máy làm kiosk (ứng dụng web cài như app, quét bằng camera). API cổng xoay và API HR/Payroll là mock. &
-    Nhóm không có ngân sách thuê máy chủ. Báo cáo tách view triển khai demo khỏi kiến trúc vật lý thật (Mục~7). \\ \hline
-\end{xltabular}
-
-\subsubsection{Ràng buộc}
-
-\begin{xltabular}{\textwidth}{|p{1.1cm}|X|}
-  \caption{Ràng buộc của hệ thống}\label{tab:constraints}\\
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} \\ \hline
-  \endfirsthead
-  \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} \\ \hline
-  \endhead
-  RB-01 & Thời gian phản hồi tại kiosk $\le$ 2 giây khi tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. \\ \hline
-  RB-02 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. \\ \hline
-  RB-03 & Dữ liệu chấm công gửi sang HR/Payroll qua API và sẵn sàng đối soát trước 12:00 ngày 1 mỗi tháng. \\ \hline
-  RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. \\ \hline
-  RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. \\ \hline
-  RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. \\ \hline
-  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~3. \\ \hline
-  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. \\ \hline
-  RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. \\ \hline
-\end{xltabular}
-
-\subsubsection{Rủi ro đã biết của các giả định}
-
-Các giả định trên có một số rủi ro đã biết. Cách xử lý từng rủi ro
-được trình bày ở các mục sau:
-\begin{itemize}
-  \item GT-01: khóa riêng ở server trung tâm là điểm cần bảo vệ nhất. Mỗi mã ghi \texttt{keyVersion} để thay khóa mà không làm hỏng mã đang lưu hành; khóa bị lộ thì thu hồi phiên bản đó (Mục~\ref{sec:issue-qr}).
-  \item GT-03: mất một kiosk chỉ làm lộ khóa công khai và khóa thiết bị của kiosk đó. Quản trị viên thu hồi kiosk; edge từ chối mọi yêu cầu của kiosk đã thu hồi.
-  \item GT-01 và GT-03: khi LAN còn hoạt động, edge chặn một mã dùng ở hai kiosk. Khi LAN mất, mỗi kiosk chỉ tự nhớ mã đã dùng nên cùng một mã vẫn có thể qua hai kiosk trong cửa sổ 90 giây. Server phát hiện trường hợp này khi đồng bộ sự kiện và ghi vào audit.
-  \item GT-03 và GT-04: kiosk mở cổng theo kiểm tra cục bộ khi mất kết nối, nên cấu hình cũ (nhân viên đã bị khóa, khóa đã thu hồi) vẫn có thể được chấp nhận. Kiosk từ chối mọi lượt quét khi cấu hình chưa được cập nhật quá 24 giờ.
-  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7 và Mục~\ref{sec:issue-connection}.
-  \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả use case gửi dữ liệu HR ở Mục~2.
-\end{itemize}
+Nhóm đặt tám giả định thiết kế (GT-01 đến GT-08) và chín ràng buộc
+(RB-01 đến RB-09), liệt kê đầy đủ kèm rủi ro ở
+Phụ lục~\ref{subsec:assumptions}. Các điểm ảnh hưởng nhiều nhất tới kiến
+trúc: mã QR ký Ed25519 tại server trung tâm, đổi mỗi 30 giây và dùng một
+lần (GT-01); kiosk tự kiểm tra chữ ký bằng public key, không giữ khóa
+riêng (GT-03); sự kiện ghi vào outbox trước khi mở cổng và gửi lên khi
+có mạng lại (GT-04); triển khai on-premise với một edge server mỗi nhà
+máy và một server trung tâm (GT-05). Về ràng buộc, đề bài cố định thời
+gian phản hồi kiosk (RB-01), không mất bản ghi (RB-02), hạn gửi
+HR/Payroll (RB-03), không sửa hệ thống bên ngoài (RB-04), RBAC kèm audit
+(RB-06) và tuân thủ quy định bảo vệ dữ liệu cá nhân (RB-07). Các thuật ngữ
+chính được giải thích ở Phụ lục~\ref{sec:glossary}.
 
 \subsection{Sơ đồ ngữ cảnh hệ thống}
 \label{subsec:system-context}
 
-Hình~\ref{fig:system-context} là sơ đồ System Context theo mức 1 của
-C4 model. Toàn bộ hệ thống mới được vẽ thành một khối. Xung quanh là sáu
-actor người dùng ở Bảng~\ref{tab:actors} và ba hệ thống bên ngoài ở
-Bảng~\ref{tab:external-systems}. Nhãn trên mỗi mũi tên ghi việc trao
-đổi và kênh truy cập. Các thành phần bên trong khối (ứng dụng di động,
-web portal, kiosk, backend, edge server) được tách ra ở sơ đồ container
-tại Mục~6.
+Hình~\ref{fig:system-context} là sơ đồ System Context theo mức 1 của C4
+model. Toàn bộ hệ thống mới là một khối, xung quanh là sáu actor và ba
+hệ thống bên ngoài. Các thành phần bên trong khối được tách ra ở sơ đồ
+container tại Mục~\ref{sec:logical-architecture}.
 
 \diagram{01-system-context}{Sơ đồ ngữ cảnh hệ thống (C4 -- Level 1)}{fig:system-context}{1.0}
 
-Sơ đồ cho thấy ba điểm mà các mục sau phải xử lý:
-\begin{itemize}
-  \item Employee và Security Guard là hai actor dùng hệ thống tại cổng,
-    đúng lúc đổi ca. Đây là luồng chịu ràng buộc 2 giây (RB-01) và là lý
-    do kiosk tự kiểm tra mã (GT-03). Bốn actor còn lại chỉ dùng web
-    portal và không nằm trên đường quét.
-  \item Hệ thống chủ động gọi Turnstile Control System cho từng lượt
-    qua cổng. Lỗi hoặc timeout của cổng xoay ảnh hưởng trực tiếp tới
-    nhân viên đang đứng ở cổng.
-  \item Với HR/Payroll System, dữ liệu đi theo hai chiều: hệ thống tự
-    đẩy theo lịch, HR/Payroll tự lấy lại khi cần. Hai đường này phải
-    cho cùng một kết quả và không tạo dữ liệu trùng (BR-12).
-\end{itemize}
+Employee và Security Guard dùng hệ thống tại cổng đúng lúc đổi ca; đây
+là luồng chịu ràng buộc 2 giây (RB-01) và là lý do kiosk tự kiểm tra mã
+(GT-03). Lỗi hoặc timeout của cổng xoay ảnh hưởng ngay tới nhân viên
+đang đứng ở cổng. Dữ liệu với HR/Payroll đi hai chiều (tự đẩy theo lịch
+và lấy lại khi cần) nhưng phải cho cùng kết quả, không trùng (BR-12).
