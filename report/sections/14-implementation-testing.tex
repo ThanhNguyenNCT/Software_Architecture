@@ -58,13 +58,12 @@ còn chờ. Các chức năng xuất dữ liệu cho HR, báo cáo chấm công 
   Backend, vai core & Consumer ghi sổ chấm công, audit \texttt{ATTENDANCE\_CODE\_REUSED}, gửi ảnh chụp cấu hình, API admin thu hồi kiosk & Xong (T43) \\ \hline
   Backend, phát QR và đăng nhập & Đăng nhập/đăng xuất theo session, \texttt{GET /api/qr/current} ký Ed25519 theo bước 30 giây, \texttt{GET /api/kiosk/keys} có ETag, script tạo khóa ký cho từng môi trường & Xong (T42) \\ \hline
   Kiosk, phần logic & Xác minh QR, cache nonce, outbox IndexedDB, đồng bộ lô, runtime đồng bộ định kỳ, \texttt{TurnstileGateway} & Xong (T44, T47--T49) \\ \hline
-  Kiosk, giao diện và camera & PWA quét bằng camera điện thoại & Chờ PR \#97 (T41, T44) \\ \hline
-  Web-portal & Đăng nhập, hiện QR & Chờ PR \#108 (T45) \\ \hline
+  Kiosk, giao diện và camera & PWA quét bằng camera điện thoại (jsQR), chọn camera bằng \texttt{?cam=}, Wake Lock giữ màn hình sáng, \texttt{?kioskId=} cho từng máy & Đã merge (PR \#97, \#118, \#127); chạy trên điện thoại thật chờ T62 \\ \hline
+  Web-portal & Đăng nhập, hiện QR động, trang \texttt{/panel} điều khiển demo & Đã merge (PR \#108, \#126); chạy trên điện thoại thật chờ T62 \\ \hline
   Turnstile-mock, cổng 3D & Mock theo hợp đồng \texttt{docs/api/turnstile-mock.yaml} v1.1.0, trang cổng mô phỏng & Xong (T41) \\ \hline
   Môi trường demo & Docker Compose, proxy nginx HTTPS (mkcert), dữ liệu mẫu, profile \texttt{edge2} & Xong (T46) \\ \hline
 \end{xltabular}}
 
-\todo{T62: Khi T42, PR \#97, T45 và turnstile-mock đã merge: cập nhật cột Trạng thái của Bảng~\ref{tab:impl-status} và câu ``chạy end-to-end'' cho luồng điện thoại $\rightarrow$ kiosk $\rightarrow$ cổng.}
 
 \subsection{Công nghệ và cấu trúc mã nguồn}\label{subsec:impl-stack}
 
