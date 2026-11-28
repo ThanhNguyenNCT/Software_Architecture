@@ -47,7 +47,7 @@ nối diện rộng bị gián đoạn.
     tới edge, lỗi lưu trữ cục bộ và lỗi cổng được kiểm tra riêng, không
     gộp thành một tình huống. Mô hình miền (Hình~\ref{fig:domain-model}),
     ERD (Hình~\ref{fig:erd}) và đối chiếu với schema \texttt{core},
-    \texttt{edge} hiện thực ở M2 nằm ở Phụ lục~\ref{sec:appendix-logical}.
+    \texttt{edge} trong bản hiện thực nằm ở Phụ lục~\ref{sec:appendix-logical}.
 \end{enumerate}
 
 {\small
@@ -76,14 +76,14 @@ Mục~\ref{sec:physical}.
 
 \subsection{Sơ đồ container}
 
-Ở M2, Core Service và Edge Service là hai profile (\texttt{core},
+Trong bản hiện thực, Core Service và Edge Service là hai profile (\texttt{core},
 \texttt{edge}) của cùng một codebase Spring Boot, đóng gói thành một
 image. Môi trường demo chạy \texttt{core,edge} trong một container; edge
 thứ hai (profile \texttt{edge2}) chỉ bật khi cần thử chặng edge
 $\rightarrow$ trung tâm. Mỗi profile dùng schema PostgreSQL
 riêng (\texttt{core}, \texttt{edge}) và không đọc bảng của profile kia.
 Trên hình, các thành phần đánh dấu * (báo cáo, dashboard, HR Integration
-Adapter) mới có trong thiết kế, chưa hiện thực ở M2.
+Adapter) mới có trong thiết kế, chưa hiện thực.
 
 PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
 edge lên trung tâm và ảnh chụp cấu hình từ core xuống edge. Các kết nối
@@ -115,14 +115,14 @@ sự kiện và chuyển tiếp qua broker.
 \widediagram{06-component.png}{Sơ đồ component (C4 -- Level 3)}{fig:component}
 
 Bảng~\ref{tab:component-mapping} đối chiếu các component trên hình với
-module và lớp chính trong mã nguồn M2. Backend nằm dưới package
+module và lớp chính trong mã nguồn. Backend nằm dưới package
 \texttt{vn.edu.hcmut.tmc}; kiosk nằm dưới \texttt{code/kiosk/src}.
 Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module}).
 
 {\small
 \renewcommand{\arraystretch}{1.2}
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|c|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|}
-  \caption{Đối chiếu component với mã nguồn M2}\label{tab:component-mapping}\\
+  \caption{Đối chiếu component với mã nguồn}\label{tab:component-mapping}\\
   \hline
   \rowcolor{gray!20}\textbf{Component} & \textbf{Profile} & \textbf{Module} & \textbf{Lớp chính} \\ \hline
   \endfirsthead
@@ -162,7 +162,7 @@ Mục~\ref{sec:issue-connection}.
 Ba luồng còn lại (sinh và kiểm tra QR động, gửi dữ liệu chấm công cho HR
 cuối tháng, đồng bộ outbox khi có mạng trở lại) có sequence diagram và mô
 tả ở Phụ lục~\ref{subsec:appendix-sequences}. Phần dưới mô tả luồng đồng
-bộ cấu hình từ core xuống edge, là luồng mới thêm ở M2.
+bộ cấu hình từ core xuống edge.
 
 \subsubsection{Đồng bộ cấu hình từ core xuống edge}
 
