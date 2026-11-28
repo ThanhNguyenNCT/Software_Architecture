@@ -126,12 +126,7 @@ services:
       - ./certs:/etc/nginx/certs:ro
 
   # ---- Frontend: build bằng frontend/Dockerfile (của infra), phục vụ tĩnh, proxy đứng trước ----
-  # Đang để sau profile vì app chưa có script build trên main. Bỏ dòng `profiles` khi app merge:
-  #   kiosk      <- T41 (PR #97) + T44
-  #   web-portal <- T41 + T45
-  # Chạy thử trước khi bỏ: docker compose --profile kiosk up -d --build
   kiosk:
-    profiles: ["kiosk"]
     build:
       # Dùng repository root làm context để Docker có thể đọc docs/design/tokens.css.
       context: ../..
@@ -146,7 +141,6 @@ services:
     image: tmc-kiosk:local
 
   web-portal:
-    profiles: ["portal"]
     build:
       context: ../..
       dockerfile: code/infra/frontend/Dockerfile

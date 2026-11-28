@@ -58,7 +58,7 @@ khi đó là cách gọi thông dụng trong ngành.
 
 \section{Hướng dẫn chạy demo}\label{sec:run-guide}
 
-% T63 (M2) · Phụ trách: TV1 · Cập nhật: 27/11/2026
+% T63 (M2) · Phụ trách: TV1 · Cập nhật: 28/11/2026 (T68: sửa theo lần dựng từ clone mới, #48)
 % Rút gọn từ code/infra/README.md; chi tiết và xử lý sự cố để trong README.
 Demo chạy toàn bộ hệ thống trên một laptop và dùng hai điện thoại: điện
 thoại A mở web-portal để hiện mã QR động, điện thoại B mở kiosk PWA để quét
@@ -96,7 +96,8 @@ mkcert -cert-file certs/tmc.pem -key-file certs/tmc-key.pem <IP> localhost 127.0
     riêng của demo. Từ thư mục \texttt{code/backend}, script dưới tạo cặp
     khóa Ed25519, lưu khóa riêng vào \texttt{code/infra/secrets/} (đã
     gitignore, không commit) và in ra một câu \texttt{INSERT} đăng ký khóa
-    công khai.
+    công khai. Chép riêng câu \texttt{INSERT} này vào file
+    \texttt{code/infra/secrets/register-key.sql} để chạy ở bước sau.
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
 cd ../backend
 mkdir ../infra/secrets
@@ -109,7 +110,7 @@ java ./scripts/generate-qr-signing-key.java 1 ../infra/secrets/tmc-qr-private-ke
   \item Chạy hệ thống (từ \texttt{code/infra}). Lần đầu, khởi động
     PostgreSQL, RabbitMQ và backend trước để Flyway tạo schema. Đợi backend
     sẵn sàng (khoảng 20--40 giây, \url{http://localhost:8080/actuator/health}
-    trả \texttt{UP}) rồi mới chạy câu \texttt{INSERT} do script in ra; chạy
+    trả \texttt{UP}) rồi mới chạy file SQL ở bước 4; chạy
     sớm hơn sẽ báo lỗi bảng \texttt{core.signing\_key} chưa có. Sau đó khởi
     động lại backend để edge nhận khóa công khai, rồi bật các service còn lại:
 \begin{lstlisting}[basicstyle=\ttfamily\footnotesize,breaklines=true]
@@ -117,16 +118,22 @@ cd ../infra
 cp .env.example .env
 docker compose up -d --build postgres rabbitmq backend
 # wait until /actuator/health returns UP, then run the next line
-docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
+docker compose exec -T postgres psql -U tmc -d tmc_attendance < secrets/register-key.sql
 docker compose restart backend
 docker compose up -d --build
 \end{lstlisting}
-    Câu \texttt{INSERT} chỉ chạy một lần cho mỗi database; những lần sau
-    chỉ cần \texttt{docker compose up -d}. Nên lưu lại câu \texttt{INSERT}:
-    sau \texttt{docker compose down -v} database bị xóa và phải chạy lại nó,
-    mà script không in lại được vì không ghi đè file khóa đã có (muốn tạo
+    Trên PowerShell, thay dấu \texttt{<} bằng
+    \texttt{Get-Content secrets\textbackslash register-key.sql |} đặt trước
+    lệnh \texttt{docker compose exec}. Lệnh cuối bật thêm proxy, kiosk,
+    web-portal và turnstile-mock. Câu \texttt{INSERT} chỉ chạy một lần cho
+    mỗi database; những lần sau chỉ cần \texttt{docker compose up -d}. Giữ
+    lại file SQL: sau \texttt{docker compose down -v} database bị xóa và
+    phải chạy lại nó, mà script không in lại được vì không ghi đè file khóa đã có (muốn tạo
     khóa mới thì xóa file \texttt{.pk8} rồi chạy lại script). Kiểm tra từ
-    điện thoại bằng \url{https://<IP>/actuator/health}.
+    điện thoại bằng \url{https://<IP>/actuator/health}. Backend không khai
+    báo healthcheck nên \texttt{docker compose ps} chỉ hiện \texttt{running}.
+    Trên Windows, \texttt{curl.exe} gọi \texttt{https://localhost} cần thêm
+    \texttt{--ssl-no-revoke}.
   \item Trên cả hai điện thoại, mở \url{http://<IP>/rootCA.pem} và cài
     chứng chỉ gốc (iOS cần bật thêm \emph{full trust}).
   \item Điện thoại B mở \url{https://<IP>:8443} (kiosk), cho phép camera.
@@ -161,4 +168,3 @@ Kiosk & \texttt{BD-K01} ở cổng \texttt{BD-G01}, \texttt{BD-K02} ở cổng \
 \caption{Dữ liệu mẫu dùng cho demo}\label{tab:demo-seed}
 \end{table}
 
-\todo{T68: Chạy lại toàn bộ các bước trên từ một bản clone mới sau khi T42, kiosk (PR \#97) và web-portal được merge; sửa bước nào lệch.}

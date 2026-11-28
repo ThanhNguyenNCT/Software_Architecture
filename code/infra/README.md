@@ -16,8 +16,8 @@ Trình duyệt chỉ cho dùng camera (`getUserMedia`) trên HTTPS, nên điện
 | `backend` | Có | `127.0.0.1:8080` | Vai `core,edge`, nạp dữ liệu mẫu `db/dev`; cần provision khóa ký QR |
 | `postgres` | Có | `5432` | Volume `pgdata` |
 | `rabbitmq` | Có | `5672`, UI `15672` | |
-| `kiosk` | Profile `kiosk` | (qua proxy `:8443`) | Chờ T41 (PR #97) và T44, xem mục [Frontend](#frontend) |
-| `web-portal` | Profile `portal` | (qua proxy `:443`) | Chờ T41 và T45 |
+| `kiosk` | Có | (qua proxy `:8443`) | Kiosk PWA, xem mục [Frontend](#frontend) |
+| `web-portal` | Có | (qua proxy `:443`) | Web-portal hiện QR, route `/panel` |
 | `turnstile-mock` | Luôn chạy | `127.0.0.1:8081` | Trang cổng 3D `http://localhost:8081/`, panel `?panel=1` (T41) |
 | `hr-mock` | Profile `hr` | `127.0.0.1:8082` | Chỉ giữ chỗ, HR export chỉ mô tả trong báo cáo |
 | `backend-edge2`, `postgres-edge2` | Profile `edge2` | `127.0.0.1:8090` | Edge thứ hai, nhà máy `LA` |
@@ -101,7 +101,7 @@ New-Item ..\infra\secrets -ItemType Directory -Force
 java .\scripts\generate-qr-signing-key.java 1 ..\infra\secrets\tmc-qr-private-key.pk8
 ```
 
-Sau khi Flyway tạo schema lần đầu, chạy `INSERT` script in ra trên PostgreSQL demo. Với `.env.example` mặc định, `key_version` là `1`; nếu đổi phiên bản, cập nhật `TMC_QR_KEY_VERSION` trong `.env` đồng thời dùng cùng phiên bản trong SQL. Không xóa/ghi đè key đã provision bằng cách chạy script lần nữa; đường dẫn output được tạo mới (`CREATE_NEW`) để tránh vô tình thay private key đang hoạt động.
+Script in ra vài dòng thông tin rồi tới câu `INSERT` (nhiều dòng). Chép riêng câu `INSERT` vào file `..\infra\secrets\register-key.sql` (thư mục đã gitignore) để chạy ở bước sau và dùng lại khi `docker compose down -v`. Dán câu nhiều dòng vào `psql -c "..."` trên PowerShell rất dễ lỗi. Sau khi Flyway tạo schema lần đầu, chạy file này trên PostgreSQL demo. Với `.env.example` mặc định, `key_version` là `1`; nếu đổi phiên bản, cập nhật `TMC_QR_KEY_VERSION` trong `.env` đồng thời dùng cùng phiên bản trong SQL. Không xóa/ghi đè key đã provision bằng cách chạy script lần nữa; đường dẫn output được tạo mới (`CREATE_NEW`) để tránh vô tình thay private key đang hoạt động.
 
 ### Khởi động stack
 
@@ -109,18 +109,19 @@ Sau khi Flyway tạo schema lần đầu, chạy `INSERT` script in ra trên Pos
 cd code/infra
 cp .env.example .env            # chỉ lần đầu; mật khẩu trong đó là giá trị demo, đổi tùy ý
 docker compose up -d --build postgres rabbitmq backend
-# Lần đầu: sau khi backend/Flyway sẵn sàng, chạy INSERT do script khóa in ra rồi restart backend.
-# Ví dụ: docker compose exec -T postgres psql -U tmc -d tmc_attendance -c "<INSERT do script in ra>"
+# Lần đầu: đợi http://localhost:8080/actuator/health trả UP, chạy file SQL rồi restart backend.
+docker compose exec -T postgres psql -U tmc -d tmc_attendance < secrets/register-key.sql
+#   PowerShell: Get-Content secrets\register-key.sql | docker compose exec -T postgres psql -U tmc -d tmc_attendance
 docker compose restart backend
-docker compose up -d --build    # khởi động thêm proxy và các service mặc định còn lại
-docker compose ps
+docker compose up -d --build    # thêm proxy, kiosk, web-portal, turnstile-mock
+docker compose ps               # backend hiện "running": backend không khai báo healthcheck
 curl https://localhost/actuator/health        # {"status":"UP",...}
 curl -H "X-Kiosk-Key: dev-kiosk-key-BD-K01" https://localhost/api/kiosk/revocations
 ```
 
 Chỉ cần provision public key một lần cho mỗi database. Điều chỉnh user/database trong lệnh psql nếu đã đổi trong `.env`. Có khóa hợp lệ, đăng nhập demo bằng tài khoản `E001` với mật khẩu `dev-password`, rồi gọi `GET /api/qr/current` bằng session của người dùng.
 
-Trên Windows, `curl` dùng kho cert của Windows nên tin cert mkcert sau `mkcert -install`. Backend khởi động mất khoảng 20–40 giây; trước đó proxy trả 502/504.
+Trên Windows, `curl.exe` tin cert mkcert sau `mkcert -install` nhưng báo `CRYPT_E_NO_REVOCATION_CHECK (0x80092012)` vì cert mkcert không có thông tin thu hồi; thêm `--ssl-no-revoke`: `curl.exe --ssl-no-revoke https://localhost/actuator/health`. `docker compose ps` không có cột healthy cho backend, nên kiểm bằng `/actuator/health`. Backend khởi động mất khoảng 20–40 giây; trước đó proxy trả 502/504.
 
 Thiếu cert thì container `proxy` dừng ngay và log (`docker compose logs proxy`) ghi đúng lệnh mkcert cần chạy.
 
@@ -137,16 +138,9 @@ services:
 
 `kiosk` và `web-portal` được build bằng `frontend/Dockerfile` của infra (Node build → nginx phục vụ tĩnh), nên thư mục app không cần thêm Dockerfile. Điều kiện: app có `package-lock.json` và script `npm run build` ra `dist/`.
 
-Trên `main` hiện chưa app nào có script build, nên hai service đang nằm sau profile. Bật thử:
+Hai service chạy cùng `docker compose up -d --build`, không cần `--profile`. Build lại riêng một app sau khi sửa mã: `docker compose up -d --build kiosk` (hoặc `web-portal`).
 
-```bash
-docker compose --profile kiosk up -d --build      # sau khi T41 (PR #97) merge
-docker compose --profile portal up -d --build     # sau khi T41 + T45 merge
-```
-
-Khi app đã merge và build được, xóa dòng `profiles` của service đó trong `docker-compose.yml` để `docker compose up` chạy luôn.
-
-Kiosk nhúng cấu hình lúc build từ `.env`: `KIOSK_KEY`, `KIOSK_GATE_ID`, `KIOSK_DIRECTION` (mặc định kiosk `BD-K01`, cổng `BD-G01`, chiều `IN`, khớp dữ liệu mẫu). Đây là giá trị demo công khai, nằm trong file JS, không phải secret. Đổi thì build lại: `docker compose --profile kiosk up -d --build kiosk`.
+Kiosk nhúng cấu hình lúc build từ `.env`: `KIOSK_KEY`, `KIOSK_GATE_ID`, `KIOSK_DIRECTION` (mặc định kiosk `BD-K01`, cổng `BD-G01`, chiều `IN`, khớp dữ liệu mẫu). Đây là giá trị demo công khai, nằm trong file JS, không phải secret. Đổi thì build lại: `docker compose up -d --build kiosk`.
 
 Chưa có container frontend, proxy trả 503 kèm dòng hướng dẫn thay vì lỗi khó hiểu.
 
@@ -159,7 +153,7 @@ PORTAL_UPSTREAM=host.docker.internal:5173
 
 và `docker compose up -d proxy`. Proxy vẫn lo HTTPS, `/api`, `/gates`. Cách này cần Docker Desktop (Windows/macOS); Linux thì `host.docker.internal` không phân giải qua DNS của Docker.
 
-## Kịch bản demo (khi T42, T44, T45 và turnstile-mock đã xong)
+## Kịch bản demo
 
 1. Laptop: `docker compose up -d --build`, mở trang cổng 3D của turnstile-mock ở `http://localhost:8081`.
 2. Điện thoại B: Chrome/Safari mở `https://<IP>:8443`, cho phép camera, "Add to Home screen" để chạy như app.
