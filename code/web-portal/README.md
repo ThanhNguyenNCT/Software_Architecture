@@ -1,7 +1,7 @@
 
 # Web Portal — TMC Chấm công
 
-Employee-facing web portal for phone A. The current M2 scope is employee login and a dynamic attendance QR code refreshed every 30 seconds. History, account management, and the presenter `/panel` are not implemented in this feature.
+Employee-facing web portal for phone A. The current M2 scope is employee login and a dynamic attendance QR code refreshed every 30 seconds. The presenter dashboard is the `/panel` route. History and account management are not implemented.
 
 ## Requirements
 
@@ -55,4 +55,4 @@ For phone testing, open the laptop's LAN address through the T46 HTTPS proxy. Do
 - QR countdown uses the server time midpoint offset; a failed refresh retries with 2s, 4s, 8s, then 10s maximum backoff. Browser `online` and tab visibility recovery trigger an immediate retry.
 - While a replacement QR is being fetched, the previous QR remains visible and unobscured. An expired overlay appears only after a refresh attempt has failed.
 
-The presenter control panel is currently provided by the turnstile mock at `http://localhost:8081/?panel=1`; this is separate from the employee portal and is not the `/panel` presenter page described in the broader design-system target.
+The presenter dashboard is `http://localhost:5173/panel` (DESIGN-SYSTEM.md §6.3). It reads backend health from `/actuator/health` and turnstile-mock data from `/gates/config` and the SSE stream `/gates/stream`; the Vite dev server proxies both to `localhost:8080` and `localhost:8081`. The older control strip at `http://localhost:8081/?panel=1` still works.

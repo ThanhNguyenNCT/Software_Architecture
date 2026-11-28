@@ -10,7 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "gen:api": "openapi-typescript ../../docs/api/openapi.yaml -o src/api/schema.d.ts",
-    "test": "node --test src/qr/timing.test.mjs",
+    "test": "node --test src/qr/timing.test.mjs src/panel/panelState.test.mjs",
     "typecheck": "tsc -b"
   },
   "dependencies": {

@@ -3,7 +3,7 @@
 
 ## Current scope
 
-M2 employee portal: authenticate an employee with the backend session cookie and show a signed dynamic attendance QR refreshed every 30 seconds. History, account management, and the dedicated presenter `/panel` are not implemented in this feature. The presenter controls for the current demo are exposed by turnstile-mock at `/?panel=1`.
+M2 employee portal: authenticate an employee with the backend session cookie and show a signed dynamic attendance QR refreshed every 30 seconds. Route `/panel` (`src/panel/`, DESIGN-SYSTEM.md §6.3) is the presenter dashboard on the laptop: backend health, turnstile-mock latency/failure sliders (`PUT /gates/config`), per-kiosk outbox from SSE heartbeats, and the latest gate events from `GET /gates/stream`. It needs `/gates/**` and `/actuator/health` on the same origin (Vite dev proxy; nginx in `code/infra`). There is no admin API to revoke signing keys, so that card is informational. History and account management are not implemented.
 
 ## Commands
 
