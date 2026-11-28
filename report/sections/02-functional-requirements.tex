@@ -9,8 +9,8 @@
 
 Mục này liệt kê yêu cầu chức năng theo năm nhóm của đề bài
 (Bảng~\ref{tab:scope-in}) và sáu chức năng nhóm bổ sung
-(Mục~\ref{subsec:scope}). Mỗi yêu cầu có mã FR và được hiện thực bằng
-một use case. Đặc tả đầy đủ của 21 use case (luồng chính, luồng thay thế,
+(Mục~\ref{subsec:scope}). Mỗi yêu cầu có mã FR và được đặc tả bằng
+use case ở cột cuối. Đặc tả đầy đủ của 21 use case (luồng chính, luồng thay thế,
 ngoại lệ, tiền và hậu điều kiện) nằm ở Phụ lục~\ref{sec:uc-specs}. Quy
 tắc nghiệp vụ dùng chung giữa nhiều use case được gom ở
 Mục~\ref{subsec:business-rules} và dẫn chiếu bằng mã BR-xx; giả định
@@ -20,9 +20,7 @@ Bảng~\ref{tab:nfr-list}.
 \subsection{Sơ đồ use case tổng quát}
 \diagram{02-usecase-overview.png}{Sơ đồ use case tổng quát}{fig:usecase-overview}{0.8}
 
-Hai hệ thống bên ngoài là actor phụ. Turnstile Control System nhận lệnh
-mở cổng trong UC-20 và UC-12. HR/Payroll System nhận dữ liệu chấm công
-và có thể tự lấy lại dữ liệu trong UC-33. UC-20 luôn gọi UC-21; UC-22 mở
+UC-20 luôn gọi UC-21; UC-22 mở
 rộng UC-20 khi kiosk không gửi được sự kiện lên server. UC-20 nằm trên
 đường quét và phải đáp ứng NFR-PER-01; UC-22 và UC-23 bảo đảm
 NFR-DUR-01.
@@ -67,6 +65,9 @@ NFR-DUR-01.
   FR-5.3 & Cấu hình tham số hệ thống, tích hợp và giám sát trạng thái tích hợp với hệ thống bên ngoài. & UC-42 \\ \hline
 \end{xltabular}
 
+FR-4.3 (UC-32) đã loại khỏi phạm vi nên không còn trong bảng; các mã
+khác giữ nguyên.
+
 \subsection{Quy tắc nghiệp vụ dùng chung}
 \label{subsec:business-rules}
 
@@ -92,7 +93,7 @@ NFR-DUR-01.
   BR-12 & Mỗi lần gửi HR/Payroll là một lô có mã \texttt{batchId} gồm kỳ, nhà máy và số phiên bản. Gửi lại cùng \texttt{batchId} không tạo dữ liệu trùng phía nhận. HR/Payroll xác nhận bằng số bản ghi và checksum của lô. & UC-33 \\ \hline
   BR-13 & Sau khi HR/Payroll xác nhận lô, dữ liệu kỳ đó bị khóa. Sự kiện quét thực tế đến muộn qua đồng bộ outbox được gửi bằng lô bổ sung có số phiên bản tăng dần; không nhập bù giờ công thủ công. & UC-23, UC-33 \\ \hline
   BR-14 & Mọi truy cập dữ liệu bị giới hạn theo vai trò và phạm vi dữ liệu: bản thân, bộ phận, nhà máy hoặc toàn công ty (Bảng~\ref{tab:actors}). & Tất cả \\ \hline
-  BR-15 & Audit log chỉ được ghi thêm, không có chức năng sửa hay xóa. Thời hạn lưu theo chính sách lưu trữ ở Mục~\ref{subsec:personal-data-compliance}. & UC-34 và các UC có thao tác ghi \\ \hline
+  BR-15 & Audit log chỉ được ghi thêm, không có chức năng sửa hay xóa. Thời hạn lưu do TMC quy định (Mục~\ref{subsec:personal-data-compliance}). & UC-34 và các UC có thao tác ghi \\ \hline
   BR-16 & Chứng danh bị khóa hoặc thu hồi được đưa vào danh sách thu hồi. Danh sách được đẩy xuống mọi kiosk của nhà máy; kiosk từ chối \texttt{employeeId} có trong danh sách. & UC-04, UC-20 \\ \hline
 \end{xltabular}
 

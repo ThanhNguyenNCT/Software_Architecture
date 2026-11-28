@@ -28,31 +28,19 @@ bản ghi vì dữ liệu dùng để tính lương. Hệ thống còn xử lý 
 nhân của khoảng 1.400 nhân viên nên phải phân quyền theo vai trò, ghi
 audit và tuân thủ quy định về bảo vệ dữ liệu cá nhân.
 
-Báo cáo này là bản M2. Các Mục~1--10 giữ cấu trúc của M1 và được sửa
-theo thiết kế mới; thay đổi lớn nhất là mã QR ký bằng Ed25519 thay cho
-HMAC (GT-01, GT-03) và việc xử lý mất kết nối trở thành yêu cầu bắt buộc
-(GT-04). Các mục mới của M2 đặt sau Mục~10 để số mục cũ không đổi: các
-view kiến trúc (Mục~\ref{sec:views}), hai Issue của đề M2
-(Mục~\ref{sec:issue-connection} và Mục~\ref{sec:issue-qr}), module đã
-hiện thực và kết quả kiểm thử (Mục~\ref{sec:implementation}).
+Báo cáo này là bản M2. So với M1, mã QR ký bằng Ed25519 thay cho HMAC
+và xử lý mất kết nối là yêu cầu bắt buộc. Phần mới của M2 gồm các view
+kiến trúc (Mục~\ref{sec:views}), hai Issue
+(Mục~\ref{sec:issue-connection}, \ref{sec:issue-qr}) và module đã hiện
+thực (Mục~\ref{sec:implementation}).
 
 \subsection{Mục tiêu dự án}
 \label{subsec:goals}
 
 Dự án có năm mục tiêu, mỗi mục tiêu gắn với một chỉ số kiểm chứng được
 khi nghiệm thu. Chỉ tiêu tải chi tiết nằm ở Mục~\ref{subsec:quantitative-load}.
-Yêu cầu bảo vệ dữ liệu cá nhân không có chỉ số riêng ở đây; chỉ tiêu
-nằm ở Mục~3.
-
-M2 giữ năm mục tiêu ở Bảng~\ref{tab:project-goals} và thêm bốn việc: hiện thực module ghi nhận sự
-kiện chấm công phục vụ MT1--MT3 (Mục~\ref{sec:implementation}); giải
-quyết Issue 1, không mất và không ghi trùng sự kiện khi mạng đứt ở bất
-kỳ bước nào (Mục~\ref{sec:issue-connection}); giải quyết Issue 2, kiosk
-không giữ khóa ký, mã chụp lại hoặc giả chữ ký đều bị từ chối, kiosk bị
-mất có thể thu hồi (Mục~\ref{sec:issue-qr}); bổ sung các view kiến trúc
-và chứng minh code theo SOLID (Mục~\ref{sec:views} và
-Mục~\ref{sec:design-principles}). Gửi dữ liệu HR, báo cáo và quản trị
-vẫn thuộc thiết kế nhưng ở M2 chỉ được mô tả, không hiện thực.
+Yêu cầu bảo vệ dữ liệu cá nhân được trình bày ở
+Mục~\ref{subsec:personal-data-compliance}.
 
 \begin{table}[H]
   \centering
@@ -76,17 +64,29 @@ vẫn thuộc thiết kế nhưng ở M2 chỉ được mô tả, không hiện 
   \end{tabularx}
 \end{table}
 
+M2 giữ năm mục tiêu trên và thêm bốn việc:
+\begin{itemize}
+  \item Hiện thực module ghi nhận sự kiện chấm công, phục vụ MT1--MT3
+    (Mục~\ref{sec:implementation}).
+  \item Giải quyết Issue 1: không mất và không ghi trùng sự kiện khi
+    mạng đứt ở bất kỳ bước nào (Mục~\ref{sec:issue-connection}).
+  \item Giải quyết Issue 2: kiosk không giữ khóa ký, mã chụp lại hoặc
+    giả chữ ký đều bị từ chối, kiosk bị mất có thể thu hồi
+    (Mục~\ref{sec:issue-qr}).
+  \item Bổ sung các view kiến trúc và chứng minh code theo SOLID
+    (Mục~\ref{sec:views} và Mục~\ref{sec:design-principles}).
+\end{itemize}
+Gửi dữ liệu HR, báo cáo và quản trị vẫn thuộc thiết kế nhưng ở M2 chỉ
+được mô tả, không hiện thực.
+
+
 \subsection{Phạm vi}
 \label{subsec:scope}
 
 Hệ thống phục vụ hai nhà máy Bình Dương và Long An. Bảng~\ref{tab:scope-in}
 liệt kê năm nhóm chức năng bắt buộc của đề bài.
 
-Nhóm bổ sung sáu chức năng: mã QR động đổi mỗi 30 giây và chỉ dùng một
-lần; QR tạm chỉ in tại điểm quét sau khi người có quyền xác minh trực
-tiếp nhân viên, hết hạn sau 24 giờ; chống quẹt hộ (anti-passback); bảo
-vệ mở cổng thủ công có ghi lý do và audit; khai báo ca làm việc; nhân
-viên gửi yêu cầu kiểm tra dữ liệu chấm công. Lý do của từng chức năng ở
+Sáu chức năng nhóm bổ sung được liệt kê kèm lý do ở
 Bảng~\ref{tab:fr-bo-sung}.
 
 Ngoài phạm vi gồm quản lý khách và tính lương (do đề bài loại trừ), cùng
@@ -133,7 +133,8 @@ Actor là vai trò dùng trực tiếp hệ thống. Đề bài nêu sáu actor:
 \end{itemize}
 Quyền chi tiết và phạm vi dữ liệu của từng actor ở Bảng~\ref{tab:actors}
 (phụ lục). Không vai trò nào sửa được dữ liệu chấm công, vì hệ thống
-không có chức năng thêm lượt hay sửa giờ (BR-10).
+không có chức năng thêm lượt hay sửa giờ (BR-10,
+Bảng~\ref{tab:business-rules}).
 
 \subsection{Hệ thống bên ngoài}
 \label{subsec:external-systems}
@@ -141,17 +142,18 @@ không có chức năng thêm lượt hay sửa giờ (BR-10).
 Hệ thống trao đổi dữ liệu với ba hệ thống bên ngoài. Hai hệ thống đầu do
 đề bài nêu và là actor phụ trong use case. Turnstile Control System nhận
 lệnh mở cổng cho từng lượt quét hợp lệ và cho lệnh mở thủ công của bảo
-vệ (UC-20, UC-12); lệnh được gọi trong LAN nhà máy và phải nằm trong
+vệ; lệnh được gọi trong LAN nhà máy và phải nằm trong
 ngân sách 2 giây của RB-01. HR/Payroll System nhận dữ liệu chấm công
 tháng trước theo lô, do hệ thống tự đẩy lúc 00:30 ngày 1 kèm retry, và
-có thể gọi API để lấy lại dữ liệu một kỳ khi đối soát (UC-33, GT-06).
+có thể gọi API để lấy lại dữ liệu một kỳ khi đối soát (GT-06).
 Máy chủ email của TMC chỉ gửi email kích hoạt tài khoản và khôi phục mật
-khẩu (UC-03, UC-05), không gửi QR tạm. Theo RB-04, hệ thống mới không
+khẩu, không gửi QR tạm. Theo RB-04, hệ thống mới không
 được sửa các hệ thống này mà phải dùng API sẵn có. Đề bài không cho đặc
 tả API nên nhóm tự định nghĩa hợp đồng và dùng mock ở M2 (GT-07). Yêu
 cầu tích hợp chi tiết ở Bảng~\ref{tab:external-systems} (phụ lục).
 
 \subsection{Giả định và ràng buộc chính}
+\label{subsec:assumptions-summary}
 
 Nhóm đặt tám giả định thiết kế (GT-01 đến GT-08) và chín ràng buộc
 (RB-01 đến RB-09), liệt kê đầy đủ kèm rủi ro ở

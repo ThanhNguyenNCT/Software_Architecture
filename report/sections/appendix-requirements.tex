@@ -108,26 +108,13 @@ dịch trong 30 phút:
 \approx 0{,}889\ \text{giao dịch/giây}.
 \]
 
-Kết quả tổng hợp ở Bảng~\ref{tab:transaction-load}.
-
-Các giá trị này biểu diễn thông
-lượng trung bình trong cửa sổ 30 phút, không phải thông lượng cực đại
-tại thời điểm đổi ca. Do chưa có số lượng cổng tại từng nhà máy và
-phân bố giao dịch theo từng giây, chưa đủ cơ sở để xác định tải đỉnh
-thực tế hoặc tải trung bình trên mỗi cổng.
-
-Nếu một nhà máy có $G$ cổng hoạt động và tải được phân bố đều, thông
+Kết quả tổng hợp ở Bảng~\ref{tab:transaction-load}. Nếu một nhà máy có $G$ cổng hoạt động và tải được phân bố đều, thông
 lượng trung bình trên mỗi cổng có thể ước lượng theo:
 
 \[
 \lambda_{\mathrm{gate}}
 =\frac{800}{30\times60\times G}.
 \]
-
-Giả định phân bố đều chỉ phục vụ ước lượng ban đầu; khi kiểm thử cần
-xem xét trường hợp một số cổng nhận tải lớn hơn các cổng còn lại.
-Nhóm cần bổ sung số cổng thực tế và khoảng thời gian tập trung giao
-dịch để xác định kịch bản kiểm thử tải đỉnh phù hợp.
 
 \subsubsection*{Ước lượng khối lượng dữ liệu}
 
@@ -169,36 +156,21 @@ tháng theo cách quy đổi thập phân. Giá trị này chưa bao gồm chỉ
 cơ sở dữ liệu, nhật ký kiểm toán, nhật ký hệ thống, bản sao lưu và
 dữ liệu phục vụ khôi phục.
 
-Để lập kế hoạch sơ bộ, nhóm có thể sử dụng mức 100.000--150.000 sự
-kiện mỗi tháng làm khoảng dự phòng về khối lượng xử lý và lưu trữ.
-Đây là mức dự phòng do nhóm đề xuất, không phải kết quả đo thực tế
-hoặc số lượng sự kiện được suy ra trực tiếp từ giả định cơ sở. Mức
-này cần được rà soát khi mô hình dữ liệu, chính sách lưu trữ và số
-lượt ra vào thực tế được xác định.
-
 \subsubsection*{Phương pháp kiểm chứng định lượng}
 
 Trong kiểm thử hiệu năng, hệ thống cần được kiểm tra ở tải cơ sở của
 từng nhà máy và khi hai nhà máy hoạt động đồng thời. Các phép đo cần
 ghi nhận thời gian phản hồi, tỷ lệ giao dịch lỗi và số lượng sự kiện
-được ghi nhận thành công. Có thể bổ sung kiểm thử tải đột biến sau
-khi nhóm xác định được số cổng và phân bố giao dịch tại thời điểm đổi
-ca. Đối với phần xử lý phía server, thời gian phản hồi p95 của API
-\texttt{scan-claims} được đánh giá theo ngưỡng dưới 800 ms,
-phù hợp với hợp đồng giao tiếp và chính sách fail-open của kiosk.
-Đây là tiêu chí riêng cho chặng kiosk--edge, không thay thế
-mục tiêu thời gian phản hồi không quá 2 giây của toàn bộ lượt
-quét tại kiosk. Thời gian toàn lượt cần được đo riêng từ khi
-kiosk tiếp nhận mã QR đến khi hiển thị kết quả.
+được ghi nhận thành công. Ngưỡng 800~ms cho \texttt{scan-claims} và
+việc đo riêng thời gian toàn lượt đã nêu ở Mục~\ref{subsec:quantitative-load}.
 
 Đối với độ bền dữ liệu, cần mô phỏng gián đoạn kết nối hoặc dừng tiến
 trình đồng bộ sau khi sự kiện đã được ghi nhận. Sau khi hệ thống phục
 hồi, nhóm đối chiếu các mã sự kiện để xác nhận dữ liệu đã ghi nhận
 bền vững không bị mất và việc gửi lại không tạo bản ghi trùng. Phép
 kiểm chứng này cần phân biệt mất kết nối WAN với sự cố LAN, edge
-server hoặc thiết bị điều khiển cổng. Hành vi cụ thể của hệ thống
-trong từng tình huống gián đoạn cần được xác định theo quyết định
-kiến trúc được nhóm thống nhất.
+server hoặc thiết bị điều khiển cổng; hành vi trong từng tình huống ở
+Mục~\ref{sec:issue-connection}.
 
 \subsection{Kịch bản chất lượng đầy đủ}
 
@@ -244,9 +216,8 @@ Mỗi kịch bản gồm sáu thành phần: nguồn phát sinh (Source), kích 
   không tạo thêm bản ghi nghiệp vụ trùng.
   \item \textbf{Response Measure:} Đối chiếu mã và số lượng sự kiện
   trước và sau kiểm thử. Không mất sự kiện đã được xác nhận là lưu
-  bền vững; gửi lại cùng mã sự kiện không tạo bản ghi trùng. Phạm
-  vi bảo đảm được đánh giá theo cơ chế lưu trữ và đồng bộ trong
-  kiến trúc đã thống nhất.
+  bền vững; gửi lại cùng mã sự kiện không tạo bản ghi trùng. Cơ chế
+  outbox và các điểm đứt được kiểm ở Mục~\ref{sec:issue-connection}.
 \end{itemize}
 
 \subsubsection*{QA-03 -- Bảo mật và chống phát lại mã QR}
@@ -350,10 +321,10 @@ Mỗi kịch bản gồm sáu thành phần: nguồn phát sinh (Source), kích 
 
 \begin{itemize}
   \item \textbf{NFR liên quan:} NFR-PRIV-01.
-  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể dữ liệu thực hiện yêu cầu truy cập thông tin cá nhân.
-  \item \textbf{Stimulus:} Một yêu cầu truy xuất, tra cứu hoặc xử lý dữ liệu được gửi đến hệ thống, bao gồm cả các trường hợp phát sinh từ tài khoản không có thẩm quyền hoặc vượt quá phạm vi phân quyền.
-  \item \textbf{Environment:} Hệ thống đang vận hành trực tuyến; phạm vi dữ liệu cá nhân, mục đích xử lý, ma trận phân quyền truy cập cùng các quy tắc lưu giữ đã được thiết lập.
-  \item \textbf{Artifact:} Các thành phần API quản lý nhân sự, dịch vụ xử lý dữ liệu cá nhân, tầng cơ sở dữ liệu và cơ chế kiểm soát truy cập phân tầng (RBAC).
-  \item \textbf{Response:} Hệ thống chỉ cho phép truy xuất hoặc xử lý dữ liệu nằm trong phạm vi được cấp phép; tự động từ chối các yêu cầu trái quyền và lập tức ghi nhận sự kiện vào nhật ký kiểm toán (audit log) theo đúng chính sách bảo mật.
-  \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được phân tích tại Mục~\ref{subsec:personal-data-compliance}.
+  \item \textbf{Source:} Người dùng nội bộ hoặc nhân viên (chủ thể dữ liệu).
+  \item \textbf{Stimulus:} Yêu cầu tra cứu hoặc xử lý dữ liệu cá nhân, kể cả từ tài khoản không đủ quyền hoặc vượt phạm vi.
+  \item \textbf{Environment:} Hệ thống hoạt động bình thường; phạm vi dữ liệu, mục đích xử lý và ma trận phân quyền đã được cấu hình.
+  \item \textbf{Artifact:} API quản lý nhân sự, dịch vụ xử lý dữ liệu cá nhân, cơ sở dữ liệu và cơ chế RBAC.
+  \item \textbf{Response:} Chỉ trả dữ liệu trong phạm vi được cấp; từ chối yêu cầu trái quyền và ghi audit log.
+  \item \textbf{Response Measure:} Kiểm thử truy cập hợp lệ và trái quyền: không tài khoản nào lấy được dữ liệu ngoài phạm vi. Căn cứ pháp lý (Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, Nghị định 356/2025/NĐ-CP) và tiêu chí tuân thủ ở Mục~\ref{subsec:personal-data-compliance}.
 \end{itemize}

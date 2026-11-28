@@ -148,7 +148,7 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. \\ \hline
   RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. \\ \hline
   RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. \\ \hline
-  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~3. \\ \hline
+  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~\ref{subsec:personal-data-compliance}. \\ \hline
   RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. \\ \hline
   RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. \\ \hline
 \end{xltabular}
@@ -160,5 +160,5 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   \item GT-01 và GT-03: khi LAN còn hoạt động, edge chặn một mã dùng ở hai kiosk. Khi LAN mất, mỗi kiosk chỉ tự nhớ mã đã dùng nên cùng một mã vẫn có thể qua hai kiosk trong cửa sổ 90 giây. Server phát hiện trường hợp này khi đồng bộ sự kiện và ghi vào audit.
   \item GT-03 và GT-04: kiosk mở cổng theo kiểm tra cục bộ khi mất kết nối, nên cấu hình cũ (nhân viên đã bị khóa, khóa đã thu hồi) vẫn có thể được chấp nhận. Kiosk từ chối mọi lượt quét khi cấu hình chưa được cập nhật quá 24 giờ.
   \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7 và Mục~\ref{sec:issue-connection}.
-  \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả use case gửi dữ liệu HR ở Mục~2.
+  \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả UC-33 (Phụ lục~\ref{sec:uc-specs}) và BR-11 đến BR-13.
 \end{itemize}
