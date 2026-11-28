@@ -23,6 +23,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: PORTAL_URL,
+    actionTimeout: 15_000,
     headless: true,
     // Cert mkcert của proxy chỉ dùng trong LAN demo; trình duyệt test không nạp được root CA của mkcert.
     ignoreHTTPSErrors: true,

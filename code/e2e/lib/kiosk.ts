@@ -10,7 +10,7 @@ import { contextOptions, KIOSK_ID, KIOSK_URL } from './env';
  * - fedAt: frame đầu tiên có mã mới được vẽ lên camera giả;
  * - mỗi lần tiêu đề kết quả (h2 trong vùng aria-live) đổi chữ → results[{t, title, detail}].
  */
-const FAKE_CAMERA_INIT = `(() => {
+export const FAKE_CAMERA_INIT = `(() => {
   const W = 1280, H = 720, S = 600;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;

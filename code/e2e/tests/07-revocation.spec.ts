@@ -39,7 +39,8 @@ test('UC-04 nhân viên bị thu hồi: không lấy được mã mới, kiosk t
     });
 
     await test.step('web-portal của E003 không lấy được mã mới (W1)', async () => {
-      await victim.page.getByRole('button', { name: /Làm mới mã QR|Thử lại/ }).click();
+      // Portal tự đăng xuất khi gặp employee-revoked; chỉ bấm nếu nút còn hiện.
+      await victim.page.getByRole('button', { name: /Làm mới mã QR|Thử lại/ }).click({ timeout: 3_000 }).catch(() => {});
       await expect.soft(victim.page.getByText(/Tài khoản đã bị khóa/).first()).toBeVisible({ timeout: 15_000 });
       await shot(victim.page, 'uc04-02-portal-tai-khoan-bi-khoa', true);
     });

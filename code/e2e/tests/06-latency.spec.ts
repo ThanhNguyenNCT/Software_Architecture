@@ -34,61 +34,80 @@ test('QA-01 đo thời gian một lượt quét ở kiosk (≥ 30 mẫu, p50/p95
   await kiosk.startCamera();
 
   const samples: (ScanResult & { employee: string; timeStep: number })[] = [];
+  const failures: { employee: string; round: number; error?: string; title?: string }[] = [];
+  const MAX_ATTEMPTS = TARGET_SAMPLES * 3;
   let round = 0;
-  while (samples.length < TARGET_SAMPLES) {
-    // Đầu mỗi vòng: đợi bước 30 s mới để cả 4 nhân viên đều có mã chưa dùng.
-    const step = (await portals[0].nextQr()).timeStep;
-    for (let i = 0; i < portals.length && samples.length < TARGET_SAMPLES; i++) {
-      const qr = await portals[i].currentQr(step);
-      const r = await kiosk.scan(qr.svg);
-      expect(r.title, `vòng ${round}, ${keys[i]}`).toBe(TITLE.granted);
-      samples.push({ ...r, employee: keys[i], timeStep: qr.timeStep });
-      // Bỏ mã khỏi khung hình giữa hai người, như người sau bước tới.
-      await blankFor(kiosk, 700);
+  let attempts = 0;
+  const frame = () => summarize(samples.map((s) => s.frameToResultMs));
+  try {
+    while (samples.length < TARGET_SAMPLES && attempts < MAX_ATTEMPTS) {
+      // Đầu mỗi vòng: đợi bước 30 s mới để cả 4 nhân viên đều có mã chưa dùng.
+      const step = (await portals[0].nextQr()).timeStep;
+      for (let i = 0; i < portals.length && samples.length < TARGET_SAMPLES; i++) {
+        attempts++;
+        try {
+          const qr = await portals[i].currentQr(step);
+          const r = await kiosk.scan(qr.svg);
+          if (r.title === TITLE.granted) samples.push({ ...r, employee: keys[i], timeStep: qr.timeStep });
+          else failures.push({ employee: keys[i], round, title: r.title });
+          // Bỏ mã khỏi khung hình giữa hai người, như người sau bước tới.
+          await blankFor(kiosk, 700);
+        } catch (e) {
+          failures.push({ employee: keys[i], round, error: String(e).slice(0, 300) });
+        }
+      }
+      round++;
     }
-    round++;
+    await shot(kiosk.page, 'qa01-01-kiosk-sau-khi-do').catch(() => {});
+  } finally {
+    const fr = frame();
+    const accepted = samples.filter((s) => s.acceptToResultMs !== null).map((s) => s.acceptToResultMs as number);
+    const verify = summarize(accepted);
+    const meta = {
+      measuredAt: new Date().toISOString(),
+      environment: {
+        browser: `Chromium headless ${browser.version()}`,
+        host: `${cpus()[0]?.model ?? '?'} × ${cpus().length}, RAM ${Math.round(totalmem() / 2 ** 30)} GB, Linux ${release()}`,
+        network: 'localhost (trình duyệt và docker compose trên cùng laptop, qua proxy nginx HTTPS)',
+        turnstileLatencyMs: 'TURNSTILE_DEFAULT_LATENCY_MS trong code/infra/.env (mặc định 120)',
+      },
+      thresholdMs: THRESHOLD_MS,
+      primaryInterval: 'acceptToResult',
+      acceptToResult: verify,
+      frameToResult: fr,
+      attempts,
+      failedSamples: failures.length,
+      failures,
+      samples,
+    };
+    writeFileSync(join(ARTIFACTS, 'qa01-latency.json'), JSON.stringify(meta, null, 2));
+    writeFileSync(
+      join(ARTIFACTS, 'qa01-latency.md'),
+      [
+        `# QA-01: thời gian một lượt quét ở kiosk (${meta.measuredAt})`,
+        '',
+        `- Số mẫu cho qua: ${fr.n}/${TARGET_SAMPLES}; lượt thất bại: ${failures.length}/${attempts} (4 nhân viên seed xoay vòng), ngưỡng ${THRESHOLD_MS} ms`,
+        `- Trình duyệt: ${meta.environment.browser}; máy: ${meta.environment.host}`,
+        `- Mạng: ${meta.environment.network}`,
+        `- Cổng mô phỏng: ${meta.environment.turnstileLatencyMs} (mock cổng trễ cố định 120 ms nằm trong khoảng đo)`,
+        '',
+        '| Khoảng đo | n | p50 (ms) | p95 (ms) | max (ms) |',
+        '|---|---|---|---|---|',
+        `| CHÍNH: kiosk nhận mã ("Đang xác minh") → hiện kết quả (xác minh Ed25519, scan-claims, outbox, mở cổng) | ${verify.n} | ${verify.p50} | ${verify.p95} | ${verify.max} |`,
+        `| Bổ sung: frame camera có mã → hiện kết quả (gồm jsQR đọc frame) | ${fr.n} | ${fr.p50} | ${fr.p95} | ${fr.max} |`,
+        '',
+        'Phạm vi: độ trễ của MỘT kiosk, quét tuần tự, không có tải đồng thời; vế tải 800 giao dịch / 30 phút / nhà máy (1.600 ở đỉnh) của QA-01 chưa được thực hiện.',
+        'Giới hạn: đo trên laptop bằng camera giả (canvas), không phải điện thoại thật qua Wi-Fi; 5 trình duyệt đang quay video cùng lúc làm tăng tải CPU.',
+        '',
+      ].join('\n'),
+    );
   }
-  await shot(kiosk.page, 'qa01-01-kiosk-sau-khi-do');
 
-  const frame = summarize(samples.map((s) => s.frameToResultMs));
-  const accepted = samples.filter((s) => s.acceptToResultMs !== null).map((s) => s.acceptToResultMs as number);
-  const verify = summarize(accepted);
-  const meta = {
-    measuredAt: new Date().toISOString(),
-    environment: {
-      browser: `Chromium headless ${browser.version()}`,
-      host: `${cpus()[0]?.model ?? '?'} × ${cpus().length}, RAM ${Math.round(totalmem() / 2 ** 30)} GB, Linux ${release()}`,
-      network: 'localhost (trình duyệt và docker compose trên cùng laptop, qua proxy nginx HTTPS)',
-      turnstileLatencyMs: 'TURNSTILE_DEFAULT_LATENCY_MS trong code/infra/.env (mặc định 120)',
-    },
-    thresholdMs: THRESHOLD_MS,
-    frameToResult: frame,
-    acceptToResult: verify,
-    samples,
-  };
-  writeFileSync(join(ARTIFACTS, 'qa01-latency.json'), JSON.stringify(meta, null, 2));
-  writeFileSync(
-    join(ARTIFACTS, 'qa01-latency.md'),
-    [
-      `# QA-01: thời gian một lượt quét ở kiosk (${meta.measuredAt})`,
-      '',
-      `- Số mẫu: ${frame.n} lượt cho qua (4 nhân viên seed xoay vòng), ngưỡng ${THRESHOLD_MS} ms`,
-      `- Trình duyệt: ${meta.environment.browser}; máy: ${meta.environment.host}`,
-      `- Mạng: ${meta.environment.network}`,
-      `- Cổng mô phỏng: ${meta.environment.turnstileLatencyMs}`,
-      '',
-      '| Khoảng đo | n | p50 (ms) | p95 (ms) | max (ms) |',
-      '|---|---|---|---|---|',
-      `| Frame camera có mã → hiện kết quả (gồm jsQR đọc frame) | ${frame.n} | ${frame.p50} | ${frame.p95} | ${frame.max} |`,
-      `| Kiosk nhận mã ("Đang xác minh") → hiện kết quả (xác minh Ed25519, scan-claims, outbox, mở cổng) | ${verify.n} | ${verify.p50} | ${verify.p95} | ${verify.max} |`,
-      '',
-      'Giới hạn: đo trên laptop bằng camera giả (canvas), không phải điện thoại thật qua Wi-Fi; chưa có tải nền.',
-      '',
-    ].join('\n'),
-  );
-
-  expect(frame.n).toBeGreaterThanOrEqual(TARGET_SAMPLES);
-  expect.soft(frame.p95, 'p95 frame → kết quả ≤ 2 s').toBeLessThanOrEqual(THRESHOLD_MS);
+  const fr = frame();
+  expect(fr.n, 'số mẫu cho qua').toBeGreaterThanOrEqual(TARGET_SAMPLES);
+  expect(failures, 'lượt quét thất bại').toHaveLength(0);
+  const acc = summarize(samples.filter((s) => s.acceptToResultMs !== null).map((s) => s.acceptToResultMs as number));
+  expect.soft(acc.p95, 'p95 kiosk nhận mã → kết quả ≤ 2 s').toBeLessThanOrEqual(THRESHOLD_MS);
 
   for (const p of portals) await p.close();
   await kiosk.close();

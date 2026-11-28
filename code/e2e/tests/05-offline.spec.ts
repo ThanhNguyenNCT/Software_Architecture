@@ -72,7 +72,10 @@ test('T48 mất kết nối: dừng backend vẫn mở cổng, outbox giữ qua 
 
   await test.step('mất mạng hẳn ở kiosk (tắt Wi-Fi): vẫn ghi outbox nhưng cổng không mở; có mạng lại thì gửi — B6', async () => {
     await kiosk.startCamera(); // tải lại trang ở B3 đã tắt camera
-    const q = await portals[0].nextQr();
+    // Phiên HTTP nằm trong bộ nhớ backend: sau khi dừng/bật lại backend mọi portal cũ bị đăng xuất, nên mở portal mới.
+    const fresh = await openPortal(browser, 'E001');
+    const q = await fresh.nextQr();
+    await fresh.close();
     await kiosk.context.setOffline(true);
     const since = Date.now();
     const r = await kiosk.scan(q.svg, 20_000);
