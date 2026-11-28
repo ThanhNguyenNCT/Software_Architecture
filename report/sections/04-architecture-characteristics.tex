@@ -1,9 +1,9 @@
 % =============================================================================
 % MỤC 4 — ARCHITECTURE CHARACTERISTICS              Phụ trách: TV3
-% Task: T12, T29  ·  Hạn: chốt characteristics 14/10 (G1) -- TV4 cần để chấm điểm style  ·  ~3 trang
+% Task: T12, T29
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
-\section{Đặc tính kiến trúc}
+\section{Đặc tính kiến trúc}\label{sec:architecture-characteristics}
 
 \subsection{Xác định các đặc tính kiến trúc}
 Nhóm xác định đặc tính kiến trúc từ bối cảnh của Công ty Cổ phần Sản xuất TMC
@@ -14,11 +14,15 @@ Nhóm xác định đặc tính kiến trúc từ bối cảnh của Công ty C�
 tương tác (\emph{Interoperability}). Các đặc tính ẩn trong bối cảnh vận hành
 (implicit) gồm tính sẵn sàng (\emph{Availability}), khả năng mở rộng
 (\emph{Scalability}) và tính dễ bảo trì, vận hành
-(\emph{Maintainability / Operability}).
+(\emph{Maintainability / Operability}). Khả năng mở rộng và tính dễ bảo trì
+không được chọn làm đặc tính chủ đạo vì quy mô của TMC cố định: hai nhà máy,
+khoảng 1.400 nhân viên.
 
 \subsection{Các đặc tính chủ đạo (driving characteristics)}
 Trong số đó, nhóm chọn 5 đặc tính chủ đạo làm căn cứ chọn kiểu kiến trúc ở
-Mục~5 và thiết kế ở các mục sau (Bảng~\ref{tab:driving-characteristics}).
+Mục~\ref{sec:architecture-styles} và thiết kế ở các mục sau
+(Bảng~\ref{tab:driving-characteristics}). Mã QA trong cột đầu là kịch bản
+chất lượng tương ứng ở Mục~\ref{subsec:quality-attribute-scenarios}.
 
 {\small
 \begin{longtable}{|
@@ -38,34 +42,34 @@ Mục~5 và thiết kế ở các mục sau (Bảng~\ref{tab:driving-characteris
 \hline
 \endfoot
 \endlastfoot
-Hiệu năng (Performance) &
+Hiệu năng (QA-01) &
 Từ lúc kiosk nhận dữ liệu quét QR đến lúc điều khiển cổng xoay mở không quá
 2 giây, kể cả giờ đổi ca với khoảng 800 giao dịch/30 phút ở mỗi nhà máy. &
 Tránh ùn tắc ở cổng, công nhân vào ca đúng giờ. \\
 \hline
-Độ bền và toàn vẹn dữ liệu &
+Độ bền và toàn vẹn dữ liệu (QA-02) &
 Sự kiện chấm công được ghi chính xác, không mất khi mất kết nối WAN tạm thời
 và không sinh bản ghi trùng khi đồng bộ lại. &
-Liên quan trực tiếp đến tiền lương, quyền lợi lao động và tính minh bạch
-trong quản lý nhân sự của hàng nghìn công nhân. \\
+Sai lệch chấm công ảnh hưởng trực tiếp đến tiền lương của công nhân. \\
 \hline
-Bảo mật (Security) &
+Bảo mật (QA-03, QA-04, QA-06) &
 Mã QR động ký bằng Ed25519, có quản lý phiên bản khóa và giới hạn thời gian:
 làm mới mỗi 30 giây, dung sai $\pm 1$ chu kỳ. Kiosk dùng khóa công khai để
-xác minh chữ ký, phát hiện mã bị sửa, giả mạo hoặc phát lại. Hệ thống đồng
-thời kiểm soát quyền truy cập và bảo vệ dữ liệu cá nhân khi chấm công. &
+xác minh chữ ký, phát hiện mã bị sửa, giả mạo hoặc phát lại. Hệ thống
+phân quyền theo vai trò (RBAC), ghi audit log chỉ ghi thêm và bảo vệ dữ liệu
+cá nhân khi chấm công. &
 Hạn chế chấm công hộ, bảo vệ thông tin định danh nhân viên, quản lý khóa xác
 thực trong hệ phân tán. Đáp ứng Nghị định 13/2023/NĐ-CP, Nghị định
 356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15. \\
 \hline
-Khả năng tương tác (Inter\-operability) &
+Khả năng tương tác (QA-05) &
 Gửi dữ liệu chấm công sang HR/Payroll ổn định, đúng hạn (trước 12:00 ngày 1
 hằng tháng) và giao tiếp được với hệ thống điều khiển cổng xoay (Turnstile
 Control System). &
 Hệ thống là nguồn dữ liệu đầu vào cho việc tính lương của toàn doanh
 nghiệp. \\
 \hline
-Tính sẵn sàng (Availability) &
+Tính sẵn sàng &
 Kiosk và edge server ở cổng nhà máy hoạt động liên tục, vẫn chấm công và mở
 cổng khi mất WAN với trung tâm. &
 Sản xuất không bị đình trệ, công nhân không bị kẹt ngoài cổng vì lỗi đường
@@ -77,7 +81,7 @@ truyền. \\
 }
 
 \subsection{Đánh đổi giữa các đặc tính}
-Có hai cặp đặc tính xung đột mà nhóm phải đánh đổi khi thiết kế.
+Có ba cặp đặc tính xung đột mà nhóm phải đánh đổi khi thiết kế.
 
 \textit{Hiệu năng và độ phức tạp quản lý khóa.} Để kịp ngưỡng 2 giây, kiosk
 xác minh chữ ký QR tại chỗ bằng khóa công khai Ed25519 đã được phân phối từ
@@ -89,6 +93,10 @@ chế quản lý phiên bản khóa, cập nhật khóa công khai và thu hồi
 kiosk và edge vẫn mở cổng và lưu sự kiện vào outbox. Hệ thống chấp nhận nhất
 quán sau (eventual consistency) để đổi lấy tính sẵn sàng ở cổng, và phải dùng
 định danh sự kiện \texttt{eventId} để chống trùng khi kết nối phục hồi.
+
+\textit{Tính sẵn sàng và bảo mật.} Kiosk offline vẫn mở cổng theo kết quả xác
+minh cục bộ, nên hai kiosk cùng offline có thể cùng nhận một mã trong cửa sổ
+$\pm 1$ bước (rủi ro R1, R2); nhóm chấp nhận và phát hiện sau ở core.
 
 \subsection{Cách đo và đánh giá (Fitness Functions)}
 Mỗi đặc tính chủ đạo có một fitness function, kiểm chứng bằng kiểm thử tự động
@@ -148,9 +156,10 @@ Bảo mật &
 Mã hết hạn, chữ ký giả, sửa nội dung mã, dùng lại mã ở cùng kiosk hoặc nhiều
 kiosk, thu hồi kiosk, thu hồi nhân viên, quản lý phiên bản khóa
 (\texttt{keyVersion}), kiểm tra dữ liệu sự kiện gửi lên edge. &
-T49: 17/18 ca đạt (C1--C14 và W1--W4 chạy sau T42); C12 không đạt (lỗi F1).
+T49: 17/18 ca đạt (C1--C14 và W1--W4 chạy sau khi core phát được mã thật); C12 không đạt (lỗi F1).
 Kiosk có 23 kiểm thử trong \texttt{qrSecurity.test.ts}; backend có 10 kiểm thử
-\texttt{QrSecurityTests}, 9 đạt, 1 bỏ qua. \\
+\texttt{QrSecurityTests}, 9 đạt, 1 bỏ qua. RBAC và audit mới kiểm một phần
+(thu hồi kiosk, nhân viên ở C8, C9, W1; audit cho C6, C7). \\
 \hline
 Khả năng tương tác &
 Hợp đồng API, độ chính xác dữ liệu gửi nhận, xử lý timeout, gửi lại yêu cầu và
@@ -163,8 +172,6 @@ Export HR/Payroll chưa hiện thực; \path{code/mocks/hr-api/} mới có READM
 \label{tab:fitness-functions}
 \end{longtable}
 }
-
-Các kết quả trên có giới hạn sau.
 
 T50 chỉ đo phần server: k6 gọi thẳng API edge trong mạng ảo Docker, không qua
 proxy HTTPS, và k6, backend, PostgreSQL, RabbitMQ cùng chạy trên một laptop.
@@ -184,7 +191,6 @@ cổng cần đánh giá riêng.
 được edge nhận, vì \texttt{scannedAt} chưa được ràng buộc với
 \texttt{timeStep} của mã. Đây là lỗi F1; kiểm thử tương ứng ở backend đang để
 \texttt{@Disabled} chờ nhóm thống nhất cách xử lý. Hai ca C6, C7 đạt theo tiêu
-chí hiện tại nhưng còn rủi ro R1, R2: hai kiosk cùng offline có thể cùng chấp
-nhận một mã QR trong cửa sổ $\pm 1$ bước (tối đa khoảng 90 giây), tức cổng có
-thể mở hai lần cho cùng một mã. Việc dùng trùng chỉ bị phát hiện sau khi dữ
-liệu đồng bộ về core, qua audit \texttt{ATTENDANCE\_CODE\_REUSED}.
+chí hiện tại nhưng chính là rủi ro R1, R2 ở phần đánh đổi: cửa sổ tối đa khoảng
+90 giây, cổng có thể mở hai lần cho cùng một mã, và việc dùng trùng chỉ bị phát
+hiện ở core qua audit \texttt{ATTENDANCE\_CODE\_REUSED}.

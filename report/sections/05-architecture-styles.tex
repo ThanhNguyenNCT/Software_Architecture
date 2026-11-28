@@ -1,13 +1,13 @@
 % =============================================================================
 % MỤC 5 — ARCHITECTURE STYLES                        Phụ trách: TV4
-% Task: T13, T16  ·  Hạn chọn style: 17/10 (G2)
+% Task: T13, T16
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
-\section{Lựa chọn kiểu kiến trúc}
+\section{Lựa chọn kiểu kiến trúc}\label{sec:architecture-styles}
 
 \subsection{Mục tiêu và nguyên tắc lựa chọn}
 
-Kiến trúc của TMC phải hỗ trợ kiểm soát ra vào và chấm công bằng QR tại hai nhà máy: kiosk phản hồi không quá hai giây, không mất sự kiện chấm công, bảo vệ dữ liệu nhân sự, có audit log và tích hợp được với Turnstile Control System cùng HR/Payroll System. Style nào cũng có trade-off giữa hiệu năng, khả năng mở rộng, độ tin cậy, bảo mật, chi phí vận hành và độ phức tạp phát triển, nên nhóm chọn phương án hợp nhất với các driving characteristics ở Mục~4 và quy mô hiện tại của dự án.
+Kiến trúc của TMC phải hỗ trợ kiểm soát ra vào và chấm công bằng QR tại hai nhà máy: kiosk phản hồi không quá hai giây, không mất sự kiện chấm công, bảo vệ dữ liệu nhân sự, có audit log và tích hợp được với Turnstile Control System cùng HR/Payroll System. Nhóm chọn phương án hợp nhất với các đặc tính chủ đạo ở Mục~\ref{sec:architecture-characteristics} và quy mô hiện tại của dự án.
 
 \subsection{Các architecture style được xem xét}
 
@@ -37,7 +37,7 @@ Space-based Architecture dùng nhiều processing unit chạy song song với in
 
 \subsection{Ma trận đánh giá}
 
-Tiêu chí đánh giá lấy từ các driving characteristics ở Mục~4. Reliability / Data Integrity, Performance, Availability, Security và Interoperability có trọng số cao vì ảnh hưởng trực tiếp đến chấm công, mở cổng và tích hợp dữ liệu. Với hiệu năng, nhóm xét kiosk có phản hồi trong hai giây lúc cao điểm mà không phụ thuộc remote call thừa hay không; với độ tin cậy, xét outbox, retry, \texttt{eventId} và idempotent consumer khi mất WAN; với bảo mật, xét RBAC, audit log, bảo vệ dữ liệu nhân sự và secret dùng để xác minh QR; với tích hợp, xét retry, đối soát và xử lý lỗi khi gọi Turnstile Control System và HR/Payroll. Độ đơn giản vận hành (quy mô nhóm, hạ tầng on-premise gồm hai edge server và một server trung tâm) và Scalability (thêm kiosk, nhà máy, consumer mà không phải đổi lớn) được thêm vào để phương án hợp với quy mô dự án.
+Tiêu chí đánh giá lấy từ các đặc tính chủ đạo ở Mục~\ref{sec:architecture-characteristics}. Reliability / Data Integrity, Performance, Availability, Security và Interoperability có trọng số cao vì ảnh hưởng trực tiếp đến chấm công, mở cổng và tích hợp dữ liệu. Với hiệu năng, nhóm xét kiosk có phản hồi trong hai giây lúc cao điểm mà không phụ thuộc remote call thừa hay không; với độ tin cậy, xét outbox, retry, \texttt{eventId} và idempotent consumer khi mất WAN; với tính sẵn sàng, xét kiosk và edge ở nhà máy có tiếp tục chấm công và mở cổng khi mất WAN với trung tâm hay không; với bảo mật, xét RBAC, audit log, bảo vệ dữ liệu nhân sự và secret dùng để xác minh QR; với tích hợp, xét retry, đối soát và xử lý lỗi khi gọi Turnstile Control System và HR/Payroll. Độ đơn giản vận hành (quy mô nhóm, hạ tầng on-premise gồm hai edge server và một server trung tâm) và Scalability (thêm kiosk, nhà máy, consumer mà không phải đổi lớn) được thêm vào để phương án hợp với quy mô dự án.
 
 Mỗi ô chấm từ 1 đến 5: 5 là hỗ trợ rất tốt và phù hợp tự nhiên với TMC; 4 là phù hợp tốt, chỉ cần thêm vài cơ chế thiết kế hoặc vận hành; 3 là đáp ứng được nhưng có trade-off đáng kể; 2 là khó đáp ứng hoặc tốn nhiều công sức, hạ tầng, chi phí; 1 là không phù hợp trong bối cảnh hiện tại. Điểm đóng góp của một tiêu chí là $C = S \times W / 5$, với $S$ là điểm (1--5) và $W$ là trọng số; ví dụ 4 điểm ở tiêu chí trọng số 25\% cho $(4 \times 25)/5 = 20$.
 
@@ -82,19 +82,19 @@ Mỗi ô chấm từ 1 đến 5: 5 là hỗ trợ rất tốt và phù hợp t�
 
 \endlastfoot
 
-Reliability / Data Integrity & 25\% & 3 & 4 & 4 & 3 & 3 & 3 \\
+Độ bền và toàn vẹn dữ liệu & 25\% & 3 & 4 & 4 & 3 & 3 & 3 \\
 \hline
-Performance / Response Time & 20\% & 3 & 4 & 4 & 4 & 4 & 5 \\
+Hiệu năng & 20\% & 3 & 4 & 4 & 4 & 4 & 5 \\
 \hline
-Availability khi mất WAN & 15\% & 2 & 3 & 4 & 3 & 4 & 4 \\
+Tính sẵn sàng khi mất WAN & 15\% & 2 & 3 & 4 & 3 & 4 & 4 \\
 \hline
-Security & 15\% & 4 & 4 & 4 & 4 & 3 & 3 \\
+Bảo mật & 15\% & 4 & 4 & 4 & 4 & 3 & 3 \\
 \hline
-Inter\-operability & 10\% & 3 & 3 & 5 & 5 & 5 & 4 \\
+Khả năng tương tác & 10\% & 3 & 3 & 5 & 5 & 5 & 4 \\
 \hline
-Đơn giản và khả năng vận hành & 10\% & 5 & 5 & 3 & 2 & 3 & 1 \\
+Độ đơn giản vận hành & 10\% & 5 & 5 & 3 & 2 & 3 & 1 \\
 \hline
-Scalability & 5\% & 2 & 3 & 4 & 5 & 4 & 5 \\
+Khả năng mở rộng & 5\% & 2 & 3 & 4 & 5 & 4 & 5 \\
 \hline
 
 \caption{Ma trận đánh giá các architecture style cho hệ thống TMC}
@@ -102,8 +102,7 @@ Scalability & 5\% & 2 & 3 & 4 & 5 & 4 & 5 \\
 \end{longtable}
 }
 
-\noindent
-Tổng điểm có trọng số và thứ hạng của từng style như sau.
+Một số ô quyết định thứ hạng. Ở tính sẵn sàng khi mất WAN, Layered được 2, Modular Monolith 3 và Service-based 4, vì service-based đặt một Edge Service ở mỗi nhà máy để chấm công tiếp khi mất WAN, còn monolith triển khai thành một đơn vị. Ở khả năng tương tác, Service-based, Microservices và Event-driven được 5, Layered và Modular Monolith được 3, vì phần tích hợp nằm trong service hoặc consumer riêng. Cái giá của việc tách service là độ đơn giản vận hành: Service-based chỉ được 3, hai phương án một khối được 5. Ở độ bền và toàn vẹn dữ liệu, Microservices và Event-driven được 3 vì transaction liên service và eventual consistency khó giữ đúng dữ liệu chấm công hơn transaction ACID trong một domain. Service-based hơn Modular Monolith 4 điểm, đến từ tính sẵn sàng (+3), khả năng tương tác (+4) và khả năng mở rộng (+1), trừ 4 điểm ở độ đơn giản vận hành.
 
 \begin{longtable}{|
 >{\raggedright\arraybackslash}p{3.0cm}|
@@ -148,13 +147,13 @@ Modular Monolith
 Service-based Architecture
 & 80/100
 & 1
-& Cân bằng giữa phân chia nghiệp vụ, khả năng tích hợp và độ phức tạp vận hành; phù hợp để cân nhắc cho TMC. \\
+& Cân bằng giữa phân chia nghiệp vụ, khả năng tích hợp và độ phức tạp vận hành; được chọn (Mục~\ref{subsec:chosen-architecture-style}). \\
 \hline
 
 Microservices Architecture
 & 71/100
 & 4 
-& Hỗ trợ triển khai và mở rộng độc lập, nhưng làm tăng độ phức tạp về giao tiếp mạng, bảo mật, giám sát và nhất quán dữ liệu. \\
+& Deploy và scale từng service độc lập, nhưng mỗi service cần bảo mật và giám sát riêng, transaction liên service phải dùng saga hoặc eventual consistency; quá nặng so với hai nhà máy. \\
 \hline
 
 Event-driven Architecture
@@ -166,7 +165,7 @@ Event-driven Architecture
 Space-based Architecture
 & 71/100
 & 4 
-& Có tiềm năng xử lý tải lớn và mở rộng tốt, nhưng chi phí thiết kế, triển khai và vận hành có thể vượt quá nhu cầu hiện tại của TMC. \\
+& Chịu tải đột biến tốt, nhưng cần cache phân tán, replication và data pump, vượt xa tải khoảng 800 lượt/30 phút ở mỗi nhà máy. \\
 \hline
 
 \caption{Tổng hợp kết quả đánh giá có trọng số}
@@ -176,14 +175,12 @@ Space-based Architecture
 \subsection{Kiểu kiến trúc được chọn}
 \label{subsec:chosen-architecture-style}
 
-Theo Bảng~\ref{tab:architecture-style-result}, nhóm chọn \textbf{Service-based Architecture} làm kiểu kiến trúc chính, với 80/100 điểm, cao nhất trong sáu phương án. Chia hệ thống theo nghiệp vụ giúp tổ chức rõ luồng xác minh QR, kiểm soát cổng và ghi nhận chấm công để hướng tới ngưỡng hai giây ở kiosk. Phương án này kết hợp được lưu trữ bền vững tại edge, đồng bộ khi WAN phục hồi và chống ghi nhận trùng, nhờ đó hạn chế mất hoặc trùng dữ liệu chấm công. Ranh giới service rõ giúp tổ chức tích hợp với Turnstile Control System và HR/Payroll System. So với Microservices và Space-based, nó cân bằng tốt hơn giữa phân chia nghiệp vụ, khả năng mở rộng và chi phí vận hành ở quy mô của TMC.
+Theo Bảng~\ref{tab:architecture-style-result}, nhóm chọn \textbf{Service-based Architecture} làm kiểu kiến trúc chính, với 80/100 điểm, cao nhất trong sáu phương án. Service-based cho phép đặt Edge Service ngay trong LAN của từng nhà máy, nên luồng quét QR và mở cổng không có lời gọi qua WAN; đây là điều kiện để giữ ngưỡng hai giây ở kiosk. Luồng sự kiện chấm công từ edge lên core và sang HR/Payroll dùng event-driven qua RabbitMQ. Phương án này kết hợp được lưu trữ bền vững tại edge, đồng bộ khi WAN phục hồi và chống ghi nhận trùng, nhờ đó hạn chế mất hoặc trùng dữ liệu chấm công. Ranh giới service rõ giúp tổ chức tích hợp với Turnstile Control System và HR/Payroll System. So với Microservices và Space-based, nó cân bằng tốt hơn giữa phân chia nghiệp vụ, khả năng mở rộng và chi phí vận hành ở quy mô của TMC.
 
-Đánh đổi còn lại là độ trễ giao tiếp giữa các service, sự phụ thuộc vào thành phần dùng chung và khó giữ nhất quán dữ liệu phân tán. Để giảm các vấn đề này, nhóm xác định rõ trách nhiệm và ranh giới dữ liệu của từng service, bớt lời gọi mạng không cần thiết trong luồng xử lý QR, và thiết kế timeout, retry, logging, giám sát lỗi phù hợp.
+Đánh đổi còn lại là độ trễ giao tiếp giữa các service, sự phụ thuộc vào thành phần dùng chung và khó giữ nhất quán dữ liệu phân tán. Để giảm các vấn đề này, mỗi service có ranh giới dữ liệu riêng; kiosk chỉ chờ edge tối đa 800 ms rồi fail-open theo kết quả xác minh cục bộ; sự kiện chưa gửi được nằm trong outbox và được gửi lại; edge và core chống trùng theo \texttt{eventId}.
 
 \subsubsection*{Hiện thực và kiểm chứng ở M2}
 
 Ở M2, Core Service và Edge Service là hai profile (\texttt{core}, \texttt{edge}) của cùng một codebase Spring Boot; mỗi nhà máy chạy một tiến trình profile \texttt{edge} với schema PostgreSQL riêng. Mỗi package con của \texttt{vn.edu.hcmut.tmc} là một module Spring Modulith (\texttt{identity}, \texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync}, \texttt{audit}, \texttt{shared}). Code edge không đọc bảng \texttt{core.*} và ngược lại: sự kiện chấm công đi từ edge lên core qua transactional outbox và exchange \texttt{tmc.attendance}; cấu hình (public key, kiosk, nhân viên bị thu hồi) đi từ core xuống edge qua exchange \texttt{tmc.edge-config} (Mục~\ref{sec:logical-architecture}). Ranh giới module được kiểm tra tự động trong CI bằng \texttt{ArchitectureTest} (Mục~\ref{subsec:views-module}). Nhờ vậy số service vẫn ít mà các module không gọi chéo vào code nội bộ của nhau.
 
-Bốn điều kiện kiểm chứng đặt ra ở M1 đã có kết quả (Bảng~\ref{tab:fitness-functions} và Mục~\ref{sec:implementation}). Với hiệu năng (QA-01), \texttt{scan-claims} có p95 dưới 15 ms ở mọi kịch bản tải T50, so với ngân sách 800 ms; xác minh QR chạy cục bộ trên kiosk nên không phụ thuộc WAN, nhưng mốc 2 giây của cả lượt quét chưa đo trên thiết bị thật, nên QA-01 mới được kiểm chứng ở phần server. Với toàn vẹn dữ liệu (QA-02), năm kịch bản mất kết nối L0--L4 của T48 đều cho 0 sự kiện mất, 0 sự kiện trùng và không có message nào vào dead-letter queue. Việc chống trùng khi retry được kiểm ở kịch bản L2: kiosk gửi lại 75 phản hồi bị mất, edge nhận ra 88 sự kiện trùng theo \texttt{eventId} và core vẫn có đúng 300 dòng; core cũng chống trùng khi nhận lại message từ RabbitMQ. Tích hợp ngoài mới đạt một phần: Turnstile được nối qua Turnstile Gateway của kiosk và một mock HTTP trong LAN, còn HR/Payroll chỉ được thiết kế trong báo cáo.
-
-Kiểm thử bảo mật T49 đạt 17/18 ca; ca C12 không đạt là phát hiện F1, ghi là giới hạn đã biết. Không kết quả nào cho thấy cần đổi kiểu kiến trúc: độ trễ thấp ở cổng, chịu lỗi khi mất kết nối và chi phí vận hành thấp vẫn giữ được trong bản hiện thực. Quyết định chính thức và phần cập nhật ở M2 được ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).
+Kết quả đo cho bốn điều kiện kiểm chứng đặt ra ở M1 đã tóm tắt ở Bảng~\ref{tab:fitness-functions} (chi tiết ở Mục~\ref{sec:implementation}); QA-01 mới được kiểm chứng ở phần server, với p95 của \texttt{scan-claims} dưới 15 ms ở các kịch bản S1--S4. Ngoài bảng đó, ở kịch bản L2, kiosk gửi lại 75 phản hồi bị mất, edge nhận ra 88 sự kiện trùng theo \texttt{eventId} và core vẫn có đúng 300 dòng; core cũng chống trùng khi nhận lại message từ RabbitMQ, và cả năm kịch bản L0--L4 không có message nào vào dead-letter queue. Turnstile được nối qua Turnstile Gateway của kiosk và một mock HTTP trong LAN; HR/Payroll chỉ được thiết kế trong báo cáo. Ca C12 của T49 (F1) được ghi là giới hạn đã biết. Không kết quả nào cho thấy cần đổi kiểu kiến trúc. Quyết định chính thức và phần cập nhật ở M2 được ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).
