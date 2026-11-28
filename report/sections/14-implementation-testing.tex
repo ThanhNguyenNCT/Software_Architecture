@@ -186,7 +186,7 @@ lỗi ít gặp của \texttt{AuthService} và \texttt{EmployeeUserDetailsServic
 chưa có test riêng. Package gốc (lớp \texttt{TmcApplication}, 3 dòng) không đưa vào
 bảng; tổng đã tính cả nó.
 
-\subsubsection{Mất kết nối (T48)}
+\subsubsection{Mất kết nối (T48)}\label{subsubsec:impl-t48}
 
 Chi tiết ở \ghsrc{docs/testing/t48-mat-ket-noi.md}{docs/testing/t48-mat-ket-noi.md}.
 Tiêu chí đạt là \emph{0 bản ghi mất} (mỗi lượt quét đã ghi outbox có mặt ở
@@ -240,7 +240,41 @@ GRANTED với \texttt{signature-invalid}. Khóa này không được dùng cho d
 Thứ hai, kiosk là script giả lập chạy cùng quy tắc với \texttt{src/outbox} của
 kiosk, không phải ứng dụng trên điện thoại.
 
-\todo{T62: Ba kịch bản P1--P3 trên điện thoại (tắt Wi-Fi kiosk, dừng backend khi quét bằng camera, tải lại PWA khi offline) chờ T42 và PR \#97; điền số liệu và ảnh khi chạy xong.}
+\paragraph{Chạy tay trên điện thoại (28/11/2026).} Sau khi kiosk camera và
+web-portal merge, các kịch bản mất kết nối được chạy lại trên ứng dụng thật:
+stack dựng từ một bản clone mới của \texttt{main} theo Phụ lục~\ref{sec:run-guide}, kiosk là PWA trên một điện thoại Android (Chrome),
+mã QR của nhân viên hiện trên trình duyệt của laptop. Trước khi chạy,
+\texttt{core.attendance\_event} có 5 dòng, không dòng nào ghi offline.
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{xltabular}{\textwidth}{|c|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Kiểm thử mất kết nối trên điện thoại (T48, chạy tay)}\label{tab:impl-t48-phone}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Ca} & \textbf{Kịch bản} & \textbf{Kết quả} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Ca} & \textbf{Kịch bản} & \textbf{Kết quả} \\ \hline
+  \endhead
+  B1 & Dừng container backend (\texttt{docker stop}) & Đạt: kiosk chuyển sang trạng thái ngoại tuyến \\ \hline
+  B2 & Quét 3 lượt khi backend tắt, chia làm hai lần dừng & Đạt: kiosk báo đã ghi outbox, cổng 3D vẫn mở (fail-open), số sự kiện chờ gửi tăng theo từng lượt \\ \hline
+  B3 & Tải lại trang kiosk khi backend vẫn tắt & Đạt: trang vẫn mở, số sự kiện chờ gửi giữ nguyên \\ \hline
+  B4 & Bật lại backend, không thao tác trên kiosk & Đạt: kiosk tự đồng bộ sau 17 s, số chờ gửi về 0 \\ \hline
+  B6 & Tắt Wi-Fi của điện thoại, quét 3 lượt & Đạt: kiosk vẫn ghi outbox; cổng không mở vì kiosk không tới được turnstile-mock trong LAN; có mạng lại thì 3 sự kiện lên core trong một lô \\ \hline
+\end{xltabular}}
+
+Sau 6 lượt quét offline, core có 11 dòng, trong đó 6 dòng
+\texttt{recorded\_offline}; không có \texttt{event\_id} trùng, mỗi cặp (nhân
+viên, \texttt{qr\_time\_step}) chỉ có một dòng, \texttt{edge.outbox} không còn
+dòng chưa gửi. Kết quả là 0 sự kiện mất, 0 sự kiện trùng. Chặng edge
+$\rightarrow$ core đã kiểm ở L3, L4 nên không chạy lại.
+
+Có hai quan sát cần lưu ý khi demo. Thứ nhất, khi backend tắt, web-portal
+không lấy được mã mới, nên mỗi lần đăng nhập chỉ có một mã dùng được trong
+khoảng 30 giây; vì vậy B2 phải chia thành nhiều lần dừng backend. Thứ hai, ở
+B6, sau khi bật lại Wi-Fi, điện thoại mất khoảng 7 phút mới tới được laptop và
+chỉ thông lại sau khi tắt dữ liệu di động và VPN; trong thời gian đó 3 sự kiện
+vẫn nằm an toàn trong outbox. Trước buổi demo cần tắt 4G trên điện thoại kiosk.
 
 \subsubsection{Bảo mật mã QR (T49)}\label{subsubsec:impl-t49}
 
@@ -313,7 +347,37 @@ vượt ngưỡng lệch đồng hồ, nhưng việc này đổi hợp đồng A
 quyết định. Test \texttt{grantedEventWithScannedAtFarFromQrTimeStepIsRejected}
 giữ \texttt{@Disabled} cho tới khi sửa.
 
-\todo{T62: Ca W5 của T49 (demo hai điện thoại: chụp màn hình QR gửi người khác, khi LAN còn và khi tắt backend) chờ kiosk camera (PR \#97) và web-portal (PR \#108); bổ sung vào Bảng~\ref{tab:impl-t49}. Cập nhật đoạn F1 nếu nhóm chốt cách sửa.}
+\paragraph{Ca W5: chạy tay trên điện thoại (28/11/2026).} Ca này chạy trên
+cùng môi trường với phần chạy tay của T48 (Mục~\ref{subsubsec:impl-t48}).
+Vai người dùng mã của người khác được thay bằng ảnh chụp màn hình QR đưa vào
+camera của kiosk. Trong cả buổi kiểm thử (21 sự kiện), không có cặp (nhân
+viên, \texttt{qr\_time\_step}) nào có quá một dòng GRANTED và không có
+\texttt{event\_id} trùng.
+
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{xltabular}{\textwidth}{|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{6.2cm}|}
+  \caption{Ca W5 của T49: chụp màn hình QR trên điện thoại (chạy tay)}\label{tab:impl-t49-w5}\\
+  \hline
+  \rowcolor{gray!20}\textbf{\#} & \textbf{Ca} & \textbf{Kết quả} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{\#} & \textbf{Ca} & \textbf{Kết quả} \\ \hline
+  \endhead
+  W5a & Đưa lại ảnh chụp của mã vừa dùng, LAN còn & Đạt: \texttt{code-already-used}, cổng không mở \\ \hline
+  W5b & Ảnh chụp để quá 90 giây & Đạt: \texttt{qr-expired} \\ \hline
+  W5c & Dùng lại mã khi backend tắt & Đạt: lượt hai bị từ chối, cổng không mở; bật lại backend thì bước đó chỉ có một dòng GRANTED \\ \hline
+  W5d & QR không do hệ thống phát & Đạt: kiosk báo sai định dạng, core không có dòng mới \\ \hline
+\end{xltabular}}
+
+Ở W5a, nếu ảnh được đưa lại trong vòng 10 giây, kiosk chỉ báo ``Bạn vừa chấm
+công lúc \ldots'' (lớp chống quét lặp theo nhân viên), không mở cổng và không
+tạo sự kiện; lượt đưa lại sau 15 giây mới tới edge và bị chặn ở claim. Ở
+W5c, ảnh được đưa lại khi mã đã quá cửa sổ $\pm 1$ bước, và kiosk kiểm hạn
+trước khi kiểm cache nonce (\ghsrc{docs/api/qr-format.md}{qr-format.md}),
+nên lý do từ chối là \texttt{qr-expired}. Lần chạy tay này vì vậy chưa cho
+thấy cache nonce chặn mã khi offline; trường hợp đó đã được kiểm tự động ở
+C3. Ca thu hồi nhân viên không chạy tay vì đã có C9 và W1.
 
 \subsubsection{Đo tải (T50)}\label{subsubsec:impl-t50}
 
