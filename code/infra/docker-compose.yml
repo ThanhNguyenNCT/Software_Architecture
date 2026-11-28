@@ -133,20 +133,25 @@ services:
   kiosk:
     profiles: ["kiosk"]
     build:
-      context: ../kiosk
-      dockerfile: ../infra/frontend/Dockerfile
+      # Dùng repository root làm context để Docker có thể đọc docs/design/tokens.css.
+      context: ../..
+      dockerfile: code/infra/frontend/Dockerfile
       args:
+        APP_DIR: code/kiosk
         # Giá trị demo công khai, khớp kiosk BD-K01 trong db/dev/R__dev_seed.sql
         VITE_KIOSK_KEY: ${KIOSK_KEY:-dev-kiosk-key-BD-K01}
         VITE_GATE_ID: ${KIOSK_GATE_ID:-BD-G01}
         VITE_DIRECTION: ${KIOSK_DIRECTION:-IN}
+        VITE_KIOSK_ID: ${KIOSK_ID:-BD-K01}
     image: tmc-kiosk:local
 
   web-portal:
     profiles: ["portal"]
     build:
-      context: ../web-portal
-      dockerfile: ../infra/frontend/Dockerfile
+      context: ../..
+      dockerfile: code/infra/frontend/Dockerfile
+      args:
+        APP_DIR: code/web-portal
     image: tmc-web-portal:local
 
   # ---- Mock hệ thống ngoài ----

@@ -1,24 +1,30 @@
 # syntax=docker/dockerfile:1
-# Image chung cho hai frontend Vite (kiosk, web-portal), do infra (T46) giữ để không phải thêm file vào
-# thư mục app của người khác. Compose build với context = ../kiosk hoặc ../web-portal và file này.
-# Yêu cầu với app: có package-lock.json và script "build" ra dist/ (Vite mặc định).
-# Bỏ qua file: Dockerfile.dockerignore cạnh file này (BuildKit), loại node_modules, dist, certs, .env*.
+# Image chung cho hai frontend Vite (kiosk, web-portal).
+# Build context là repository root để dùng chung docs/design/tokens.css.
 
 # ---------- build ----------
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY . .
 
-# Biến VITE_* được Vite nhúng lúc build (kiosk đọc VITE_KIOSK_KEY, VITE_GATE_ID, VITE_DIRECTION).
-# Giá trị demo công khai lấy từ db/dev; không truyền secret thật qua đây vì nó nằm trong bundle JS.
+ARG APP_DIR=code/kiosk
+COPY ${APP_DIR}/package.json ${APP_DIR}/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+# Copy source của app đang build và Design Tokens dùng chung của repository.
+COPY ${APP_DIR}/ ./
+COPY docs/design/tokens.css /docs/design/tokens.css
+
+# Biến VITE_* được Vite nhúng lúc build. Giá trị demo là công khai;
+# không truyền secret thật vì chúng sẽ nằm trong bundle JS.
 ARG VITE_KIOSK_KEY=""
 ARG VITE_GATE_ID=""
 ARG VITE_DIRECTION="IN"
+ARG VITE_KIOSK_ID="BD-K01"
 ENV VITE_KIOSK_KEY=$VITE_KIOSK_KEY \
     VITE_GATE_ID=$VITE_GATE_ID \
-    VITE_DIRECTION=$VITE_DIRECTION
+    VITE_DIRECTION=$VITE_DIRECTION \
+    VITE_KIOSK_ID=$VITE_KIOSK_ID
+
 RUN npm run build
 
 # ---------- run ----------

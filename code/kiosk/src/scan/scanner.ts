@@ -11,7 +11,7 @@ import type { TurnstileGateway } from './turnstile';
 export type ScanOutcome =
   /** Cổng đã mở (hoặc đã ghi GRANTED nhưng cổng không phản hồi: `gateOpened = false`). */
   | { outcome: 'granted'; event: AttendanceEvent; gateOpened: boolean }
-  /** Từ chối. `event` null khi không tạo sự kiện (mã sai định dạng, lỗi edge không có slug). */
+  /** Từ chối. `event` null khi mã sai định dạng, lỗi edge không có slug, hoặc quét lặp trong thời gian bảo vệ. */
   | { outcome: 'denied'; reason: string; event: AttendanceEvent | null; payload: QrPayload | null }
   /** Không quét được: cấu hình quá cũ, kiosk bị thu hồi, hoặc không ghi được outbox. */
   | { outcome: 'unavailable'; reason: 'config-stale' | 'kiosk-revoked' | 'outbox-unavailable' };
@@ -33,7 +33,6 @@ export interface ScannerDeps {
 export function createScanner(deps: ScannerDeps) {
   const now = deps.now ?? Date.now;
   const newEventId = deps.newEventId ?? (() => crypto.randomUUID());
-
   /**
    * Ghi DENIED rồi báo cổng. Sau bước 6 phải truyền `eventId` đã gửi lên scan-claims: openapi.yaml
    * yêu cầu dùng đúng id đó cho AttendanceEvent của lượt quét, để audit ghép được claim và sự kiện.
@@ -123,6 +122,7 @@ export function createScanner(deps: ScannerDeps) {
       await deps.turnstile.reject({ gateId: deps.gateId, eventId, reason: 'outbox-unavailable' });
       return { outcome: 'unavailable', reason: 'outbox-unavailable' };
     }
+
     deps.onEnqueued?.();
 
     const gateOpened = await deps.turnstile.open({
