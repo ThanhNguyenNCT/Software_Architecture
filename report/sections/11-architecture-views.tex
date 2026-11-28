@@ -33,7 +33,7 @@ Backend dùng một codebase Spring Boot với hai profile \texttt{core} và
 \texttt{vn.edu.hcmut.tmc} là một module Spring Modulith. \texttt{shared}
 cung cấp cấu hình, security, role và problem response; \texttt{identity}
 quản lý đăng nhập và nhân viên; \texttt{qr} phát mã, xác minh chữ ký
-và quản lý public key; \texttt{gate} xử lý API kiosk, scan-claim và
+và quản lý public key; \texttt{gate} xử lý API kiosk, \texttt{scan-claims} và
 thu hồi thiết bị; \texttt{attendance} tiếp nhận, lưu và chuyển sự kiện;
 \texttt{edgesync} vận chuyển ảnh chụp cấu hình; \texttt{audit} ghi nhật
 ký nghiệp vụ.
@@ -43,9 +43,8 @@ Trong kiosk, \texttt{src/qr} phân tích và xác minh QR; \texttt{src/scan}
 lưu sự kiện, nonce và cấu hình trên IndexedDB, sau đó đồng bộ batch;
 \texttt{src/api} chứa kiểu TypeScript sinh từ hợp đồng OpenAPI;
 \texttt{src/camera} đọc QR từ camera; \texttt{src/device} đọc tham số
-kiosk và giữ màn hình sáng khi quét. PWA
-(\texttt{App.tsx}) nối các module này với \texttt{src/camera} và
-\texttt{src/device}. Module \texttt{reporting} và tích hợp HR/Payroll
+kiosk và giữ màn hình sáng khi quét. \texttt{App.tsx} nối các module trên
+thành PWA. Module \texttt{reporting} và tích hợp HR/Payroll
 hiện mới có trong thiết kế báo cáo, chưa có mã backend.
 
 \diagram{11-module-view.png}{Module view của backend và kiosk}{fig:module-view}{0.95}
@@ -64,7 +63,8 @@ phụ thuộc Spring/JPA và cấm attendance truy cập package con nội bộ 
 
 \subsection{Component-and-connector view}\label{subsec:views-cc}
 
-Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
+Hình~\ref{fig:container} và Hình~\ref{fig:component} là hình của view này;
+Bảng~\ref{tab:views-connectors} liệt kê connector. Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
 trong \texttt{docs/api/openapi.yaml}. Web Portal dùng session cookie để
 đăng nhập (\texttt{POST} \path{/api/auth/login}) và lấy QR
 (\texttt{GET} \path{/api/qr/current}); kiosk gọi các endpoint edge như
@@ -72,7 +72,7 @@ trong \texttt{docs/api/openapi.yaml}. Web Portal dùng session cookie để
 \texttt{POST} \path{/api/kiosk/scan-claims} và
 \texttt{POST} \path{/api/kiosk/events:batch}. \texttt{scan-claims} cho biết
 mã đã được kiosk khác dùng hay chưa khi edge khả dụng; batch sự kiện
-được lưu ở edge và khử trùng theo \texttt{eventId}.
+được lưu ở edge và chống trùng theo \texttt{eventId}.
 
 Hai luồng bất đồng bộ dùng RabbitMQ. Edge phát sự kiện chấm công qua
 exchange \texttt{tmc.attendance}; core nhận và ghi vào sổ chấm công.
@@ -88,7 +88,7 @@ OpenAPI \texttt{turnstile-mock.yaml} mô tả HTTP và SSE
 cổng (\path{code/mocks/turnstile-api}, \texttt{StreamController}), không
 phải endpoint của backend; trang mô phỏng cổng nhận trạng thái qua kênh
 này. Chiều HR/Payroll cũng chỉ là thiết kế, chưa có client hay connector
-chạy trong M2. Bảng~\ref{tab:views-connectors} tóm tắt các connector.
+chạy trong M2.
 
 {\small
 \renewcommand{\arraystretch}{1.2}
@@ -102,7 +102,7 @@ chạy trong M2. Bảng~\ref{tab:views-connectors} tóm tắt các connector.
   \endhead
   Điện thoại $\rightarrow$ core (đăng nhập, lấy QR) & Đồng bộ & HTTPS, session cookie & Chỉ nhận mã đã ký, không nhận khóa riêng & Không lấy được mã mới; mã đang hiện còn dùng khoảng một phút nhờ dung sai $\pm$1 chu kỳ \\ \hline
   Kiosk $\rightarrow$ edge: \texttt{scan-claims} & Đồng bộ & HTTPS trong LAN & Chặn một mã dùng ở hai kiosk khi LAN còn; chờ tối đa 800~ms & Quá 800~ms thì coi là mất kết nối, dùng kết quả xác minh cục bộ \\ \hline
-  Kiosk $\rightarrow$ edge: \texttt{events:batch} & Đồng bộ & HTTPS trong LAN & Tối đa 100 sự kiện mỗi lô; edge khử trùng theo \texttt{eventId}; kiosk chỉ xóa mục đã được xác nhận & Giữ nguyên lô trong outbox, gửi lại khi có kết nối \\ \hline
+  Kiosk $\rightarrow$ edge: \texttt{events:batch} & Đồng bộ & HTTPS trong LAN & Tối đa 100 sự kiện mỗi lô; edge chống trùng theo \texttt{eventId}; kiosk chỉ xóa mục đã được xác nhận & Giữ nguyên lô trong outbox, gửi lại khi có kết nối \\ \hline
   Kiosk $\rightarrow$ edge: \texttt{keys}, \texttt{revocations} & Đồng bộ & HTTPS trong LAN & Lấy lại ít nhất 5 phút một lần, lưu vào IndexedDB & Dùng bản đã lưu; quá 24 giờ chưa cập nhật thì từ chối mọi lượt quét \\ \hline
   Kiosk $\rightarrow$ cổng xoay & Đồng bộ & HTTP trong LAN & Chờ 1 giây; gọi lại một lần với cùng \texttt{eventId}, cổng mở đúng một lần mỗi \texttt{eventId} & Sự kiện đã ghi được gắn ``cổng lỗi'' (thiết kế); bảo vệ mở cổng thủ công \\ \hline
   Edge $\rightarrow$ core: \texttt{tmc.attendance} & Bất đồng bộ & AMQP (Shovel trên TLS qua VPN) & Outbox giao dịch ở edge; queue durable; core kiểm tra trùng \texttt{eventId} lần nữa & Sự kiện chờ trong RabbitMQ edge, Shovel gửi lại khi VPN phục hồi \\ \hline
@@ -118,7 +118,7 @@ chạy trong M2. Bảng~\ref{tab:views-connectors} tóm tắt các connector.
 \begin{tabularx}{\textwidth}{|p{3.4cm}|p{4.3cm}|X|}
 \hline
 \rowcolor{gray!20}\textbf{Thành phần / module} & \textbf{Vị trí mã nguồn} & \textbf{Trạng thái / phân bổ} \\ \hline
-Backend core và edge & \path{code/backend/src/main/java/vn/edu/hcmut/tmc/} & Một Spring Boot codebase; profile quyết định vai core hoặc edge. \\ \hline
+Backend core và edge & \path{code/backend/src/main/java/vn/edu/hcmut/tmc/} & Hai profile \texttt{core}, \texttt{edge} (Mục~\ref{sec:logical-architecture}). \\ \hline
 Backend modules & \texttt{identity}, \texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync}, \texttt{audit}, \texttt{shared} & Các package con trực tiếp là module; ranh giới được kiểm bởi \texttt{ArchitectureTest}. \\ \hline
 Kiosk PWA & \path{code/kiosk/src/qr}, \path{code/kiosk/src/scan}, \path{code/kiosk/src/outbox}, \path{code/kiosk/src/camera}, \texttt{App.tsx} & PWA quét bằng camera, đã chạy trong demo. \\ \hline
 Web Portal & \texttt{code/web-portal/} & Ứng dụng Vite/React: đăng nhập và hiện mã QR cho nhân viên; giao diện quản trị, báo cáo chưa có. \\ \hline

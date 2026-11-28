@@ -14,7 +14,7 @@ chuyển từ HMAC sang chữ ký Ed25519 để kiosk không giữ khóa ký (06
 GT-01, GT-03); ADR-05 bỏ giả định ``không bắt buộc chạy offline'' vì đề M2
 yêu cầu xử lý mất kết nối (GT-04); ADR-07 thêm chiều từ server trung tâm
 xuống edge; ADR-04 sửa cho khớp cách kiosk gọi cổng trong mã nguồn. Phần
-giải thích chi tiết của từng cơ chế nằm ở Mục~5,
+giải thích chi tiết của từng cơ chế nằm ở Mục~\ref{sec:architecture-styles},
 Mục~\ref{sec:logical-architecture}, Mục~\ref{sec:physical},
 Mục~\ref{sec:issue-connection} và Mục~\ref{sec:issue-qr}; ADR chỉ ghi
 quyết định và lý do.
@@ -27,16 +27,16 @@ quyết định và lý do.
   \hline
   \rowcolor{gray!20}\textbf{Mã} & \textbf{Quyết định} & \textbf{Đặc tính / NFR} \\ \hline
   \endhead
-  ADR-01 & Chọn Service-based Architecture & Performance, Data Integrity, Availability, Security, Interoperability, Operability, Scalability \\ \hline
-  ADR-02 & Dùng mã QR động ký Ed25519, đổi mỗi 30 giây & Security; NFR-SEC-01 \\ \hline
-  ADR-03 & Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn & Performance, Security; NFR-PER-01, NFR-SEC-01 \\ \hline
-  ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Performance, Availability; NFR-PER-01 \\ \hline
-  ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox & Availability, Data Integrity; NFR-DUR-01 \\ \hline
-  ADR-06 & Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm & Availability, Security; NFR-PRIV-01, NFR-PER-01 \\ \hline
-  ADR-07 & Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống & Data Integrity, Interoperability; NFR-DUR-01 \\ \hline
-  ADR-08 & Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại & Interoperability, Reliability; NFR-HR-01 \\ \hline
-  ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Security; NFR-AUTH-01 \\ \hline
-  ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Security; NFR-PRIV-01 \\ \hline
+  ADR-01 & Chọn Service-based Architecture & Hiệu năng, độ bền và toàn vẹn dữ liệu, tính sẵn sàng, bảo mật, khả năng tương tác, dễ vận hành, khả năng mở rộng \\ \hline
+  ADR-02 & Dùng mã QR động ký Ed25519, đổi mỗi 30 giây & Bảo mật; NFR-SEC-01 \\ \hline
+  ADR-03 & Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn & Hiệu năng, bảo mật; NFR-PER-01, NFR-SEC-01 \\ \hline
+  ADR-04 & Kiosk gọi trực tiếp API cổng xoay trong LAN & Hiệu năng, tính sẵn sàng; NFR-PER-01 \\ \hline
+  ADR-05 & Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox & Tính sẵn sàng, độ bền và toàn vẹn dữ liệu; NFR-DUR-01 \\ \hline
+  ADR-06 & Triển khai on-premise với edge server tại mỗi nhà máy và server trung tâm & Tính sẵn sàng, bảo mật; NFR-PRIV-01, NFR-PER-01 \\ \hline
+  ADR-07 & Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống & Độ bền và toàn vẹn dữ liệu, khả năng tương tác; NFR-DUR-01 \\ \hline
+  ADR-08 & Gửi dữ liệu HR/Payroll bằng cách tự đẩy và cho HR tự lấy lại & Khả năng tương tác, độ bền và toàn vẹn dữ liệu; NFR-HR-01 \\ \hline
+  ADR-09 & Phân quyền RBAC và audit log chỉ ghi thêm & Bảo mật; NFR-AUTH-01 \\ \hline
+  ADR-10 & Lưu dữ liệu cá nhân trong hạ tầng nội bộ, giới hạn trường và thời hạn lưu & Bảo mật; NFR-PRIV-01 \\ \hline
 \end{xltabular}
 
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
@@ -47,7 +47,7 @@ quyết định và lý do.
     Hệ thống phục vụ khoảng 1.400 nhân viên ở hai nhà máy. Các yêu cầu chính:
     xử lý lượt quét trong 2 giây vào giờ đổi ca (RB-01), không mất hoặc ghi
     trùng sự kiện (RB-02, BR-08), chạy cục bộ khi WAN gián đoạn, bảo vệ dữ
-    liệu cá nhân và tích hợp HR/Payroll (RB-04, RB-07). Mục~5 so sánh sáu kiểu
+    liệu cá nhân và tích hợp HR/Payroll (RB-04, RB-07). Mục~\ref{sec:architecture-styles} so sánh sáu kiểu
     kiến trúc theo bảy tiêu chí có trọng số; Service-based đạt 80/100, cao
     nhất (Bảng~\ref{tab:architecture-style-result}).}
   \adrfield{Quyết định}{%
@@ -58,21 +58,15 @@ quyết định và lý do.
     (ADR-05--ADR-07); server trung tâm giữ dữ liệu toàn công ty, portal, báo
     cáo và tích hợp HR/Payroll (ADR-08).
 
-    Ở M2, Core Service và Edge Service là hai profile (\texttt{core},
-    \texttt{edge}) của một codebase Spring Boot, mỗi profile có schema
-    PostgreSQL riêng và không đọc bảng của nhau. Ranh giới module Spring
-    Modulith được \texttt{ArchitectureTest} kiểm tra trong CI
-    (Mục~\ref{subsec:views-module}); luồng sự kiện và cấu hình giữa hai
-    profile mô tả ở Mục~\ref{sec:logical-architecture}. Một codebase giúp nhóm
-    sáu người build, test và triển khai đơn giản hơn mà vẫn giữ ranh giới
-    dịch vụ khi chạy.}
+    Ở M2, hai service là hai profile của một codebase Spring Boot
+    (Mục~\ref{sec:logical-architecture}).}
   \adrfield{Phương án đã cân nhắc}{%
     Modular Monolith (76/100) dễ làm và vận hành hơn nhưng kém hơn ở mức tách
     biệt và tích hợp. Event-driven (72/100) hợp cho truyền sự kiện nhưng đường
     quét cần phản hồi trực tiếp, không phải luồng nào cũng là sự kiện.
     Microservices và Space-based (71/100) quá phức tạp về triển khai và giám
     sát so với quy mô hiện tại. Layered (63/100) đơn giản nhưng yếu khi chạy
-    phân tán và khi WAN gián đoạn. Đổi trọng số ở Mục~5 thì phải cập nhật lại
+    phân tán và khi WAN gián đoạn. Đổi trọng số ở Mục~\ref{sec:architecture-styles} thì phải cập nhật lại
     ADR này.}
   \adrfield{Hệ quả}{%
     Được: phần phải chạy tại nhà máy nằm gần kiosk; tích hợp HR/Payroll và
@@ -158,7 +152,7 @@ quyết định và lý do.
     (Mục~\ref{sec:issue-connection}). Rủi ro cắt mạng kiosk để lợi dụng chế
     độ offline bị giới hạn bởi cache \texttt{nonce}, cửa sổ thời gian và mốc
     24 giờ; khi đồng bộ, trung tâm phát hiện mã dùng hai lần, ghi audit và
-    cảnh báo (BR-06, UC-21). Kiosk mất được phát hiện qua heartbeat (UC-11)
+    cảnh báo (BR-03). Kiosk mất được phát hiện qua heartbeat (UC-11)
     và bị thu hồi.}
   \adrfield{Kiểm chứng}{Đo tải T50: \texttt{scan-claims} p95 không quá
     14~ms ở cả hai nhà máy, không lượt nào quá 800~ms; mốc 2 giây cho cả lượt
@@ -193,8 +187,7 @@ quyết định và lý do.
   \adrfield{Kiểm chứng}{QA-01 tính cả thời gian gọi cổng vào ngân sách 2
     giây. \texttt{turnstile-mock} chỉnh được độ trễ và tỉ lệ lỗi khi đang chạy
     để thử cổng lỗi và cổng chậm hơn 1 giây
-    (Phụ lục~\ref{subsec:physical-demo}). Mốc 2 giây cho cả lượt quét chưa đo
-    ở M2 (ADR-03).}
+    (Phụ lục~\ref{subsec:physical-demo}).}
 \end{adr}
 
 \begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận. Sửa ở M2: đề M2 bắt buộc xử lý mất kết nối; ghi rõ khi nào kiosk coi là mất kết nối}
@@ -322,8 +315,9 @@ quyết định và lý do.
     và checksum, rồi đẩy sang HR/Payroll. Xác nhận khớp thì lô ``Đã xác nhận''
     và kỳ bị khóa (BR-13); lỗi hoặc chưa xác nhận thì gửi lại cùng
     \texttt{batchId} sau 5, 15, 30 phút rồi mỗi 30 phút. HR/Payroll gọi API để
-    lấy lô mới nhất khi đối soát. Hệ thống gọi qua interface
-    \texttt{HrPayrollClient} để dùng mock trong demo. Tự đẩy cho dữ liệu sớm,
+    lấy lô mới nhất khi đối soát. Thiết kế gọi qua interface
+    \texttt{HrPayrollClient} để thay được bằng mock khi kiểm thử (chưa có mã
+    ở M2). Tự đẩy cho dữ liệu sớm,
     còn hơn 11 giờ dự phòng trước hạn.}
   \adrfield{Phương án đã cân nhắc}{%
     Chỉ đẩy: HR không tự lấy lại được khi lần đẩy lỗi. Chỉ để HR tự lấy: kịp

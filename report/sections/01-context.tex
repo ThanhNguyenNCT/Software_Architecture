@@ -56,7 +56,7 @@ Mục~\ref{subsec:personal-data-compliance}.
     MT2 & Kiosk trả kết quả quét đủ nhanh để không gây ùn tắc lúc đổi ca. &
       Thời gian phản hồi tại kiosk $\le$ 2 giây với tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. \\ \hline
     MT3 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. &
-      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở máy chủ trung tâm. Không có bản ghi trùng. \\ \hline
+      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở server trung tâm. Không có bản ghi trùng. \\ \hline
     MT4 & Dữ liệu chấm công hằng tháng của cả hai nhà máy được chuyển sang hệ thống HR/Payroll qua API. &
       Dữ liệu tháng trước sẵn sàng để đối soát trước 12:00 ngày 1 mỗi tháng; HR/Payroll xác nhận đã nhận đủ. \\ \hline
     MT5 & Chỉ người có quyền mới xem hoặc sửa được dữ liệu; mọi thay đổi đều truy vết được. &
@@ -84,9 +84,7 @@ Gửi dữ liệu HR, báo cáo và quản trị vẫn thuộc thiết kế như
 \label{subsec:scope}
 
 Hệ thống phục vụ hai nhà máy Bình Dương và Long An. Bảng~\ref{tab:scope-in}
-liệt kê năm nhóm chức năng bắt buộc của đề bài.
-
-Sáu chức năng nhóm bổ sung được liệt kê kèm lý do ở
+liệt kê năm nhóm chức năng bắt buộc; sáu chức năng nhóm bổ sung ở
 Bảng~\ref{tab:fr-bo-sung}.
 
 Ngoài phạm vi gồm quản lý khách và tính lương (do đề bài loại trừ), cùng
@@ -159,7 +157,7 @@ Nhóm đặt tám giả định thiết kế (GT-01 đến GT-08) và chín ràn
 (RB-01 đến RB-09), liệt kê đầy đủ kèm rủi ro ở
 Phụ lục~\ref{subsec:assumptions}. Các điểm ảnh hưởng nhiều nhất tới kiến
 trúc: mã QR ký Ed25519 tại server trung tâm, đổi mỗi 30 giây và dùng một
-lần (GT-01); kiosk tự kiểm tra chữ ký bằng khóa công khai, không giữ khóa
+lần (GT-01); kiosk tự kiểm tra chữ ký bằng public key, không giữ khóa
 riêng (GT-03); sự kiện ghi vào outbox trước khi mở cổng và gửi lên khi
 có mạng lại (GT-04); triển khai on-premise với một edge server mỗi nhà
 máy và một server trung tâm (GT-05). Về ràng buộc, đề bài cố định thời
@@ -174,7 +172,7 @@ chính được giải thích ở Phụ lục~\ref{sec:glossary}.
 Hình~\ref{fig:system-context} là sơ đồ System Context theo mức 1 của C4
 model. Toàn bộ hệ thống mới là một khối, xung quanh là sáu actor và ba
 hệ thống bên ngoài. Các thành phần bên trong khối được tách ra ở sơ đồ
-container tại Mục~6.
+container tại Mục~\ref{sec:logical-architecture}.
 
 \diagram{01-system-context}{Sơ đồ ngữ cảnh hệ thống (C4 -- Level 1)}{fig:system-context}{1.0}
 

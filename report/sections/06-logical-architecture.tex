@@ -4,7 +4,7 @@
 
 \subsection{Quy trình xây dựng kiến trúc logic}
 
-Kiến trúc logic được xây dựng từ các tác nhân, yêu cầu chức năng và luồng
+Kiến trúc logic được xây dựng từ các actor, yêu cầu chức năng và luồng
 nghiệp vụ ở các mục trước. Nhóm nhận diện trách nhiệm nghiệp vụ, gom
 chúng thành component và container có ranh giới rõ, rồi đánh giá theo
 các đặc tính kiến trúc chủ đạo: thời gian phản hồi tại kiosk, độ bền và
@@ -12,7 +12,7 @@ toàn vẹn dữ liệu, bảo mật, khả năng tích hợp và tính sẵn s�
 nối diện rộng bị gián đoạn.
 
 \begin{enumerate}
-  \item \textbf{Xác định tác nhân và workflow.} Sáu tác nhân chính gồm
+  \item \textbf{Xác định actor và workflow.} Sáu actor chính gồm
     Employee, Production Supervisor, HR Staff, Security Guard, System
     Administrator và Executive Management. Các workflow dùng để định
     hình kiến trúc là lấy và xác minh QR, mở cổng và ghi nhận sự kiện,
@@ -27,9 +27,7 @@ nối diện rộng bị gián đoạn.
   \item \textbf{Ánh xạ yêu cầu vào component.} Luồng QR ứng với UC-01,
     UC-04 và UC-20; cấu hình kiosk/cổng ứng với UC-10--UC-13; xử lý sự
     kiện và outbox ứng với UC-20--UC-23; báo cáo, đối soát và gửi HR
-    ứng với UC-30, UC-31, UC-33--UC-35. Nhờ vậy mỗi trách nhiệm trên sơ
-    đồ có căn cứ trong yêu cầu, và thấy được component nào tham gia
-    nhiều workflow.
+    ứng với UC-30, UC-31, UC-33--UC-35.
   \item \textbf{Đánh giá theo đặc tính kiến trúc.} Mỗi đặc tính chủ đạo
     dẫn tới một quyết định về cấu trúc, ghi ở
     Bảng~\ref{tab:logical-drivers}.
@@ -69,8 +67,8 @@ nối diện rộng bị gián đoạn.
   Sẵn sàng dữ liệu HR/Payroll (NFR-HR-01) & Gửi HR tách khỏi đường quét: core tự đẩy lúc 00:30 ngày 1 và có API cho HR lấy lại & ADR-08 \\ \hline
 \end{xltabular}}
 
-Kết quả là các service nghiệp vụ có phạm vi tương đối lớn, chia theo
-domain, dùng giao tiếp hướng sự kiện cho đồng bộ và xử lý nền. Đường quét
+Kết quả là hai service (Core, Edge) và hai ứng dụng (Kiosk, Web Portal).
+Đường quét
 tại kiosk độc lập với server; quản trị, báo cáo và tích hợp tập trung ở
 Core Service; Edge Service nhận sự kiện từ kiosk trong nhà máy và chuyển
 lên trung tâm. Các ranh giới này được ánh xạ sang kiến trúc vật lý ở
@@ -89,9 +87,8 @@ Adapter) mới có trong thiết kế, chưa hiện thực ở M2.
 
 PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
 edge lên trung tâm và ảnh chụp cấu hình từ core xuống edge. Các kết nối
-đồng bộ và bất đồng bộ được phân biệt trên Hình~\ref{fig:container}. Việc tách Kiosk khỏi
-các dịch vụ phía máy chủ cho phép luồng xác minh QR và mở cổng tiếp tục
-hoạt động khi WAN bị gián đoạn; các workflow cần dữ liệu toàn công ty
+đồng bộ và bất đồng bộ được phân biệt trên Hình~\ref{fig:container}. Kiosk tách khỏi
+server nên vẫn xác minh QR và mở cổng khi WAN đứt; các workflow cần dữ liệu toàn công ty
 hoặc trao đổi với HR/Payroll được xử lý qua Core Service.
 
 \subsection{Sơ đồ component}

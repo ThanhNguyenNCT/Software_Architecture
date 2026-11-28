@@ -9,11 +9,11 @@
 
 Kiến trúc của TMC phải hỗ trợ kiểm soát ra vào và chấm công bằng QR tại hai nhà máy: kiosk phản hồi không quá hai giây, không mất sự kiện chấm công, bảo vệ dữ liệu nhân sự, có audit log và tích hợp được với Turnstile Control System cùng HR/Payroll System. Nhóm chọn phương án hợp nhất với các đặc tính chủ đạo ở Mục~\ref{sec:architecture-characteristics} và quy mô hiện tại của dự án.
 
-\subsection{Các architecture style được xem xét}
+\subsection{Các kiểu kiến trúc được xem xét}
 
 \subsubsection*{Layered Architecture}
 
-Layered Architecture chia hệ thống theo tầng kỹ thuật (presentation, business, persistence, database), request đi từ tầng trên xuống tầng dưới. Với TMC, cách này dễ hiểu, tách được giao diện portal hoặc kiosk khỏi business logic và hợp với các chức năng quản trị như quản lý người dùng, ca làm việc, báo cáo, cấu hình. Nhược điểm là hệ thống bị chia theo vai trò kỹ thuật, nên phần QR, Gate Station và Attendance bị trải qua nhiều tầng; nếu nhiều request chỉ đi xuyên qua các tầng mà không có xử lý thật, hệ thống rơi vào anti-pattern \textit{architecture sinkhole}. Nhóm chỉ dùng layered để tổ chức bên trong một service hoặc module.
+Layered Architecture chia hệ thống theo tầng kỹ thuật (presentation, business, persistence, database), request đi từ tầng trên xuống tầng dưới. Với TMC, cách này dễ hiểu, tách được giao diện portal hoặc kiosk khỏi phần xử lý nghiệp vụ và hợp với các chức năng quản trị như quản lý người dùng, ca làm việc, báo cáo, cấu hình. Nhược điểm là hệ thống bị chia theo vai trò kỹ thuật, nên phần QR, Gate Station và Attendance bị trải qua nhiều tầng; nếu nhiều request chỉ đi xuyên qua các tầng mà không có xử lý thật, hệ thống rơi vào anti-pattern \textit{architecture sinkhole}. Nhóm chỉ dùng layered để tổ chức bên trong một service hoặc module.
 
 \subsubsection*{Modular Monolith}
 
@@ -21,23 +21,23 @@ Modular Monolith là một application duy nhất, codebase chia thành các mod
 
 \subsubsection*{Service-based Architecture}
 
-Service-based Architecture gồm một số service nghiệp vụ \textit{coarse-grained} triển khai riêng, giao tiếp qua REST API hoặc messaging, thường vẫn dùng chung database. Với TMC có thể chia theo domain lớn: Access Control, Attendance, Reporting, Administration và HR Integration Service; Attendance Service mở rộng riêng được khi lượt quét tăng. Service đủ lớn để giữ transaction ACID trong một domain, đồng thời cô lập lỗi và phát triển độc lập tốt hơn Modular Monolith. Đổi lại, hệ thống phải xử lý remote call, xác thực giữa các service, timeout và lỗi mạng, dù ở mức thấp hơn nhiều so với microservices.
+Service-based Architecture gồm một số service nghiệp vụ cỡ lớn, triển khai riêng, giao tiếp qua REST API hoặc messaging, thường vẫn dùng chung database. Với TMC có thể chia theo domain lớn: Access Control, Attendance, Reporting, Administration và HR Integration Service; Attendance Service mở rộng riêng được khi lượt quét tăng. Service đủ lớn để giữ transaction ACID trong một domain, đồng thời cô lập lỗi và phát triển độc lập tốt hơn Modular Monolith. Đổi lại, hệ thống phải xử lý remote call, xác thực giữa các service, timeout và lỗi mạng, dù ở mức thấp hơn nhiều so với microservices.
 
 \subsubsection*{Microservices Architecture}
 
-Microservices chia hệ thống thành nhiều service \textit{fine-grained}, mỗi service ứng với một bounded context, chạy process riêng và thường có database hoặc schema riêng. Mỗi service deploy, scale, thay đổi độc lập và cô lập lỗi tốt. Chi phí đi kèm: network call chậm hơn method call, mỗi endpoint cần bảo mật riêng, cần logging, monitoring, service discovery hoặc service mesh, và transaction liên service phải dùng eventual consistency hoặc saga. Với phạm vi M1--M2, số thành viên hiện tại và chỉ hai nhà máy, độ phức tạp này lớn hơn nhu cầu thực tế.
+Microservices chia hệ thống thành nhiều service nhỏ, mỗi service ứng với một bounded context, chạy process riêng và thường có database hoặc schema riêng. Mỗi service triển khai, mở rộng, thay đổi độc lập và cô lập lỗi tốt. Chi phí đi kèm: network call chậm hơn method call, mỗi endpoint cần bảo mật riêng, cần logging, monitoring, service discovery hoặc service mesh, và transaction liên service phải dùng eventual consistency hoặc saga. Với phạm vi M1--M2, số thành viên hiện tại và chỉ hai nhà máy, độ phức tạp này lớn hơn nhu cầu thực tế.
 
 \subsubsection*{Event-driven Architecture}
 
-Event-driven Architecture cho các thành phần giao tiếp bằng event bất đồng bộ qua event broker hoặc mediator, hợp với luồng có throughput cao, cần retry hoặc không cần phản hồi ngay. Ở TMC, sau khi kiosk hoặc edge xác minh QR và mở cổng, hệ thống phát sinh attendance event; Attendance Service lưu event, Reporting và HR Integration xử lý tiếp bất đồng bộ, RabbitMQ lo queue, retry và tách consumer khỏi producer. Luồng quét QR và mở cổng thì cần phản hồi nhanh và xác định, còn luồng bất đồng bộ phải xử lý event trùng, mất event, thứ tự event và eventual consistency. Vì vậy event-driven hợp nhất khi kết hợp với service-based để xử lý attendance event và tích hợp HR/Payroll.
+Event-driven Architecture cho các thành phần giao tiếp bằng event bất đồng bộ qua event broker hoặc mediator, hợp với luồng có lưu lượng cao, cần retry hoặc không cần phản hồi ngay. Ở TMC, sau khi kiosk hoặc edge xác minh QR và mở cổng, hệ thống phát sinh attendance event; Attendance Service lưu event, Reporting và HR Integration xử lý tiếp bất đồng bộ, RabbitMQ lo queue, retry và tách consumer khỏi producer. Luồng quét QR và mở cổng thì cần phản hồi nhanh và xác định, còn luồng bất đồng bộ phải xử lý event trùng, mất event, thứ tự event và eventual consistency. Vì vậy event-driven hợp nhất khi kết hợp với service-based để xử lý attendance event và tích hợp HR/Payroll.
 
 \subsubsection*{Space-based Architecture}
 
-Space-based Architecture dùng nhiều processing unit chạy song song với in-memory data grid dùng chung và đồng bộ dữ liệu bất đồng bộ, để tránh nghẽn database trung tâm khi tải tăng đột biến, ví dụ hệ thống bán vé hay đấu giá trực tuyến có trên mười nghìn người dùng đồng thời. TMC chỉ có khoảng 1.400 nhân viên, cao điểm khoảng 800 lượt trong 30 phút ở mỗi nhà máy. Chi phí cache phân tán, replication, data pump và xử lý data collision không tương xứng với nhu cầu đó, nên nhóm loại phương án này.
+Space-based Architecture dùng nhiều processing unit chạy song song với in-memory data grid dùng chung và đồng bộ dữ liệu bất đồng bộ, để tránh nghẽn database trung tâm khi tải tăng đột biến, ví dụ hệ thống bán vé hay đấu giá trực tuyến có trên mười nghìn người dùng đồng thời. TMC chỉ có khoảng 1.400 nhân viên, cao điểm khoảng 800 lượt trong 30 phút ở mỗi nhà máy. Chi phí cache phân tán, replication, data pump và xử lý xung đột dữ liệu không tương xứng với nhu cầu đó, nên nhóm loại phương án này.
 
 \subsection{Ma trận đánh giá}
 
-Tiêu chí đánh giá lấy từ các đặc tính chủ đạo ở Mục~\ref{sec:architecture-characteristics}. Reliability / Data Integrity, Performance, Availability, Security và Interoperability có trọng số cao vì ảnh hưởng trực tiếp đến chấm công, mở cổng và tích hợp dữ liệu. Với hiệu năng, nhóm xét kiosk có phản hồi trong hai giây lúc cao điểm mà không phụ thuộc remote call thừa hay không; với độ tin cậy, xét outbox, retry, \texttt{eventId} và idempotent consumer khi mất WAN; với tính sẵn sàng, xét kiosk và edge ở nhà máy có tiếp tục chấm công và mở cổng khi mất WAN với trung tâm hay không; với bảo mật, xét RBAC, audit log, bảo vệ dữ liệu nhân sự và secret dùng để xác minh QR; với tích hợp, xét retry, đối soát và xử lý lỗi khi gọi Turnstile Control System và HR/Payroll. Độ đơn giản vận hành (quy mô nhóm, hạ tầng on-premise gồm hai edge server và một server trung tâm) và Scalability (thêm kiosk, nhà máy, consumer mà không phải đổi lớn) được thêm vào để phương án hợp với quy mô dự án.
+Tiêu chí đánh giá lấy từ các đặc tính chủ đạo ở Mục~\ref{sec:architecture-characteristics}. Reliability / Data Integrity, Performance, Availability, Security và Interoperability có trọng số cao vì ảnh hưởng trực tiếp đến chấm công, mở cổng và tích hợp dữ liệu. Với hiệu năng, nhóm xét kiosk có phản hồi trong hai giây lúc cao điểm mà không phụ thuộc remote call thừa hay không; với độ tin cậy, xét outbox, retry, \texttt{eventId} và idempotent consumer khi mất WAN; với tính sẵn sàng, xét kiosk và edge ở nhà máy có tiếp tục chấm công và mở cổng khi mất WAN với trung tâm hay không; với bảo mật, xét RBAC, audit log, bảo vệ dữ liệu nhân sự và nơi giữ khóa ký mã QR; với tích hợp, xét retry, đối soát và xử lý lỗi khi gọi Turnstile Control System và HR/Payroll. Độ đơn giản vận hành (quy mô nhóm, hạ tầng on-premise gồm hai edge server và một server trung tâm) và Scalability (thêm kiosk, nhà máy, consumer mà không phải đổi lớn) được thêm vào để phương án hợp với quy mô dự án.
 
 Mỗi ô chấm từ 1 đến 5: 5 là hỗ trợ rất tốt và phù hợp tự nhiên với TMC; 4 là phù hợp tốt, chỉ cần thêm vài cơ chế thiết kế hoặc vận hành; 3 là đáp ứng được nhưng có trade-off đáng kể; 2 là khó đáp ứng hoặc tốn nhiều công sức, hạ tầng, chi phí; 1 là không phù hợp trong bối cảnh hiện tại. Điểm đóng góp của một tiêu chí là $C = S \times W / 5$, với $S$ là điểm (1--5) và $W$ là trọng số; ví dụ 4 điểm ở tiêu chí trọng số 25\% cho $(4 \times 25)/5 = 20$.
 
@@ -141,19 +141,19 @@ Layered Architecture
 Modular Monolith
 & 76/100
 & 2
-& Đơn giản trong triển khai, dễ quản lý transaction và tính toàn vẹn dữ liệu; tuy nhiên, khả năng triển khai từng module độc lập còn hạn chế. \\
+& Đơn giản trong triển khai, dễ quản lý transaction và tính toàn vẹn dữ liệu, nhưng không đặt riêng được phần chạy tại nhà máy. \\
 \hline
 
 Service-based Architecture
 & 80/100
 & 1
-& Cân bằng giữa phân chia nghiệp vụ, khả năng tích hợp và độ phức tạp vận hành; được chọn (Mục~\ref{subsec:chosen-architecture-style}). \\
+& Có edge riêng ở mỗi nhà máy, tích hợp nằm trong service riêng; vận hành phức tạp hơn một khối. Được chọn (Mục~\ref{subsec:chosen-architecture-style}). \\
 \hline
 
 Microservices Architecture
 & 71/100
 & 4 
-& Deploy và scale từng service độc lập, nhưng mỗi service cần bảo mật và giám sát riêng, transaction liên service phải dùng saga hoặc eventual consistency; quá nặng so với hai nhà máy. \\
+& Triển khai và mở rộng từng service độc lập, nhưng mỗi service cần bảo mật và giám sát riêng, transaction liên service phải dùng saga hoặc eventual consistency; quá nặng so với hai nhà máy. \\
 \hline
 
 Event-driven Architecture
@@ -175,12 +175,12 @@ Space-based Architecture
 \subsection{Kiểu kiến trúc được chọn}
 \label{subsec:chosen-architecture-style}
 
-Theo Bảng~\ref{tab:architecture-style-result}, nhóm chọn \textbf{Service-based Architecture} làm kiểu kiến trúc chính, với 80/100 điểm, cao nhất trong sáu phương án. Service-based cho phép đặt Edge Service ngay trong LAN của từng nhà máy, nên luồng quét QR và mở cổng không có lời gọi qua WAN; đây là điều kiện để giữ ngưỡng hai giây ở kiosk. Luồng sự kiện chấm công từ edge lên core và sang HR/Payroll dùng event-driven qua RabbitMQ. Phương án này kết hợp được lưu trữ bền vững tại edge, đồng bộ khi WAN phục hồi và chống ghi nhận trùng, nhờ đó hạn chế mất hoặc trùng dữ liệu chấm công. Ranh giới service rõ giúp tổ chức tích hợp với Turnstile Control System và HR/Payroll System. So với Microservices và Space-based, nó cân bằng tốt hơn giữa phân chia nghiệp vụ, khả năng mở rộng và chi phí vận hành ở quy mô của TMC.
+Theo Bảng~\ref{tab:architecture-style-result}, nhóm chọn \textbf{Service-based Architecture} làm kiểu kiến trúc chính, với 80/100 điểm, cao nhất trong sáu phương án. Nhóm gom thành hai service: Core Service ở trung tâm và Edge Service ở mỗi nhà máy. Service-based cho phép đặt Edge Service ngay trong LAN của từng nhà máy, nên luồng quét QR và mở cổng không có lời gọi qua WAN; đây là điều kiện để giữ ngưỡng hai giây ở kiosk. Luồng sự kiện chấm công từ edge lên core và sang HR/Payroll dùng event-driven qua RabbitMQ. Phương án này kết hợp được lưu trữ bền vững tại edge, đồng bộ khi WAN phục hồi và chống ghi nhận trùng, nhờ đó hạn chế mất hoặc trùng dữ liệu chấm công. Ranh giới service rõ giúp tổ chức tích hợp với Turnstile Control System và HR/Payroll System. Microservices và Space-based đòi hạ tầng giám sát và cache phân tán mà hai nhà máy không cần.
 
 Đánh đổi còn lại là độ trễ giao tiếp giữa các service, sự phụ thuộc vào thành phần dùng chung và khó giữ nhất quán dữ liệu phân tán. Để giảm các vấn đề này, mỗi service có ranh giới dữ liệu riêng; kiosk chỉ chờ edge tối đa 800 ms rồi fail-open theo kết quả xác minh cục bộ; sự kiện chưa gửi được nằm trong outbox và được gửi lại; edge và core chống trùng theo \texttt{eventId}.
 
 \subsubsection*{Hiện thực và kiểm chứng ở M2}
 
-Ở M2, Core Service và Edge Service là hai profile (\texttt{core}, \texttt{edge}) của cùng một codebase Spring Boot; mỗi nhà máy chạy một tiến trình profile \texttt{edge} với schema PostgreSQL riêng. Mỗi package con của \texttt{vn.edu.hcmut.tmc} là một module Spring Modulith (\texttt{identity}, \texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync}, \texttt{audit}, \texttt{shared}). Code edge không đọc bảng \texttt{core.*} và ngược lại: sự kiện chấm công đi từ edge lên core qua transactional outbox và exchange \texttt{tmc.attendance}; cấu hình (public key, kiosk, nhân viên bị thu hồi) đi từ core xuống edge qua exchange \texttt{tmc.edge-config} (Mục~\ref{sec:logical-architecture}). Ranh giới module được kiểm tra tự động trong CI bằng \texttt{ArchitectureTest} (Mục~\ref{subsec:views-module}). Nhờ vậy số service vẫn ít mà các module không gọi chéo vào code nội bộ của nhau.
+Cách hiện thực ở M2 (một codebase, hai profile \texttt{core} và \texttt{edge}) mô tả ở Mục~\ref{sec:logical-architecture}.
 
-Kết quả đo cho bốn điều kiện kiểm chứng đặt ra ở M1 đã tóm tắt ở Bảng~\ref{tab:fitness-functions} (chi tiết ở Mục~\ref{sec:implementation}); QA-01 mới được kiểm chứng ở phần server, với p95 của \texttt{scan-claims} dưới 15 ms ở các kịch bản S1--S4. Ngoài bảng đó, ở kịch bản L2, kiosk gửi lại 75 phản hồi bị mất, edge nhận ra 88 sự kiện trùng theo \texttt{eventId} và core vẫn có đúng 300 dòng; core cũng chống trùng khi nhận lại message từ RabbitMQ, và cả năm kịch bản L0--L4 không có message nào vào dead-letter queue. Turnstile được nối qua Turnstile Gateway của kiosk và một mock HTTP trong LAN; HR/Payroll chỉ được thiết kế trong báo cáo. Ca C12 của T49 (F1) được ghi là giới hạn đã biết. Không kết quả nào cho thấy cần đổi kiểu kiến trúc. Quyết định chính thức và phần cập nhật ở M2 được ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).
+Kết quả kiểm chứng ở M2 tóm tắt ở Bảng~\ref{tab:fitness-functions}, chi tiết ở Mục~\ref{sec:implementation}. Không kết quả nào cho thấy cần đổi kiểu kiến trúc; quyết định và phần cập nhật ở M2 ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).

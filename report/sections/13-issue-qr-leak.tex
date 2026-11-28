@@ -32,7 +32,7 @@ khoảng 195 của JWT) và không có trường \texttt{alg} để tấn công.
 Mã ký cho một bước 30 giây; kiosk nhận bước hiện tại hoặc lệch một bước để
 dung sai đồng hồ, nên ảnh chụp màn hình chỉ dùng được trong tối đa khoảng 90
 giây. Cache nonce trong IndexedDB chặn cùng kiosk nhận lại một mã, kể cả khi
-offline và sau khi tải lại trang. Khi LAN còn, kiosk gửi \texttt{scan-claim}
+offline và sau khi tải lại trang. Khi LAN còn, kiosk gửi \texttt{scan-claims}
 tới edge, nên trong các kiosk còn LAN của một nhà máy chỉ có một kiosk nhận
 được mỗi mã. Claim đặt ở edge vì edge là điểm chung nhỏ nhất mà mọi kiosk của
 nhà máy cùng thấy qua LAN, không phụ thuộc WAN. Claim không chia sẻ giữa hai
@@ -40,7 +40,7 @@ nhà máy; mã chỉ sống 90 giây nên không cần.
 
 \subsubsection*{Thứ tự xác minh và xác minh lại ở edge}
 Kiosk kiểm năm bước cục bộ theo thứ tự: (1) định dạng, (2) tra khóa theo
-\texttt{keyVersion}, (3) chữ ký Ed25519, (4) cửa sổ $\pm$1 bước, (5) nhân viên
+\texttt{keyVersion}, (3) chữ ký Ed25519, (4) cửa sổ $\pm$1 chu kỳ, (5) nhân viên
 không bị thu hồi; bước (6) là claim ở edge. Bước rẻ đứng trước, và
 \texttt{employeeId} chỉ được tin sau bước (3). Edge lặp lại các bước này theo
 đồng hồ của mình. Khi nhận lô sự kiện, edge còn kiểm lại chữ ký của mọi sự
@@ -85,7 +85,7 @@ sau.
 \end{xltabular}
 
 Kiểm thử T49 có 18 ca (C1--C14, W1--W4), 17 đạt; ca không đạt là C12 (F1,
-Mục~\ref{subsec:issue2-risks}), cộng ca W5 chạy tay trên điện thoại. Chi tiết
+Mục~\ref{subsec:issue2-risks}), cộng 4 ca W5 chạy tay trên điện thoại. Chi tiết
 ở Mục~\ref{subsubsec:impl-t49} và
 \ghsrc{docs/testing/t49-bao-mat-qr.md}{docs/testing/t49-bao-mat-qr.md}.
 
@@ -97,7 +97,7 @@ cần kiểm chỉ giữ public key. Core Service (module \texttt{qr}) là nơi 
 nhất có private key (\texttt{Ed25519QrSigner}, khóa PKCS\#8 mount qua volume);
 \texttt{GET /api/qr/current} chỉ cấp mã cho phiên nhân viên hợp lệ. Ở Edge
 Service, module \texttt{qr} giữ bản sao public key, module \texttt{gate} xác
-minh mã khi xử lý \texttt{scan-claim}, module \texttt{attendance} kiểm lại sự
+minh mã khi xử lý \texttt{scan-claims}, module \texttt{attendance} kiểm lại sự
 kiện GRANTED, và \texttt{GET /api/kiosk/keys} chỉ trả public key. Kiosk PWA
 xác minh offline, giữ cache nonce và ghi outbox trước khi mở cổng. Module
 \texttt{edgesync} chỉ vận chuyển ảnh chụp cấu hình qua connector
@@ -108,10 +108,11 @@ luận với cùng một mã.
 
 \subsection{Rủi ro còn lại}\label{subsec:issue2-risks}
 
-Cache nonce chỉ có phạm vi một kiosk. Kiosk đã cho qua offline thì mã chụp
-được vẫn qua kiosk khác trong khoảng 90 giây, kể cả khi kiosk kia còn LAN, vì
-edge chỉ đối chiếu claim chứ không đối chiếu sự kiện offline (R1, R2,
-Mục~\ref{sec:implementation}). Khi LAN còn, hệ thống chặn lượt thứ hai nhưng
+Cache nonce chỉ có phạm vi một kiosk. Hai kiosk cùng offline có thể cùng nhận
+một mã trong cửa sổ $\pm 1$ chu kỳ, tối đa khoảng 90 giây (R1). Kiosk A đã cho
+qua offline thì kiosk B còn LAN vẫn nhận claim của cùng mã, vì edge chỉ đối
+chiếu claim chứ không đối chiếu sự kiện offline (R2). Cả hai chỉ được phát hiện
+sau, bằng audit ở core. Khi LAN còn, hệ thống chặn lượt thứ hai nhưng
 không biết ai cầm điện thoại (R3). Kiosk offline dùng danh sách thu hồi đã lưu
 tới 24 giờ (R4). Lộ private key ở server trung tâm thì ký được mã giả tới khi
 khóa bị thu hồi. API key kiosk nằm trong bundle JavaScript của bản demo (R5),

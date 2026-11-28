@@ -13,7 +13,7 @@
 gọi cổng, gửi lên edge; edge chuyển qua RabbitMQ lên server trung tâm. Cấu
 hình (public key, nhân viên bị thu hồi) đi theo chiều ngược lại. Mất kết nối
 ở mỗi chặng gây hậu quả khác nhau, nên nhóm xét từng điểm đứt (GT-04).
-Bảng~\ref{tab:failure-modes} ở Mục~7 xét theo loại sự cố hạ tầng; mục này
+Bảng~\ref{tab:failure-modes} ở Mục~\ref{sec:physical} xét theo loại sự cố hạ tầng; mục này
 xét theo chặng của giao dịch, nơi bản ghi có thể bị mất hoặc ghi trùng
 (Bảng~\ref{tab:issue1-points}).
 
@@ -38,7 +38,7 @@ xét theo chặng của giao dịch, nơi bản ghi có thể bị mất hoặc 
 
 Mục tiêu là NFR-DUR-01 (không mất bản ghi) mà không phá NFR-PER-01 (2 giây):
 đường quét chỉ có hai lời gọi LAN có giới hạn, 800~ms cho claim và 1 giây cho
-cổng; mốc 2 giây cho cả lượt quét chưa đo ở M2. Mỗi tầng (kiosk, edge, trung
+cổng. Mỗi tầng (kiosk, edge, trung
 tâm) tự quyết phần việc của mình khi tầng trên không trả lời, và giữ dữ liệu cho tới khi tầng kế tiếp xác
 nhận đã lưu. Nhóm không gọi đồng bộ xuyên suốt từ kiosk lên trung tâm, vì khi
 đó mọi chặng phải sống cùng lúc thì cổng mới mở được, và ba cơ sở dữ liệu
@@ -48,7 +48,7 @@ thành các chặng, mỗi chặng là một giao dịch cục bộ cộng một
 Mục~\ref{sec:adr}. Ở cả ba nơi lưu sự kiện, chống trùng dựa vào ràng buộc duy
 nhất trên \texttt{eventId} trong cơ sở dữ liệu, không dựa vào mạng.
 
-\subsubsection*{C1. Quét cục bộ, mở cổng khi lỗi có giới hạn (ADR-03; Đ1)}\label{subsec:issue1-c1}
+\subsubsection*{C1. Quét cục bộ, mở cổng khi lỗi có giới hạn (fail-open) (ADR-03; Đ1)}\label{subsec:issue1-c1}
 Kiosk tự xác minh năm bước đầu bằng public key lưu sẵn (các bước liệt kê ở
 Mục~\ref{subsec:issue2-solution}). Bước sáu hỏi edge mã đã dùng chưa và chỉ
 chờ 800~ms. Kiosk chỉ coi là mất kết nối khi hết thời

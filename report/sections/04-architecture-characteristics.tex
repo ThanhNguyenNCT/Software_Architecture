@@ -14,9 +14,10 @@ Nhóm xác định đặc tính kiến trúc từ bối cảnh của Công ty C�
 tương tác (\emph{Interoperability}). Các đặc tính ẩn trong bối cảnh vận hành
 (implicit) gồm tính sẵn sàng (\emph{Availability}), khả năng mở rộng
 (\emph{Scalability}) và tính dễ bảo trì, vận hành
-(\emph{Maintainability / Operability}). Khả năng mở rộng và tính dễ bảo trì
-không được chọn làm đặc tính chủ đạo vì quy mô của TMC cố định: hai nhà máy,
-khoảng 1.400 nhân viên.
+(\emph{Maintainability / Operability}). Khả năng mở rộng không là đặc tính chủ
+đạo vì quy mô TMC cố định; tính dễ bảo trì được bảo đảm ở mức mã nguồn bằng
+SOLID và ranh giới module (Mục~\ref{sec:design-principles}), không chi phối
+việc chọn kiểu kiến trúc.
 
 \subsection{Các đặc tính chủ đạo (driving characteristics)}
 Trong số đó, nhóm chọn 5 đặc tính chủ đạo làm căn cứ chọn kiểu kiến trúc ở
@@ -43,7 +44,7 @@ chất lượng tương ứng ở Mục~\ref{subsec:quality-attribute-scenarios}
 \endfoot
 \endlastfoot
 Hiệu năng (QA-01) &
-Từ lúc kiosk nhận dữ liệu quét QR đến lúc điều khiển cổng xoay mở không quá
+Từ lúc kiosk nhận dữ liệu quét QR đến khi kiosk hiển thị kết quả không quá
 2 giây, kể cả giờ đổi ca với khoảng 800 giao dịch/30 phút ở mỗi nhà máy. &
 Tránh ùn tắc ở cổng, công nhân vào ca đúng giờ. \\
 \hline
@@ -54,13 +55,13 @@ Sai lệch chấm công ảnh hưởng trực tiếp đến tiền lương của
 \hline
 Bảo mật (QA-03, QA-04, QA-06) &
 Mã QR động ký bằng Ed25519, có quản lý phiên bản khóa và giới hạn thời gian:
-làm mới mỗi 30 giây, dung sai $\pm 1$ chu kỳ. Kiosk dùng khóa công khai để
+làm mới mỗi 30 giây, dung sai $\pm 1$ chu kỳ. Kiosk dùng public key để
 xác minh chữ ký, phát hiện mã bị sửa, giả mạo hoặc phát lại. Hệ thống
 phân quyền theo vai trò (RBAC), ghi audit log chỉ ghi thêm và bảo vệ dữ liệu
 cá nhân khi chấm công. &
 Hạn chế chấm công hộ, bảo vệ thông tin định danh nhân viên, quản lý khóa xác
-thực trong hệ phân tán. Đáp ứng Nghị định 13/2023/NĐ-CP, Nghị định
-356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15. \\
+thực trong hệ phân tán. Đáp ứng Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15
+và Nghị định 356/2025/NĐ-CP. \\
 \hline
 Khả năng tương tác (QA-05) &
 Gửi dữ liệu chấm công sang HR/Payroll ổn định, đúng hạn (trước 12:00 ngày 1
@@ -84,10 +85,10 @@ truyền. \\
 Có ba cặp đặc tính xung đột mà nhóm phải đánh đổi khi thiết kế.
 
 \textit{Hiệu năng và độ phức tạp quản lý khóa.} Để kịp ngưỡng 2 giây, kiosk
-xác minh chữ ký QR tại chỗ bằng khóa công khai Ed25519 đã được phân phối từ
-trước, không gửi từng lượt quét về máy chủ trung tâm để xác thực. Cách này
+xác minh chữ ký QR tại chỗ bằng public key Ed25519 đã được phân phối từ
+trước, không gửi từng lượt quét về server trung tâm để xác thực. Cách này
 giảm độ trễ và giữ được khả năng xử lý ở cổng, nhưng kiến trúc phải có thêm cơ
-chế quản lý phiên bản khóa, cập nhật khóa công khai và thu hồi khóa khi cần.
+chế quản lý phiên bản khóa, cập nhật public key và thu hồi khóa khi cần.
 
 \textit{Tính sẵn sàng khi mất mạng và độ phức tạp đồng bộ.} Khi mất WAN,
 kiosk và edge vẫn mở cổng và lưu sự kiện vào outbox. Hệ thống chấp nhận nhất
@@ -96,7 +97,7 @@ quán sau (eventual consistency) để đổi lấy tính sẵn sàng ở cổng
 
 \textit{Tính sẵn sàng và bảo mật.} Kiosk offline vẫn mở cổng theo kết quả xác
 minh cục bộ, nên hai kiosk cùng offline có thể cùng nhận một mã trong cửa sổ
-$\pm 1$ bước (rủi ro R1, R2); nhóm chấp nhận và phát hiện sau ở core.
+$\pm 1$ chu kỳ (rủi ro R1, R2, Mục~\ref{subsec:issue2-risks}); nhóm chấp nhận và phát hiện sau ở core.
 
 \subsection{Cách đo và đánh giá (Fitness Functions)}
 Mỗi đặc tính chủ đạo có một fitness function, kiểm chứng bằng kiểm thử tự động
@@ -186,11 +187,7 @@ Kết quả 0 mất, 0 trùng của T48 và các kết quả L1, L3, L4 chỉ đ
 lượt đã chạy. Các tình huống mất LAN, hỏng edge hoặc lỗi thiết bị điều khiển
 cổng cần đánh giá riêng.
 
-Ở T49, ca C12 giả định \texttt{X-Kiosk-Key} và một mã QR thật đã bị lộ. Khi
-đó sự kiện \texttt{GRANTED} có \texttt{scannedAt} lệch xa thời điểm của mã vẫn
-được edge nhận, vì \texttt{scannedAt} chưa được ràng buộc với
-\texttt{timeStep} của mã. Đây là lỗi F1; kiểm thử tương ứng ở backend đang để
-\texttt{@Disabled} chờ nhóm thống nhất cách xử lý. Hai ca C6, C7 đạt theo tiêu
+Ở T49, C12 không đạt (F1, Mục~\ref{subsec:issue2-risks}). Hai ca C6, C7 đạt theo tiêu
 chí hiện tại nhưng chính là rủi ro R1, R2 ở phần đánh đổi: cửa sổ tối đa khoảng
 90 giây, cổng có thể mở hai lần cho cùng một mã, và việc dùng trùng chỉ bị phát
 hiện ở core qua audit \texttt{ATTENDANCE\_CODE\_REUSED}.

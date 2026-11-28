@@ -20,7 +20,7 @@ Module được hiện thực là \textbf{ghi nhận sự kiện chấm công}, 
   \item Điện thoại nhân viên hiện mã QR động \texttt{v1.<payload>.<sig>}, ký
     bằng Ed25519 ở core, đổi mỗi 30 giây.
   \item Kiosk tự xác minh mã khi không có mạng: định dạng, \texttt{keyVersion}
-    trong keyset đã cache, chữ ký Ed25519, cửa sổ thời gian $\pm 1$ bước, danh
+    trong keyset đã cache, chữ ký Ed25519, cửa sổ thời gian $\pm 1$ chu kỳ, danh
     sách nhân viên bị thu hồi, rồi cache nonce cục bộ để cùng kiosk không nhận
     một mã hai lần.
   \item Khi LAN còn, kiosk gọi \texttt{scan-claims} ở edge để chặn cùng một mã
@@ -69,8 +69,8 @@ Lựa chọn công nghệ và các phương án đã loại được ghi ở
     cho kiosk. CI chạy cả hai bộ test ở mỗi PR.
 \end{itemize}
 
-Backend là \emph{một codebase với hai vai}: profile \texttt{core} (trung tâm)
-và \texttt{edge} (mỗi nhà máy). Demo chạy \texttt{core,edge} trong một
+Hai vai \texttt{core} và \texttt{edge} của backend mô tả ở
+Mục~\ref{sec:logical-architecture}. Demo chạy \texttt{core,edge} trong một
 container; edge thứ hai chạy bằng \texttt{-{}-profile edge2}. Mã chia package
 theo domain; trong \texttt{qr} và \texttt{attendance} mỗi package có các lớp
 \texttt{api}, \texttt{application}, \texttt{domain} (Java thuần, không phụ thuộc
@@ -142,22 +142,16 @@ từng ca và số liệu thô nằm trong repo GitHub ở
   \endhead
   Backend (T47) & 16 lớp JUnit: integration với Testcontainers (PostgreSQL, RabbitMQ thật), unit, \texttt{ArchitectureTest} & 124 test: 123 đạt, 1 bỏ qua (F1). Coverage line 95,3\%, branch 87,5\% \\ \hline
   Kiosk (T47) & 10 file Vitest: xác minh QR, outbox, quét, runtime, mất kết nối, bảo mật QR, camera, \dots & 262/262 đạt. Coverage line 96,51\%, branch 90,56\% \\ \hline
-  Mất kết nối (T48) & 7 test Vitest và các test JUnit cho từng điểm đứt; chạy thật L0--L4 trên Docker Compose (710 sự kiện, 17/11); 5 ca chạy tay trên điện thoại (28/11) & 0 sự kiện mất, 0 trùng ở mọi kịch bản; L0--L4 không có message nào vào dead-letter queue \\ \hline
+  Mất kết nối (T48) & 8 test tự động (7 Vitest, 1 JUnit) cho từng điểm đứt; chạy thật L0--L4 trên Docker Compose (710 sự kiện, 17/11); 6 lượt quét offline trên điện thoại (28/11) & 0 sự kiện mất, 0 trùng ở mọi kịch bản; L0--L4 không có message nào vào dead-letter queue \\ \hline
   Bảo mật QR (T49) & 23 test Vitest, 10 test JUnit; 18 ca C1--C14, W1--W4; 4 ca W5 đưa ảnh chụp màn hình QR vào kiosk trên điện thoại & 17/18 ca đạt, C12 không đạt (F1); W5 đạt cả 4 ca \\ \hline
-  Đo tải (T50) & k6 gọi Device API của edge (24/11), kịch bản S1--S4: 800 lượt mỗi nhà máy trong 30 phút (đúng đề) và dồn trong 5 phút (gấp 6 lần) & \texttt{scan-claims} p95 dưới 15 ms (ngưỡng 800 ms); 0 request lỗi, 0 sự kiện mất \\ \hline
+  Đo tải (T50) & k6 gọi Device API của edge (24/11), kịch bản S0 (chạy khói) và S1--S4: 800 lượt mỗi nhà máy trong 30 phút (đúng đề) và dồn trong 5 phút (gấp 6 lần) & \texttt{scan-claims} p95 cao nhất 14 ms (ngưỡng 800 ms); 0 request lỗi, 0 sự kiện mất \\ \hline
 \end{xltabular}}
 
 Test bỏ qua nằm trong \texttt{QrSecurityTests}:
 \texttt{grantedEventWithScannedAt\-FarFromQrTimeStep\-IsRejected},
-để \texttt{@Disabled} có chủ đích vì nó ghi lại phát hiện F1: khi nhận sự kiện
-GRANTED, edge không so \texttt{scannedAt} do kiosk khai với giờ ký
-\texttt{qrTimeStep} $\times$ 30 s. Người có cả API key kiosk lẫn một mã thật
-chụp được có thể gửi sự kiện chấm công với giờ tùy chọn. Sửa việc này đổi hợp
-đồng API nên đang chờ nhóm quyết định. Hai rủi ro còn lại chính là R1 (hai kiosk cùng offline nhận cùng một mã trong
-cửa sổ $\pm 1$ bước, tối đa khoảng 90 giây) và R2 (kiosk A cho qua offline,
-kiosk B còn LAN vẫn nhận claim của cùng mã); cả hai chỉ được phát hiện sau,
-bằng audit ở core. Các rủi ro còn lại của mã QR được phân tích ở
-Mục~\ref{sec:issue-qr}.
+để \texttt{@Disabled} có chủ đích vì nó ghi lại lỗi làm C12 không đạt (F1,
+Mục~\ref{subsec:issue2-risks}). Rủi ro R1, R2 và các rủi ro khác của mã QR
+cũng nêu ở mục đó.
 
 T50 chỉ đo phần server. Mốc 2 s của cả lượt quét trên kiosk (QA-01) chưa được
 đo. Khi chạy lại kịch bản khói trên máy khác ngay sau khi bật backend, vài lượt
@@ -168,6 +162,6 @@ chưa phải dung lượng tối đa.
 
 \subsection{Ảnh demo}\label{subsec:impl-screens}
 
-\todo{T62: Chụp khi T42 (phát QR, đăng nhập), PR \#97 (kiosk camera), T45 (web-portal) và turnstile-mock đã merge: điện thoại A hiện QR, điện thoại B quét và báo cho qua, trang cổng 3D mở; kiosk ở trạng thái offline với số sự kiện chờ, rồi về 0 sau khi bật lại backend.}
+\todo{Chèn ảnh buổi chạy thử 28/11 (thư mục Drive chung)}
 
 \placeholderfig{Ảnh demo: điện thoại hiện QR, kiosk quét, cổng 3D mở}{fig:impl-demo}

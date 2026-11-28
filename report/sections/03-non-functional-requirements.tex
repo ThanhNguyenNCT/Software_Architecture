@@ -111,18 +111,8 @@ Phụ lục~\ref{sec:nfr-details}.
 \subsection{Bảo mật mã QR}
 \label{subsec:qr-security}
 
-Core giữ khóa riêng Ed25519 và ký mã QR (\texttt{employeeId},
-\texttt{timeStep}, \texttt{nonce}, \texttt{keyVersion}); kiosk và edge
-chỉ giữ khóa công khai để xác minh, nên có được kiosk cũng không tạo
-được mã. Chống phát lại có hai lớp: kiosk nhớ \texttt{nonce} của các mã
-đã xử lý gần đây để từ chối lượt quét lặp tại chính nó, và khi LAN còn,
-kiosk claim mã qua \texttt{POST /api/kiosk/scan-claims}, edge chỉ chấp
-nhận claim đầu tiên. Nếu edge không trả lời trong 800~ms, lỗi kết nối
-hoặc trả 502, 503, 504, kiosk mở cổng theo kết quả xác minh cục bộ
-(fail-open). Rủi ro còn lại là khi nhiều kiosk cùng mất kết nối, một mã
-có thể qua nhiều kiosk trong cửa sổ 90 giây; Core phát hiện khi đồng bộ
-theo bộ khóa (\texttt{employeeId}, \texttt{timeStep}, \texttt{nonce}) và
-ghi audit \texttt{ATTENDANCE\_CODE\_REUSED}. Thiết kế đầy đủ ở
+NFR-SEC-01 được đáp ứng bằng mã ký Ed25519 (khóa riêng chỉ ở core), cache
+nonce ở kiosk và claim ở edge khi LAN còn. Thiết kế và rủi ro còn lại ở
 Mục~\ref{sec:issue-qr}.
 
 \subsection{Tuân thủ quy định bảo vệ dữ liệu cá nhân}

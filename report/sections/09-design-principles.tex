@@ -7,7 +7,7 @@
 \section{Nguyên tắc thiết kế}
 \label{sec:design-principles}
 
-Mục này nêu các nguyên tắc nhóm dùng khi chia component ở Mục~6 và khi
+Mục này nêu các nguyên tắc nhóm dùng khi chia component ở Mục~\ref{sec:logical-architecture} và khi
 viết mã ở M2, mỗi nguyên tắc kèm chỗ áp dụng cụ thể trong TMC. Tên lớp và
 interface là tên thật trong mã nguồn M2.
 
@@ -257,8 +257,9 @@ interface, adapter và thường thêm một bản giả để test; ranh giới
 buộc phải chuyển kiểu (\texttt{QrCheck} ở API công khai, \texttt{QrVerifier.Result}
 ở \texttt{domain}). Thứ hai là chọn mức chia interface. Nhóm chia theo người
 dùng: \texttt{KeyDirectory} chỉ được thêm khi API danh sách thu hồi cần nó.
-Ngược lại \texttt{TurnstileGateway} được khai báo từ đầu mà tới nay chưa có
-bản cài, chỗ này nhóm chưa theo đúng YAGNI. Thứ ba, trình biên dịch không kiểm
+Ngược lại, port \texttt{TurnstileGateway} ở module \texttt{gate} của backend
+được khai báo từ đầu mà tới nay chưa có bản cài (chỉ kiosk có adapter HTTP gọi
+cổng), chỗ này nhóm chưa theo đúng YAGNI. Thứ ba, trình biên dịch không kiểm
 LSP: hai bản cài \texttt{EventStore} có thể khác hành vi khi trùng
 \texttt{eventId}. Nhóm ghi hợp đồng vào Javadoc và kiểm cả hai bản bằng test
 (bản trong bộ nhớ ở unit test, bản JDBC ở test tích hợp); với xác minh mã,
@@ -269,7 +270,7 @@ trong \texttt{docs/api} trước để hai người làm song song. Với chấm
 ghi trùng hay mất bản ghi ảnh hưởng thẳng tới lương, nhóm thấy số file và
 test tăng thêm là đáng.
 
-\textbf{Modular, maintainable, extensible.} Mỗi module chỉ lộ package gốc làm
+\textbf{Tính mô-đun, dễ bảo trì, dễ mở rộng.} Mỗi module chỉ lộ package gốc làm
 API; PR nào gọi thẳng vào bên trong module khác sẽ làm CI đỏ. Các hướng mở rộng đã biết đều đi qua interface có sẵn: thay
 RabbitMQ (viết lại \texttt{EventPublisher}), giữ khóa trong HSM
 (\texttt{QrSigner}), thêm mã \texttt{v2} (\texttt{QrCodec}), đồng bộ lịch ca
