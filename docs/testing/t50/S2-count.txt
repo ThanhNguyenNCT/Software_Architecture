@@ -1,35 +1,36 @@
 --- S2 bd 520001-520800
-         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received
+         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received         
 -----------------------+------+--------------------+------------------+-------------------------------+-------------------------------
  edge.edge_event       |  800 |                800 |                0 | 2026-11-23 18:25:00.19142+00  | 2026-11-23 18:54:57.813041+00
- edge.outbox chưa gửi  |    0 |                    |                  |                               |
+ edge.outbox chưa gửi  |    0 |                    |                  |                               | 
  core.attendance_event |  800 |                800 |                0 | 2026-11-23 18:25:00.825505+00 | 2026-11-23 18:54:59.591874+00
 
-   do_tre    | events | p50_ms | p95_ms | max_ms
+   do_tre    | events | p50_ms | p95_ms | max_ms 
 -------------+--------+--------+--------+--------
  edge → core |    800 |   1002 |   1907 |   2004
  quét → core |    800 |   1015 |   1921 |   2018
 
 --- S2 bd 620001-620800
-         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received
+         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received         
 -----------------------+------+--------------------+------------------+-------------------------------+-------------------------------
- edge.edge_event       |    0 |                  0 |                0 |                               |
- edge.outbox chưa gửi  |    0 |                    |                  |                               |
+ edge.edge_event       |    0 |                  0 |                0 |                               | 
+ edge.outbox chưa gửi  |    0 |                    |                  |                               | 
  core.attendance_event |  800 |                800 |                0 | 2026-11-23 18:25:01.010345+00 | 2026-11-23 18:54:58.121871+00
 
-   do_tre    | events | p50_ms | p95_ms | max_ms
+   do_tre    | events | p50_ms | p95_ms | max_ms 
 -------------+--------+--------+--------+--------
- edge → core |      0 |        |        |
+ edge → core |      0 |        |        |       
  quét → core |    800 |   1015 |   1911 |   2017
 
 --- S2 la 620001-620800
-         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received
+         bang          | rows | distinct_employees | recorded_offline |        first_received         |         last_received         
 -----------------------+------+--------------------+------------------+-------------------------------+-------------------------------
  edge.edge_event       |  800 |                800 |                0 | 2026-11-23 18:25:00.231127+00 | 2026-11-23 18:54:57.813046+00
- edge.outbox chưa gửi  |    0 |                    |                  |                               |
- core.attendance_event |    0 |                  0 |                0 |                               |
+ edge.outbox chưa gửi  |    0 |                    |                  |                               | 
+ core.attendance_event |    0 |                  0 |                0 |                               | 
 
-   do_tre    | events | p50_ms | p95_ms | max_ms
+   do_tre    | events | p50_ms | p95_ms | max_ms 
 -------------+--------+--------+--------+--------
- edge → core |      0 |        |        |
- quét → core |      0 |        |        |
+ edge → core |      0 |        |        |       
+ quét → core |      0 |        |        |       
+

@@ -73,6 +73,8 @@ function App() {
   const qrRequestInFlight = useRef(false)
   const retryAttempt = useRef(0)
   const retryTimer = useRef<number | null>(null)
+  // Timer thử lại gọi qua ref để callback không tự tham chiếu chính nó lúc khởi tạo.
+  const refreshQrRef = useRef<() => Promise<void>>(async () => {})
 
   const clearQrRetryTimer = useCallback(() => {
     if (retryTimer.current !== null) {
@@ -168,13 +170,17 @@ function App() {
 
       retryTimer.current = window.setTimeout(() => {
         retryTimer.current = null
-        void refreshQr()
+        void refreshQrRef.current()
       }, delay)
     } finally {
       qrRequestInFlight.current = false
       setIsRefreshingQr(false)
     }
   }, [clearQrRetryTimer, clearSessionAfterRevocation])
+
+  useEffect(() => {
+    refreshQrRef.current = refreshQr
+  }, [refreshQr])
 
   useEffect(() => {
     let cancelled = false
