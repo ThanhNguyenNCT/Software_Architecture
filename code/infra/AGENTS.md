@@ -10,8 +10,8 @@
 | `rabbitmq` | `rabbitmq:3.13-management-alpine` | 5672, UI 15672 | |
 | `backend` | built from `../backend` → `tmc-backend:local` | `127.0.0.1:8080` | `SPRING_PROFILES_ACTIVE=core,edge`; loads public dev seed (`db/dev`); `SERVER_FORWARD_HEADERS_STRATEGY=native` (behind the proxy) |
 | `proxy` | `nginx:1.27-alpine` | `80`, `443`, `8443` (`.env`: `PROXY_HTTP_PORT`, `PORTAL_HTTPS_PORT`, `KIOSK_HTTPS_PORT`) | Same-origin HTTPS for the phones. Needs `certs/tmc.pem` + `certs/tmc-key.pem`, else exits with the mkcert command in the log |
-| `kiosk` | `frontend/Dockerfile`, context `../kiosk` → `tmc-kiosk:local` | via proxy `:8443` | Profile `kiosk` until T41 (PR #97) merges; build args from `.env` `KIOSK_KEY`, `KIOSK_GATE_ID`, `KIOSK_DIRECTION` → `VITE_*` |
-| `web-portal` | `frontend/Dockerfile`, context `../web-portal` | via proxy `:443` | Profile `portal` until T41 + T45 |
+| `kiosk` | `frontend/Dockerfile`, context `../kiosk` → `tmc-kiosk:local` | via proxy `:8443` | Default service; build args from `.env` `KIOSK_KEY`, `KIOSK_GATE_ID`, `KIOSK_DIRECTION` → `VITE_*` |
+| `web-portal` | `frontend/Dockerfile`, context `../web-portal` | via proxy `:443` | Default service |
 | `turnstile-mock` | `../mocks/turnstile-api` | `127.0.0.1:8081` | Always on (T41 turnstile part, TV6, #43). Env `TURNSTILE_DEFAULT_LATENCY_MS`, `TURNSTILE_DEFAULT_FAILURE_RATE` |
 | `hr-mock` | `../mocks/hr-api` (Dockerfile not there yet) | `127.0.0.1:8082` | Profile `hr`; HR export is report-only |
 | `backend-edge2` | `tmc-backend:local` | `127.0.0.1:8090` | Profile `edge2` only; role `edge`, site `LA`, own DB |
@@ -39,9 +39,8 @@
 
 ```bash
 cp .env.example .env            # values are demo placeholders; .env is gitignored
-docker compose up -d --build    # postgres + rabbitmq + backend + proxy
+docker compose up -d --build    # postgres + rabbitmq + backend + proxy + kiosk + web-portal + turnstile-mock
 docker compose up -d postgres rabbitmq   # infra only, for ./mvnw spring-boot:run on the host
-docker compose --profile kiosk up -d --build   # kiosk (once PR #97 is merged)
 docker compose --profile edge2 up -d     # add the second edge
 docker compose stop backend     # the planned way to demo connection loss
 ```
