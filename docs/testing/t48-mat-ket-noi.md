@@ -138,7 +138,7 @@ Ba kịch bản P1–P3 dự kiến trước đây ứng với các ca của nh�
 | Mã | Điểm đứt | Ca nhóm B | Thực tế | Kết quả |
 |---|---|---|---|---|
 | P1 | (a2) tắt Wi-Fi điện thoại kiosk | B6 | Tắt Wi-Fi, quét 3 lượt: kiosk vẫn ghi outbox; cổng mô phỏng **không** mở vì điện thoại không gọi được `/gates/.../open` khi mất mạng. Có mạng lại thì cả 3 sự kiện về core trong một lô | Đạt (0 mất) |
-| P2 | (a2) dừng backend, quét bằng camera | B1, B2, B4 | `docker stop` backend → kiosk chuyển ngoại tuyến; 3 lượt quét được cho qua (fail-open), khung "Offline: đã ghi outbox", cổng mô phỏng mở, số chờ gửi tăng. Bật backend lúc 15:26:35, 2 sự kiện về core lúc 15:26:52 (17 s), số chờ về 0 | Đạt |
+| P2 | (a2) dừng backend, quét bằng camera | B1, B2, B4 | `docker stop` backend → kiosk chuyển ngoại tuyến; 3 lượt quét được cho qua (fail-open), khung "Offline: đã ghi outbox", cổng mô phỏng mở, số chờ gửi tăng. Ở lần dừng thứ hai (2 lượt), bật backend lúc 15:26:35, 2 sự kiện về core lúc 15:26:52 (17 s), số chờ về 0 | Đạt |
 | P3 | (a1) tải lại trang kiosk khi đang offline | B3 | Tải lại trang khi backend vẫn tắt: trang vẫn mở, số chờ gửi giữ nguyên | Đạt |
 
 Tổng nhóm B: 6 lượt quét offline. `core.attendance_event` từ 5 lên 11 dòng, 6 dòng `recorded_offline`, 0 trùng `event_id`, `edge.outbox` không còn dòng chưa gửi, mỗi cặp (nhân viên, `qr_time_step`) đúng một dòng. Kết quả: **0 bản ghi mất, 0 bản ghi trùng**.
@@ -153,6 +153,7 @@ Bước thêm public key test ở mục 4.1 chỉ dùng cho lần chạy 17/11; 
 
 ## 6. Tóm tắt cho Mục 12 (T57)
 
+- **Chạy trên điện thoại (28/11):** 6 lượt quét offline trên kiosk Android (dừng backend, tải lại trang khi offline, tắt Wi-Fi), 0 mất, 0 trùng; xem mục 5.
 - Ba điểm đứt đều có cơ chế riêng và có bằng chứng: (a) outbox IndexedDB ghi trước khi mở cổng, giao dịch nguyên tử với cache nonce; (b) idempotent theo `eventId` ở edge, kiosk chỉ xóa khi có ack; (c) transactional outbox ở edge + publisher confirm + queue durable + idempotent ở core.
 - Đã kiểm tự động 8 tình huống mới (7 Vitest, 1 JUnit) và 5 lượt chạy thật (L0–L4) với tổng 710 sự kiện tới core (713 nếu tính cả 3 sự kiện DENIED của lượt probe, xem mục 4.2): **0 mất, 0 trùng** ở mọi lượt.
 - Giao hàng là at-least-once ở cả hai chặng; chống trùng nằm ở ràng buộc DB (`UNIQUE`/`PRIMARY KEY` trên `event_id` + `ON CONFLICT DO NOTHING`), không dựa vào việc mạng có ổn định hay không.
