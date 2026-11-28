@@ -137,9 +137,11 @@ hướng dẫn đầy đủ và xử lý sự cố ở
 
 \subsubsection{Unit test và integration test (T47)}
 
-Số liệu lấy từ lần chạy \texttt{./mvnw verify} và \texttt{vitest run -{}-coverage}
-ngày 28/11/2026 trên \texttt{main} sau khi T42 merge (PR \#119, \#121), cộng ba
-test W2--W4 của T49; CI (\texttt{backend-ci}, \texttt{kiosk-ci}) chạy cùng các
+Số liệu backend lấy từ lần chạy \texttt{./mvnw verify} ngày 28/11/2026 trên
+\texttt{main} sau khi T42 merge (PR \#119, \#121), cộng ba test W2--W4 của T49;
+từ đó tới lúc chốt báo cáo mã backend không đổi. Số liệu kiosk lấy từ
+\texttt{vitest run -{}-coverage} trên \texttt{main} sau khi giao diện kiosk
+(PR \#97, \#127) merge. CI (\texttt{backend-ci}, \texttt{kiosk-ci}) chạy cùng các
 lệnh này. Coverage backend tính từ \texttt{jacoco.csv} bằng
 \texttt{code/backend/scripts/coverage\_summary.py}.
 
@@ -151,9 +153,9 @@ lệnh này. Coverage backend tính từ \texttt{jacoco.csv} bằng
   \hline
   \rowcolor{gray!20}\textbf{Phần} & \textbf{Bộ test} & \textbf{Test} & \textbf{Đạt} & \textbf{Bỏ qua} \\ \hline
   Backend & 16 lớp JUnit: Testcontainers (\texttt{TmcApplicationTests} 24, \texttt{QrSecurityTests} 10, \texttt{ListenerRetryTests} 3, hai test context \texttt{core}/\texttt{edge}, \dots), unit (\texttt{QrVectorsTest} 26, \texttt{EventParserTest} 22, \texttt{IngestEventBatchTest} 9, \texttt{QrDomainTest} 8, \dots), \texttt{ArchitectureTest} 3 & 124 & 123 & 1 \\ \hline
-  Kiosk & 8 file Vitest: \texttt{verifyQr}, \texttt{outbox}, \texttt{scan}, \texttt{runtime}, \texttt{connectionLoss}, \texttt{qrSecurity}, \texttt{kioskParams}, \texttt{wakeLock} & 254 & 254 & 0 \\ \hline
+  Kiosk & 10 file Vitest: \texttt{verifyQr}, \texttt{outbox}, \texttt{scan}, \texttt{runtime}, \texttt{connectionLoss}, \texttt{qrSecurity}, \texttt{kioskParams}, \texttt{wakeLock}, \texttt{qrCamera}, \texttt{recentGrantGuard} & 262 & 262 & 0 \\ \hline
 \end{tabularx}
-\caption{Kết quả unit/integration test (main sau T42, 28/11/2026)}\label{tab:impl-unit}
+\caption{Kết quả unit/integration test (main, 28/11/2026)}\label{tab:impl-unit}
 \end{table}
 
 Test bỏ qua duy nhất là \texttt{QrSecurityTests.grantedEventWithScannedAtFar\-FromQrTimeStepIsRejected},
@@ -176,7 +178,7 @@ Test bỏ qua duy nhất là \texttt{QrSecurityTests.grantedEventWithScannedAtFa
   \texttt{identity} & 92,7\% & 50,0\% & 76 / 82 \\ \hline
   \textbf{Tổng backend} & \textbf{95,3\%} & \textbf{87,5\%} & 1036 / 1087 \\ \hline
   \rowcolor{gray!20}\textbf{Kiosk (\texttt{src/})} & \textbf{Line} & \textbf{Branch} & \textbf{Statement / Function} \\ \hline
-  \textbf{Tổng kiosk} & \textbf{97,95\%} & \textbf{91,81\%} & 96,14\% / 93,75\% \\ \hline
+  \textbf{Tổng kiosk} & \textbf{96,51\%} & \textbf{90,56\%} & 94,62\% / 91,66\% \\ \hline
 \end{tabular}
 \caption{Coverage theo module (JaCoCo, Vitest v8)}\label{tab:impl-coverage}
 \end{table}
