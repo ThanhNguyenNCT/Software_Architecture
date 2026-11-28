@@ -7,7 +7,7 @@ Task T48, issue #50 (TV1). Bằng chứng cho Mục 12 "Issue 1: Mất kết n�
 - **0 mất:** mỗi lượt quét đã được kiosk ghi vào outbox (tức là đã hoặc sẽ mở cổng) có mặt ở `edge.edge_event` và `core.attendance_event`.
 - **0 trùng:** mỗi `eventId` chỉ có một dòng ở edge và ở core, kể cả khi kiosk hoặc relay đã gửi lại. Đếm thêm theo `(qr_time_step, nonce)` để chắc không có hai dòng cho cùng một mã.
 
-Trạng thái ngày 17/11/2026: điểm đứt (a), (b), (c) đã có test tự động và đã chạy thật trên stack Docker Compose. Hai kịch bản cần điện thoại (tắt Wi-Fi kiosk, quét end-to-end bằng camera) **chờ T42 và kiosk UI (PR #97)**, xem [mục 5](#5-phần-chờ-t42-và-kiosk-ui).
+Trạng thái ngày 28/11/2026: điểm đứt (a), (b), (c) đã có test tự động và đã chạy thật trên stack Docker Compose (17/11). Các kịch bản trên điện thoại (dừng backend, tải lại trang kiosk khi offline, tắt Wi-Fi kiosk) đã chạy tay ngày 28/11 trên stack dựng từ clone mới, xem [mục 5](#5-chạy-trên-điện-thoại-28112026).
 
 ## 1. Điểm đứt và cách kiểm
 
@@ -129,17 +129,27 @@ Ghi chú khi đọc số:
 - `recordedOffline` ở kiosk-sim lấy theo trạng thái gửi lô gần nhất; kiosk thật đặt cờ này theo kết quả `scan-claims` (fail-open), xem `scanner.ts`.
 - Trong L3 relay của edge2 đánh dấu `published_at` ngay vì RabbitMQ vẫn chạy và confirm; sự kiện nằm bền trong queue durable cho tới khi core lên lại. Nếu muốn đo cả việc edge2 giữ outbox thì tắt RabbitMQ như L4.
 
-## 5. Phần chờ T42 và kiosk UI
+## 5. Chạy trên điện thoại (28/11/2026)
 
-Hai kịch bản dưới đây cần ứng dụng kiosk trên điện thoại B và mã QR do core phát, nên chưa chạy được. Khi T42 (#44: phát QR, `GET /api/kiosk/keys`, đăng nhập) và kiosk UI/camera (PR #97) đã merge, điền cột "Thực tế" và "Bằng chứng".
+Khang (TV6) chạy tay theo file kiểm thử thủ công M2 của Khoa (TV2), nhóm B. Stack dựng từ clone mới `main` @ `784f7bf`. Kiosk là điện thoại Android (Chrome), mã QR của nhân viên hiện trên Chrome của laptop. Kết quả gốc: comment của TV6 ở issue #50; Mục 14 của báo cáo (Bảng `tab:impl-t48-phone`). Ảnh và video nằm trong thư mục Drive chung của nhóm.
 
-| Mã | Điểm đứt | Thiết lập | Bước | Kỳ vọng | Thực tế | Bằng chứng |
-|---|---|---|---|---|---|---|
-| P1 | (a2) tắt Wi-Fi điện thoại kiosk | Demo M2: laptop chạy stack + proxy HTTPS (T46), điện thoại A mở web-portal hiện QR, điện thoại B mở kiosk PWA. Ghi `count.sql` trước khi bắt đầu | Quét 3 mã online → tắt Wi-Fi điện thoại B → quét 10 mã → bật lại Wi-Fi (hoặc chờ ≤ 30 s sau khi có mạng) | Khi tắt Wi-Fi: mỗi lượt quét vẫn mở cổng trong ≤ 2 s (claim timeout 800 ms rồi fail-open), UI kiosk hiện offline và số sự kiện chờ tăng 1–10; có mạng lại: số chờ về 0 không cần thao tác; `count.sql`: edge và core tăng đúng 13 dòng, distinct = 13 | _chờ T42 + #97_ | _ảnh chụp UI kiosk lúc offline/online, output `count.sql` trước và sau_ |
-| P2 | (a2) dừng backend, quét bằng camera | Như P1 | Quét 3 mã → `docker compose stop backend` → quét 10 mã (cổng cánh kính trên trang mô phỏng vẫn mở) → `docker compose start backend` | Như P1; trang mô phỏng hiện heartbeat `online: false`, `outboxSize` tăng rồi về 0 | _chờ T42 + #97 + turnstile-mock (T41)_ | _video ngắn hoặc ảnh chụp trang mô phỏng, output `count.sql`_ |
-| P3 | (a1) tải lại trang kiosk khi đang offline | Như P1, Wi-Fi tắt | Quét 5 mã → kéo xuống tải lại PWA (hoặc tắt hẳn tab) → mở lại → bật Wi-Fi | Sau khi mở lại, số sự kiện chờ vẫn là 5; có mạng thì gửi hết, edge/core +5 | _chờ T42 + #97_ | _ảnh chụp số chờ trước/sau khi tải lại, `count.sql`_ |
+Ba kịch bản P1–P3 dự kiến trước đây ứng với các ca của nhóm B như sau:
 
-Khi T42 seed khóa ký cho demo, bỏ bước thêm public key test ở mục 4.1.
+| Mã | Điểm đứt | Ca nhóm B | Thực tế | Kết quả |
+|---|---|---|---|---|
+| P1 | (a2) tắt Wi-Fi điện thoại kiosk | B6 | Tắt Wi-Fi, quét 3 lượt: kiosk vẫn ghi outbox; cổng mô phỏng **không** mở vì điện thoại không gọi được `/gates/.../open` khi mất mạng. Có mạng lại thì cả 3 sự kiện về core trong một lô | Đạt (0 mất) |
+| P2 | (a2) dừng backend, quét bằng camera | B1, B2, B4 | `docker stop` backend → kiosk chuyển ngoại tuyến; 3 lượt quét được cho qua (fail-open), khung "Offline: đã ghi outbox", cổng mô phỏng mở, số chờ gửi tăng. Bật backend lúc 15:26:35, 2 sự kiện về core lúc 15:26:52 (17 s), số chờ về 0 | Đạt |
+| P3 | (a1) tải lại trang kiosk khi đang offline | B3 | Tải lại trang khi backend vẫn tắt: trang vẫn mở, số chờ gửi giữ nguyên | Đạt |
+
+Tổng nhóm B: 6 lượt quét offline. `core.attendance_event` từ 5 lên 11 dòng, 6 dòng `recorded_offline`, 0 trùng `event_id`, `edge.outbox` không còn dòng chưa gửi, mỗi cặp (nhân viên, `qr_time_step`) đúng một dòng. Kết quả: **0 bản ghi mất, 0 bản ghi trùng**.
+
+Ghi chú khi demo:
+
+- Khi backend tắt, web-portal không lấy được mã mới, nên mỗi lượt dừng backend chỉ dùng được mã đang hiện (khoảng 30 s). Muốn có nhiều lượt offline thì dừng backend nhiều lần hoặc dùng nhiều nhân viên. Triển khai thật không gặp vì điện thoại nhân viên lấy mã từ core, không qua edge.
+- Sau khi bật lại Wi-Fi, điện thoại Android mất khoảng 7 phút mới tới được laptop (IP mới, MAC ngẫu nhiên); thông lại sau khi tắt dữ liệu di động và VPN. Sự kiện vẫn nằm an toàn trong outbox. Hôm demo nên tắt 4G trên điện thoại kiosk.
+- Camera đọc QR trên màn hình laptop chậm; phóng to QR 150–200% và tăng độ sáng màn hình.
+
+Bước thêm public key test ở mục 4.1 chỉ dùng cho lần chạy 17/11; từ T42 mỗi môi trường tự tạo khóa theo mục "Provision khóa ký QR" trong `code/infra/README.md`.
 
 ## 6. Tóm tắt cho Mục 12 (T57)
 
