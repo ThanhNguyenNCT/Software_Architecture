@@ -141,9 +141,9 @@ quyết định và lý do.
     một lần (\texttt{scan-claims}); edge chỉ cho một kiosk trong nhà máy giữ
     mỗi mã, kiosk đến sau bị từ chối (BR-03). Kiosk chờ edge tối đa 800~ms;
     không có trả lời thì quyết định theo kết quả xác minh cục bộ và đánh dấu
-    sự kiện \texttt{recordedOffline} (ADR-05). Năm bước xác minh, quy tắc
-    coi 502/503/504 là mất kết nối và lịch làm mới keyset 5 phút, hạn 24 giờ
-    nằm ở Mục~\ref{sec:issue-qr}.}
+    sự kiện \texttt{recordedOffline} (ADR-05). Năm bước xác minh và lịch làm mới
+    keyset 5 phút, hạn 24 giờ nằm ở Mục~\ref{subsec:issue2-solution}; quy tắc
+    coi 502/503/504 là mất kết nối nằm ở Mục~\ref{subsec:issue1-c1}.}
   \adrfield{Phương án đã cân nhắc}{%
     Edge quyết định mọi lượt quét, không dự phòng: edge ngừng là
     mọi cổng của nhà máy ngừng. Kiosk hỏi server trung tâm: phụ thuộc WAN,
