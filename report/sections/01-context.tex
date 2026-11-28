@@ -28,11 +28,10 @@ bản ghi vì dữ liệu dùng để tính lương. Hệ thống còn xử lý 
 nhân của khoảng 1.400 nhân viên nên phải phân quyền theo vai trò, ghi
 audit và tuân thủ quy định về bảo vệ dữ liệu cá nhân.
 
-Báo cáo này là bản M2. So với M1, mã QR ký bằng Ed25519 thay cho HMAC
-và xử lý mất kết nối là yêu cầu bắt buộc. Phần mới của M2 gồm các view
-kiến trúc (Mục~\ref{sec:views}), hai Issue
-(Mục~\ref{sec:issue-connection}, \ref{sec:issue-qr}) và module đã hiện
-thực (Mục~\ref{sec:implementation}).
+Báo cáo thiết kế kiến trúc cho toàn hệ thống, gồm các view kiến trúc
+(Mục~\ref{sec:views}) và cách giải quyết hai Issue
+(Mục~\ref{sec:issue-connection}, \ref{sec:issue-qr}); phần được hiện
+thực là module ghi nhận sự kiện chấm công (Mục~\ref{sec:implementation}).
 
 \subsection{Mục tiêu dự án}
 \label{subsec:goals}
@@ -64,7 +63,7 @@ Mục~\ref{subsec:personal-data-compliance}.
   \end{tabularx}
 \end{table}
 
-M2 giữ năm mục tiêu trên và thêm bốn việc:
+Ngoài năm mục tiêu trên, báo cáo này làm thêm bốn việc:
 \begin{itemize}
   \item Hiện thực module ghi nhận sự kiện chấm công, phục vụ MT1--MT3
     (Mục~\ref{sec:implementation}).
@@ -76,8 +75,8 @@ M2 giữ năm mục tiêu trên và thêm bốn việc:
   \item Bổ sung các view kiến trúc và chứng minh code theo SOLID
     (Mục~\ref{sec:views} và Mục~\ref{sec:design-principles}).
 \end{itemize}
-Gửi dữ liệu HR, báo cáo và quản trị vẫn thuộc thiết kế nhưng ở M2 chỉ
-được mô tả, không hiện thực.
+Gửi dữ liệu HR, báo cáo và quản trị vẫn thuộc thiết kế nhưng chỉ
+được mô tả, chưa hiện thực.
 
 
 \subsection{Phạm vi}
@@ -147,7 +146,7 @@ có thể gọi API để lấy lại dữ liệu một kỳ khi đối soát (G
 Máy chủ email của TMC chỉ gửi email kích hoạt tài khoản và khôi phục mật
 khẩu, không gửi QR tạm. Theo RB-04, hệ thống mới không
 được sửa các hệ thống này mà phải dùng API sẵn có. Đề bài không cho đặc
-tả API nên nhóm tự định nghĩa hợp đồng và dùng mock ở M2 (GT-07). Yêu
+tả API nên nhóm tự định nghĩa hợp đồng và dùng mock (GT-07). Yêu
 cầu tích hợp chi tiết ở Bảng~\ref{tab:external-systems} (phụ lục).
 
 \subsection{Giả định và ràng buộc chính}
