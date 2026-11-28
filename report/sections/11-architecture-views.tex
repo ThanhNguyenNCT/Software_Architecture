@@ -1,6 +1,7 @@
 % =============================================================================
 % MỤC 11 (MỚI M2) — CÁC VIEW KIẾN TRÚC (Module, C&C, Allocation)
 % Phụ trách: TV5 (T59); work assignment: TV1 (T63)
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập): sửa tràn lề đoạn C&C, cập nhật trỏ tới phụ lục
 % =============================================================================
 \section{Các view kiến trúc}\label{sec:views}
 
@@ -21,8 +22,8 @@ ngoài vẫn là phần thiết kế hoặc đang chờ scaffold.
 \hline
 \rowcolor{gray!20}\textbf{View} & \textbf{Câu hỏi view trả lời} & \textbf{Hình / mục liên quan} \\ \hline
 Module & Mã nguồn được chia thành những module nào, trách nhiệm và ranh giới phụ thuộc ra sao? & Module view ở Hình~\ref{fig:module-view}; component diagram ở Mục~6. \\ \hline
-Component-and-connector & Thành phần đang chạy trao đổi dữ liệu qua connector nào? & Container, component và các sequence diagram ở Mục~6; connector cụ thể được mô tả tại Mục~\ref{subsec:views-cc}. \\ \hline
-Allocation & Module nằm ở đâu trong repository và container được triển khai lên node nào? & Ánh xạ mã nguồn tại Mục~\ref{subsec:views-allocation}; deployment thật và demo ở Mục~\ref{sec:physical}. \\ \hline
+Component-and-connector & Thành phần đang chạy trao đổi dữ liệu qua connector nào? & Container, component ở Mục~6; sequence diagram ở Phụ lục~\ref{subsec:appendix-sequences}; connector cụ thể được mô tả tại Mục~\ref{subsec:views-cc}. \\ \hline
+Allocation & Module nằm ở đâu trong repository và container được triển khai lên node nào? & Ánh xạ mã nguồn tại Mục~\ref{subsec:views-allocation}; deployment thật ở Mục~\ref{sec:physical}, demo ở Phụ lục~\ref{subsec:physical-demo}. \\ \hline
 \end{tabularx}
 \caption{Ánh xạ các view kiến trúc tới nội dung báo cáo}
 \label{tab:views-mapping}
@@ -62,9 +63,9 @@ hiện thực.
 Connector đồng bộ giữa ứng dụng và backend là HTTP REST theo hợp đồng
 trong \texttt{docs/api/openapi.yaml}. Web Portal dự kiến dùng session
 để đăng nhập và lấy QR; kiosk gọi các endpoint edge như
-\texttt{GET /api/kiosk/keys}, \texttt{GET /api/kiosk/revocations},
-\texttt{POST /api/kiosk/scan-claims} và
-\texttt{POST /api/kiosk/events:batch}. \texttt{scan-claims} cho biết
+\texttt{GET} \path{/api/kiosk/keys}, \texttt{GET} \path{/api/kiosk/revocations},
+\texttt{POST} \path{/api/kiosk/scan-claims} và
+\texttt{POST} \path{/api/kiosk/events:batch}. \texttt{scan-claims} cho biết
 mã đã được kiosk khác dùng hay chưa khi edge khả dụng; batch sự kiện
 được lưu ở edge và khử trùng theo \texttt{eventId}.
 
@@ -105,7 +106,7 @@ Demo infrastructure & \texttt{code/infra/} & Docker Compose, reverse proxy và c
 Ở mức triển khai, Mục~\ref{sec:physical} mô tả topology mục tiêu gồm
 Core Service tại trung tâm và một Edge Service ở mỗi nhà máy; demo gom
 core và edge vào một container backend cùng PostgreSQL và RabbitMQ.
-Các hình deployment tại Mục~7 là allocation view ở mức node, không
+Hình deployment tại Mục~7 và hình demo ở phụ lục là allocation view ở mức node, không
 thay thế bảng ánh xạ mã nguồn ở trên.
 
 \subsection{Work assignment view}\label{subsec:views-work-assignment}

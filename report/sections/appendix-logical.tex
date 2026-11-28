@@ -1,1 +1,121 @@
 % Phụ lục chi tiết (rút gọn báo cáo M2, 29/11/2026). Nội dung chuyển từ phần chính, giữ nguyên \label.
+% Chuyển từ Mục 6 (06-logical-architecture.tex): mô hình miền, 4 sequence diagram, mô hình dữ liệu.
+\section{Chi tiết kiến trúc logic}\label{sec:appendix-logical}
+
+Phụ lục này giữ các sơ đồ chi tiết của Mục~\ref{sec:logical-architecture}:
+mô hình miền, bốn sequence diagram của các luồng chính và mô hình dữ liệu.
+
+\subsection{Mô hình miền (domain model)}\label{subsec:appendix-domain-model}
+
+Mô hình miền xác định các khái niệm nghiệp vụ chính và quan hệ giữa
+chúng, không phụ thuộc vào cách các lớp phần mềm hay bảng cơ sở dữ liệu
+được cài đặt. Employee gắn với Factory và có thể có tài khoản đăng nhập,
+chứng danh QR cùng mã QR tạm. Factory quản lý các Gate Station; mỗi
+station xác định hướng làn và điều khiển một Turnstile. Các lượt quét
+được ghi thành Attendance Event gắn với nhân viên, trạm ghi nhận và ca
+làm việc tương ứng.
+
+Sự kiện chấm công gốc được giữ nguyên, không có mô hình điều chỉnh giờ
+hoặc nhập bù. HR Batch gom dữ liệu của một kỳ và một nhà máy để gửi
+sang HR/Payroll; các lần gửi bổ sung được phân biệt bằng phiên bản lô.
+Audit Entry ghi nhận các thao tác cần truy vết. Các quan hệ và bội số
+trên hình là cơ sở để phát triển ERD ở
+Mục~\ref{subsec:appendix-data-model}. Các use case làm căn cứ gồm
+UC-01--UC-05, UC-10, UC-20--UC-23, UC-30, UC-31, UC-33--UC-35 và
+UC-40--UC-42; các quy tắc nghiệp vụ liên quan được nêu tại
+Mục~\ref{subsec:business-rules}.
+
+\diagram{06-domain-model.png}{Mô hình miền}{fig:domain-model}{0.95}
+
+\subsection{Sequence diagram các luồng chính}\label{subsec:appendix-sequences}
+
+\subsubsection{Quét QR và mở cổng}
+
+Kiosk đọc payload QR, kiểm tra chữ ký Ed25519, thời hạn, danh sách thu
+hồi và nonce đã dùng cục bộ. Khi còn kết nối, kiosk yêu cầu edge claim
+mã trước khi cho qua; nếu offline theo các điều kiện trong hợp đồng,
+kiosk tiếp tục bằng kết quả xác minh cục bộ. Kiosk tạo
+\texttt{eventId} và ghi sự kiện bền vững vào outbox trước khi gửi lệnh
+mở cổng. Turnstile Gateway gọi API của cổng trong LAN. Nếu ghi outbox
+thất bại thì không gửi lệnh mở; nếu cổng lỗi, sự kiện được giữ với kết
+quả lỗi để phục vụ giám sát nhưng không được tính là lượt qua cổng thành
+công.
+
+\diagram{06-seq-scan.png}{Sequence: quét QR và mở cổng}{fig:seq-scan}{0.95}
+
+\subsubsection{Sinh và kiểm tra QR động}
+
+Sau khi xác thực phiên đăng nhập và trạng thái chứng danh, Core Service
+tạo payload gồm mã nhân viên, bước thời gian 30 giây, phiên bản khóa và
+nonce ngẫu nhiên, rồi ký payload bằng Ed25519. Web Portal chỉ nhận mã đã
+ký, không nhận private key; ứng dụng hiển thị mã của chu kỳ hiện tại và
+chu kỳ kế tiếp. Khi quét, kiosk lựa chọn public key theo phiên bản,
+kiểm tra chữ ký và chấp nhận mã có bước thời gian hiện tại hoặc lệch tối
+đa một bước. Mã sai chữ ký, hết hạn, thuộc nhân viên hoặc khóa bị thu
+hồi, hay đã dùng tại kiosk sẽ bị từ chối.
+
+\diagram{06-seq-qr.png}{Sequence: sinh và kiểm tra QR động}{fig:seq-qr}{0.95}
+
+\subsubsection{Gửi dữ liệu chấm công cho HR cuối tháng}
+
+Bộ lập lịch khởi tạo việc tổng hợp vào 00:30 ngày đầu tháng cho kỳ
+tháng trước, theo từng nhà máy. Core Service tổng hợp các sự kiện quét
+thực tế, tạo \texttt{batchId}, số lượng bản ghi và checksum, sau đó gửi
+batch qua HR integration adapter. HR/Payroll trả xác nhận gồm mã batch,
+số bản ghi và checksum; hệ thống chỉ đánh dấu batch đã xác nhận khi các
+giá trị khớp. Khi gửi lỗi hoặc không nhận được xác nhận, hệ thống retry
+với cùng \texttt{batchId} để phía nhận xử lý idempotent. HR/Payroll cũng
+có thể lấy batch qua API; các thay đổi sau khi khóa kỳ được gửi bằng
+batch bổ sung với phiên bản tiếp theo.
+
+\diagram{06-seq-hr.png}{Sequence: gửi dữ liệu HR}{fig:seq-hr}{0.95}
+
+\subsubsection{Đồng bộ outbox khi có mạng trở lại}
+
+Trong thời gian không kết nối được tới edge/server, kiosk tiếp tục lưu
+các sự kiện đã chấp nhận trên đĩa cục bộ. Khi kết nối phục hồi, kiosk
+lấy tối đa 100 sự kiện chưa được xác nhận theo thứ tự ghi và gửi kèm
+định danh thiết bị. Edge Service xác thực thiết bị, kiểm tra dữ liệu và
+lưu các \texttt{eventId} mới; sự kiện đã nhận trước đó không được tạo
+bản ghi trùng. Server trả danh sách mã sự kiện đã nhận, sau đó kiosk
+chỉ xóa các mục tương ứng khỏi outbox. Nếu mất kết nối trước khi nhận
+xác nhận, kiosk giữ nguyên batch và gửi lại ở lần tiếp theo. Các sự
+kiện nhận được được chống trùng theo \texttt{eventId}; core có thể phát
+hiện cùng QR được ghi nhận tại nhiều kiosk khi các sự kiện đã đồng bộ.
+
+\diagram{06-seq-outbox.png}{Sequence: đồng bộ outbox}{fig:seq-outbox}{0.95}
+
+\subsection{Mô hình dữ liệu}\label{subsec:appendix-data-model}
+
+ERD chuyển các khái niệm cần lưu trữ thành các bảng có khóa chính,
+khóa ngoại và ràng buộc quan hệ. Bảng \texttt{ATTENDANCE\_EVENT} lưu
+thời điểm, hướng, kiosk và kết quả xử lý; \texttt{event\_id} là định
+danh duy nhất được dùng để chống trùng khi đồng bộ. Các bảng
+\texttt{EMPLOYEE}, \texttt{USER\_ACCOUNT}, \texttt{QR\_CREDENTIAL} và
+\texttt{TEMPORARY\_QR} hỗ trợ quản lý hồ sơ và vòng đời chứng danh.
+\texttt{GATE\_STATION}, \texttt{TURNSTILE} và \texttt{SHIFT} mô tả
+cấu hình thiết bị, làn và ca làm việc.
+
+Dữ liệu sự kiện gốc được giữ nguyên; không có bảng điều chỉnh giờ
+hoặc yêu cầu duyệt nhập bù chấm công.
+\texttt{HR\_BATCH} cùng \texttt{HR\_BATCH\_ITEM} liên kết batch gửi
+với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung. Bảng
+\texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin
+thay đổi; nhật ký chỉ được ghi thêm theo BR-15. ERD là mô hình dữ liệu
+logic dùng để thống nhất cấu trúc và quan hệ trước khi triển khai schema.
+
+Schema hiện thực ở M2 chỉ gồm phần phục vụ module ghi nhận sự kiện và
+được tách theo profile. Schema \texttt{core} có \texttt{employee},
+\texttt{app\_user}, \texttt{user\_role} (tương ứng \texttt{EMPLOYEE},
+\texttt{USER\_ACCOUNT}), \texttt{signing\_key} (khóa ký QR; M2 ký mã theo
+nhân viên và time step nên không cần bảng \texttt{QR\_CREDENTIAL} riêng),
+\texttt{kiosk} (tương ứng \texttt{GATE\_STATION}),
+\texttt{attendance\_event}, \texttt{audit\_log} và
+\texttt{edge\_config\_epoch}. Schema \texttt{edge} có bản sao cấu hình
+(\texttt{public\_key}, \texttt{kiosk}, \texttt{revoked\_employee},
+\texttt{config\_state}), bảng \texttt{scan\_claim} chống dùng lại mã,
+\texttt{edge\_event} và \texttt{outbox}. Các bảng \texttt{TEMPORARY\_QR},
+\texttt{TURNSTILE}, \texttt{SHIFT}, \texttt{HR\_BATCH} và
+\texttt{HR\_BATCH\_ITEM} thuộc phần chưa hiện thực.
+
+\diagram{06-erd.png}{Sơ đồ ERD}{fig:erd}{0.95}
