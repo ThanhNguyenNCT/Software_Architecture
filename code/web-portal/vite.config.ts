@@ -17,6 +17,15 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      // /panel đọc health của backend và SSE/config của turnstile-mock (giống proxy nginx trong infra).
+      '/actuator/health': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/gates': {
+        target: 'http://localhost:8081',
+        changeOrigin: true,
+      },
     },
   },
 })
