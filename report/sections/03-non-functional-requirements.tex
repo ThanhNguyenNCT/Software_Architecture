@@ -1,180 +1,55 @@
 % =============================================================================
 % MỤC 3 — NON-FUNCTIONAL REQUIREMENTS               Phụ trách: TV3
 % Task: T10, T11, T18  ·  Hạn: scenarios 17/10 (G2)  ·  ~4 trang
+% Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập): cách tính tải và kịch bản đầy đủ chuyển sang appendix-requirements.tex.
 % =============================================================================
 \section{Yêu cầu phi chức năng}
 
 \subsection{Lượng hóa tải hệ thống}
 \label{subsec:quantitative-load}
 
-\subsubsection{Cơ sở và giả định tính toán}
+Đề bài cho tải lúc đổi ca là khoảng 800 giao dịch trong 30 phút tại mỗi
+nhà máy và thời gian phản hồi kiosk không quá 2 giây. Từ đó nhóm tính
+thông lượng trung bình $\lambda = N/T$ và ước lượng khối lượng dữ liệu
+tháng với giả định mỗi nhân viên có hai sự kiện mỗi ngày làm việc (một
+vào, một ra), 22 đến 26 ngày làm việc mỗi tháng và một bản ghi 1--2 KB.
+Bảng~\ref{tab:transaction-load} tổng hợp kết quả; cách tính chi tiết ở
+Phụ lục~\ref{sec:nfr-details}.
 
-Hệ thống chấm công và kiểm soát ra vào bằng mã QR được triển khai tại
-hai nhà máy của Công ty Cổ phần Sản xuất TMC: Bình Dương với khoảng
-800 nhân viên và Long An với khoảng 600 nhân viên. Theo yêu cầu bài
-toán, mỗi nhà máy cần xử lý khoảng 800 giao dịch trong 30 phút vào
-thời điểm đổi ca; thời gian phản hồi tại kiosk không vượt quá 2 giây.
-Ngoài ra, dữ liệu chấm công của kỳ cần đối soát phải sẵn sàng cho hệ
-thống HR/Payroll trước 12:00 ngày đầu tháng.
-
-Để lượng hóa tải, báo cáo phân biệt dữ kiện đầu vào với các giả định
-ước lượng. Số nhân viên, tải giao dịch trong 30 phút và giới hạn phản
-hồi được lấy từ yêu cầu bài toán. Số ngày làm việc, số sự kiện trung
-bình trên mỗi nhân viên mỗi ngày và dung lượng trung bình của một bản
-ghi được sử dụng làm giả định sơ bộ, do chưa có số liệu vận hành thực
-tế và mô hình dữ liệu hoàn chỉnh.
-
-\subsubsection{Thông lượng giao dịch}
-
-Thông lượng trung bình được xác định bằng số giao dịch phát sinh chia
-cho khoảng thời gian tương ứng:
-
-\[
-\lambda_{\mathrm{avg}}=\frac{N}{T},
-\]
-
-trong đó $N$ là số giao dịch và $T$ là khoảng thời gian tính bằng
-giây. Với 800 giao dịch trong 30 phút tại mỗi nhà máy, ta có:
-
-\[
-\lambda_{\mathrm{site}}
-=\frac{800}{30\times60}
-\approx 0{,}444\ \text{giao dịch/giây}.
-\]
-
-Khi cả hai nhà máy hoạt động đồng thời, tổng tải tương ứng 1.600 giao
-dịch trong 30 phút:
-
-\[
-\lambda_{\mathrm{total}}
-=\frac{2\times800}{30\times60}
-\approx 0{,}889\ \text{giao dịch/giây}.
-\]
-
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
-  \caption{Tải giao dịch cơ sở của hệ thống}
+  \small
+  \renewcommand{\arraystretch}{1.3}
+  \caption{Tải giao dịch và khối lượng dữ liệu ước lượng}
   \label{tab:transaction-load}
-  \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|r|r|}
+  \begin{tabularx}{\textwidth}{|p{5.2cm}|X|}
     \hline
-    \textbf{Phạm vi} &
-    \textbf{Giao dịch/30 phút} &
-    \textbf{Thông lượng trung bình} \\
-    \hline
-    Nhà máy Bình Dương & 800 & 0,444 giao dịch/giây \\
-    \hline
-    Nhà máy Long An & 800 & 0,444 giao dịch/giây \\
-    \hline
-    Toàn hệ thống & 1.600 & 0,889 giao dịch/giây \\
-    \hline
+    \rowcolor{gray!20}\textbf{Đại lượng} & \textbf{Giá trị} \\ \hline
+    Thông lượng mỗi nhà máy & 800 giao dịch/30 phút, khoảng 0,444 giao dịch/giây \\ \hline
+    Thông lượng hai nhà máy cùng lúc & 1.600 giao dịch/30 phút, khoảng 0,889 giao dịch/giây \\ \hline
+    Sự kiện chấm công mỗi tháng & 61.600--72.800 (1.400 nhân viên $\times$ 22--26 ngày $\times$ 2) \\ \hline
+    Dữ liệu thô mỗi tháng & 61,6--145,6 MB, chưa gồm chỉ mục, audit log, log hệ thống và bản sao lưu \\ \hline
+    Mức dự phòng để lập kế hoạch & 100.000--150.000 sự kiện/tháng (nhóm đề xuất, không phải số đo) \\ \hline
   \end{tabularx}
 \end{table}
 
-Các giá trị trong Bảng~\ref{tab:transaction-load} biểu diễn thông
-lượng trung bình trong cửa sổ 30 phút, không phải thông lượng cực đại
-tại thời điểm đổi ca. Do chưa có số lượng cổng tại từng nhà máy và
-phân bố giao dịch theo từng giây, chưa đủ cơ sở để xác định tải đỉnh
-thực tế hoặc tải trung bình trên mỗi cổng.
-
-Nếu một nhà máy có $G$ cổng hoạt động và tải được phân bố đều, thông
-lượng trung bình trên mỗi cổng có thể ước lượng theo:
-
-\[
-\lambda_{\mathrm{gate}}
-=\frac{800}{30\times60\times G}.
-\]
-
-Giả định phân bố đều chỉ phục vụ ước lượng ban đầu; khi kiểm thử cần
-xem xét trường hợp một số cổng nhận tải lớn hơn các cổng còn lại.
-Nhóm cần bổ sung số cổng thực tế và khoảng thời gian tập trung giao
-dịch để xác định kịch bản kiểm thử tải đỉnh phù hợp.
-
-\subsubsection{Ước lượng khối lượng dữ liệu}
-
-Để ước lượng số sự kiện chấm công hằng tháng, báo cáo giả định mỗi
-nhân viên phát sinh trung bình hai sự kiện mỗi ngày làm việc, tương
-ứng với một lần vào và một lần ra. Gọi $N_e$ là tổng số nhân viên,
-$D$ là số ngày làm việc trong tháng và $F$ là số sự kiện trung bình
-trên mỗi nhân viên mỗi ngày. Số sự kiện ước lượng được tính bằng:
-
-\[
-E_{\mathrm{month}}=N_e\times D\times F.
-\]
-
-Với $N_e=1.400$, $F=2$ và giả định từ 22 đến 26 ngày làm việc mỗi
-tháng, số sự kiện được ước lượng như sau:
-
-\[
-\begin{aligned}
-E_{22}&=1.400\times22\times2=61.600,\\
-E_{26}&=1.400\times26\times2=72.800.
-\end{aligned}
-\]
-
-Như vậy, khối lượng cơ sở ước lượng vào khoảng 61.600--72.800 sự
-kiện chấm công mỗi tháng. Đây không phải giới hạn tối đa của hệ thống;
-số lượng thực tế có thể tăng do các lượt ra vào bổ sung, giao dịch bị
-từ chối, thao tác quét lặp và các bản ghi nghiệp vụ khác.
-
-Giả sử dung lượng logic của một bản ghi sự kiện nằm trong khoảng
-1--2 KB, dung lượng dữ liệu thô được ước lượng theo:
-
-\[
-S_{\mathrm{raw}}=E_{\mathrm{month}}\times B,
-\]
-
-trong đó $B$ là dung lượng trung bình giả định của một bản ghi. Với
-các giả định trên, dữ liệu thô tương ứng khoảng 61,6--145,6 MB mỗi
-tháng theo cách quy đổi thập phân. Giá trị này chưa bao gồm chỉ mục
-cơ sở dữ liệu, nhật ký kiểm toán, nhật ký hệ thống, bản sao lưu và
-dữ liệu phục vụ khôi phục.
-
-Để lập kế hoạch sơ bộ, nhóm có thể sử dụng mức 100.000--150.000 sự
-kiện mỗi tháng làm khoảng dự phòng về khối lượng xử lý và lưu trữ.
-Đây là mức dự phòng do nhóm đề xuất, không phải kết quả đo thực tế
-hoặc số lượng sự kiện được suy ra trực tiếp từ giả định cơ sở. Mức
-này cần được rà soát khi mô hình dữ liệu, chính sách lưu trữ và số
-lượt ra vào thực tế được xác định.
-
-\subsubsection{Phương pháp kiểm chứng định lượng}
-
-Trong kiểm thử hiệu năng, hệ thống cần được kiểm tra ở tải cơ sở của
-từng nhà máy và khi hai nhà máy hoạt động đồng thời. Các phép đo cần
-ghi nhận thời gian phản hồi, tỷ lệ giao dịch lỗi và số lượng sự kiện
-được ghi nhận thành công. Có thể bổ sung kiểm thử tải đột biến sau
-khi nhóm xác định được số cổng và phân bố giao dịch tại thời điểm đổi
-ca. Đối với phần xử lý phía server, thời gian phản hồi p95 của API
-\texttt{scan-claims} được đánh giá theo ngưỡng dưới 800 ms,
-phù hợp với hợp đồng giao tiếp và chính sách fail-open của kiosk.
-Đây là tiêu chí riêng cho chặng kiosk--edge, không thay thế
-mục tiêu thời gian phản hồi không quá 2 giây của toàn bộ lượt
-quét tại kiosk. Thời gian toàn lượt cần được đo riêng từ khi
-kiosk tiếp nhận mã QR đến khi hiển thị kết quả.
-
-Đối với độ bền dữ liệu, cần mô phỏng gián đoạn kết nối hoặc dừng tiến
-trình đồng bộ sau khi sự kiện đã được ghi nhận. Sau khi hệ thống phục
-hồi, nhóm đối chiếu các mã sự kiện để xác nhận dữ liệu đã ghi nhận
-bền vững không bị mất và việc gửi lại không tạo bản ghi trùng. Phép
-kiểm chứng này cần phân biệt mất kết nối WAN với sự cố LAN, edge
-server hoặc thiết bị điều khiển cổng. Hành vi cụ thể của hệ thống
-trong từng tình huống gián đoạn cần được xác định theo quyết định
-kiến trúc được nhóm thống nhất.
-
-Các kết quả tính toán trong mục này cung cấp cơ sở định lượng ban đầu
-cho việc xác định các yêu cầu phi chức năng. Mục~\ref{subsec:nfr-list}
-tổng hợp các yêu cầu, chỉ số đo và nguồn hình thành; các yêu cầu đó
-sẽ được cụ thể hóa thành những kịch bản chất lượng có thể kiểm chứng
-tại Mục~\ref{subsec:quality-attribute-scenarios}.
+Đây là thông lượng trung bình trong cửa sổ 30 phút, không phải tải đỉnh.
+Chưa có số cổng của từng nhà máy và phân bố giao dịch theo giây nên chưa
+xác định được tải đỉnh thực tế hay tải trên mỗi cổng; khi kiểm thử cần
+xét trường hợp một số cổng nhận nhiều lượt hơn các cổng khác. Phía
+server, thời gian phản hồi p95 của API \texttt{scan-claims} được đánh
+giá theo ngưỡng 800~ms, khớp với chính sách fail-open của kiosk. Ngưỡng
+này chỉ áp cho chặng kiosk--edge; thời gian toàn lượt quét (từ khi kiosk
+nhận mã đến khi hiển thị kết quả) vẫn phải $\le$ 2 giây và được đo riêng.
 
 \subsection{Danh sách NFR}
 \label{subsec:nfr-list}
 
-Dựa trên yêu cầu bài toán và kết quả lượng hóa tại
-Mục~\ref{subsec:quantitative-load}, nhóm xác định các yêu cầu phi
-chức năng chính được trình bày trong Bảng~\ref{tab:nfr-list}.
-Các yêu cầu được giữ ở mức đủ để xác định tiêu chí chất lượng và
-xây dựng kịch bản kiểm chứng, tránh tách các điều kiện tải hoặc
-các giả định tính toán thành những yêu cầu độc lập.
+Bảng~\ref{tab:nfr-list} liệt kê sáu NFR. Bốn NFR của đề bài tương ứng
+với NFR-PER-01, NFR-DUR-01, NFR-AUTH-01 và NFR-PRIV-01; NFR-SEC-01 và
+NFR-HR-01 tách ra từ yêu cầu chống lộ mã QR và hạn gửi dữ liệu
+HR/Payroll. Mức dự phòng dung lượng ở Bảng~\ref{tab:transaction-load}
+chỉ dùng để lập kế hoạch, không phải ngưỡng nghiệm thu.
 
 \begin{table}[H]
   \centering
@@ -214,331 +89,95 @@ các giả định tính toán thành những yêu cầu độc lập.
   \end{tabular}
 \end{table}
 
-NFR-PER-01 kết hợp giới hạn thời gian phản hồi với tải kiểm thử
-được xác định tại Mục~\ref{subsec:quantitative-load}. Mức dự phòng
-100.000--150.000 sự kiện/tháng và ước lượng dung lượng dữ liệu vẫn
-được giữ tại mục lượng hóa tải để phục vụ lập kế hoạch, nhưng không
-được xem là ngưỡng nghiệm thu đã được xác nhận. Các NFR còn lại
-được cụ thể hóa bằng những kịch bản chất lượng tại
-Mục~\ref{subsec:quality-attribute-scenarios}.
-
-
-Các yêu cầu trong bảng có quan hệ bổ trợ lẫn nhau. NFR-PER-01 xác
-định giới hạn phản hồi tại kiosk, trong khi NFR-LOAD-01 và
-NFR-LOAD-02 xác định tải cần sử dụng khi kiểm chứng hiệu năng.
-NFR-CAP-01 cung cấp cơ sở lập kế hoạch dung lượng; NFR-DUR-01 tập
-trung vào việc bảo toàn dữ liệu khi có gián đoạn và ngăn tạo bản ghi
-trùng. NFR-SEC-01, NFR-AUTH-01, NFR-AUD-01 và NFR-PRIV-01 đề cập
-đến các khía cạnh bảo mật, truy vết và bảo vệ dữ liệu. Cuối cùng,
-NFR-HR-01 xác định thời hạn sẵn sàng dữ liệu cho nghiệp vụ đối soát.
-
-Các yêu cầu trên sẽ được chuyển thành quality attribute scenarios
-tại Mục~\ref{subsec:quality-attribute-scenarios}. Với những tiêu chí
-chưa có ngưỡng định lượng trong đề bài, nhóm cần xác định phép kiểm
-thử và thống nhất ngưỡng nghiệm thu trước khi đánh giá kiến trúc.
-
-
-
 \subsection{Quality attribute scenarios}
 \label{subsec:quality-attribute-scenarios}
 
-Các yêu cầu phi chức năng tại Mục~\ref{subsec:nfr-list} được cụ thể
-hóa thành các quality attribute scenarios để mô tả phản ứng mong
-đợi của hệ thống trong những tình huống vận hành cụ thể. Mỗi
-scenario gồm sáu thành phần: nguồn phát sinh (Source), kích thích
-(Stimulus), môi trường (Environment), thành phần chịu tác động
-(Artifact), phản ứng (Response) và chỉ số đánh giá (Response
-Measure).
+Mỗi NFR được cụ thể hóa thành một kịch bản chất lượng.
+Bảng~\ref{tab:qa-scenarios} tóm tắt kích thích, phản ứng và chỉ số đo
+của từng kịch bản. Bản đầy đủ sáu thành phần (Source, Stimulus,
+Environment, Artifact, Response, Response Measure) ở
+Phụ lục~\ref{sec:nfr-details}.
 
-\subsubsection{QA-01 -- Hiệu năng xử lý chấm công}
-
-\begin{itemize}
-  \item \textbf{NFR liên quan:} NFR-PER-01.
-  \item \textbf{Source:} Nhân viên thực hiện chấm công tại kiosk.
-  \item \textbf{Stimulus:} Nhiều yêu cầu quét mã QR được gửi đến hệ
-  thống trong thời điểm đổi ca.
-  \item \textbf{Environment:} Hệ thống hoạt động bình thường và chịu
-  tải kiểm thử tương ứng với yêu cầu bài toán.
-  \item \textbf{Artifact:} Kiosk và các thành phần xác thực QR, xử lý
-  giao dịch, ghi nhận dữ liệu và trả kết quả.
-  \item \textbf{Response:} Hệ thống xử lý yêu cầu, ghi nhận giao dịch
-  theo quy tắc nghiệp vụ và trả kết quả cho kiosk.
-  \item \textbf{Response Measure:} Thời gian từ khi kiosk tiếp nhận
-  dữ liệu QR đến khi hiển thị kết quả không vượt quá 2 giây. Kiểm
-  thử 800 giao dịch trong 30 phút tại mỗi nhà máy và 1.600 giao dịch
-  trong 30 phút khi hai nhà máy hoạt động đồng thời. Các phép đo
-  phải ghi nhận thời gian phản hồi, tỷ lệ lỗi và số giao dịch được
-  xử lý thành công.
-\end{itemize}
-
-\subsubsection{QA-02 -- Bảo toàn dữ liệu khi gián đoạn}
-
-\begin{itemize}
-  \item \textbf{NFR liên quan:} NFR-DUR-01.
-  \item \textbf{Source:} Sự cố kết nối mạng hoặc tiến trình đồng bộ.
-  \item \textbf{Stimulus:} Kết nối hoặc tiến trình đồng bộ bị gián
-  đoạn sau khi một sự kiện đã được ghi nhận bền vững nhưng chưa
-  hoàn tất việc đồng bộ.
-  \item \textbf{Environment:} Hệ thống đang vận hành và có các sự
-  kiện đã lưu tại thành phần chịu trách nhiệm lưu giữ dữ liệu.
-  \item \textbf{Artifact:} Thành phần lưu trữ sự kiện và cơ chế đồng
-  bộ dữ liệu giữa các thành phần của hệ thống.
-  \item \textbf{Response:} Sau khi hệ thống phục hồi, các sự kiện
-  chưa đồng bộ được xử lý tiếp. Việc gửi lại cùng một mã sự kiện
-  không tạo thêm bản ghi nghiệp vụ trùng.
-  \item \textbf{Response Measure:} Đối chiếu mã và số lượng sự kiện
-  trước và sau kiểm thử. Không mất sự kiện đã được xác nhận là lưu
-  bền vững; gửi lại cùng mã sự kiện không tạo bản ghi trùng. Phạm
-  vi bảo đảm được đánh giá theo cơ chế lưu trữ và đồng bộ trong
-  kiến trúc đã thống nhất.
-\end{itemize}
-
-\subsubsection{QA-03 -- Bảo mật và chống phát lại mã QR}
-
-\begin{itemize}
-    \item \textbf{NFR liên quan:} NFR-SEC-01.
-
-    \item \textbf{Source:} Nhân viên sử dụng mã QR hoặc một chủ thể
-    gửi mã không hợp lệ, hết hạn hay đã được sử dụng.
-
-    \item \textbf{Stimulus:} Thành phần xác thực tiếp nhận mã QR,
-    bao gồm trường hợp mã bị sửa đổi, giả mạo chữ ký, phát lại
-    hoặc nằm ngoài giới hạn sai lệch thời gian cho phép.
-
-    \item \textbf{Environment:} Hệ thống hoạt động bình thường;
-    kiosk được phân phối khóa công khai để xác minh chữ ký QR
-    cục bộ. Khi kết nối LAN còn hoạt động, kiosk có thể gửi yêu
-    cầu claim mã đến edge để kiểm tra trạng thái sử dụng giữa
-    các kiosk.
-
-    \item \textbf{Artifact:} Thành phần phát hành và xác thực mã QR,
-    cơ chế quản lý phiên bản khóa, kiểm tra thời hạn mã và dịch vụ
-    claim mã tại edge.
-
-    \item \textbf{Response:} Hệ thống xác minh chữ ký Ed25519,
-    thời gian hiệu lực và phiên bản khóa trước khi chấp nhận mã.
-    Khi LAN còn hoạt động, kiosk gửi yêu cầu
-    \texttt{POST /api/kiosk/scan-claims} đến edge. Nếu mã đã được
-    claim trước đó, edge từ chối yêu cầu với mã lỗi
-    \texttt{409 code-already-used}.
-
-    Nếu edge không phản hồi trong 800 ms, xảy ra lỗi kết nối
-    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk quyết
-    định theo kết quả xác minh cục bộ đã thực hiện trước đó
-    (chữ ký và thời hạn mã, bằng khóa công khai đã lưu). Nếu
-    mã hợp lệ theo kết quả đó,
-    kiosk mở cổng theo chính sách fail-open mà không chờ edge
-    phản hồi. Trong trường hợp nhiều kiosk cùng mất kết nối
-    và chấp nhận một mã, core phát hiện các sự kiện sử dụng
-    trùng thông qua bộ khóa
-    (\texttt{employeeId}, \texttt{timeStep}, \texttt{nonce})
-    sau khi dữ liệu được đồng bộ và ghi nhận dấu vết kiểm toán
-    tương ứng.
-
-    \item \textbf{Response Measure:} Kiểm thử mã hợp lệ, mã bị
-    sửa đổi, chữ ký không hợp lệ, mã hết hạn, mã phát lại,
-    phiên bản khóa và trạng thái thiết bị. Chu kỳ làm mới mã
-    là 30 giây, với dung sai thời gian $\pm 1$ chu kỳ.
-    Kiểm tra phản hồi claim của edge, bao gồm trường hợp mã
-    đã được sử dụng và trường hợp edge không phản hồi trong
-    thời hạn 800 ms. Kết quả được đối chiếu thông qua phản hồi
-    của kiosk, edge và dữ liệu ghi nhận tại core.
-\end{itemize}
-
-\subsubsection{QA-04 -- Kiểm soát truy cập và ghi nhật ký kiểm toán}
-
-\begin{itemize}
-  \item \textbf{NFR liên quan:} NFR-AUTH-01.
-  \item \textbf{Source:} Người dùng hoặc quản trị viên thực hiện
-  thao tác trong hệ thống.
-  \item \textbf{Stimulus:} Người dùng yêu cầu truy cập chức năng
-  hoặc tài nguyên, bao gồm trường hợp không có quyền phù hợp; một
-  thao tác thuộc phạm vi kiểm toán được thực hiện.
-  \item \textbf{Environment:} Hệ thống hoạt động bình thường, các
-  vai trò và quyền hạn đã được cấu hình, chức năng ghi nhật ký
-  kiểm toán được bật.
-  \item \textbf{Artifact:} Cơ chế kiểm tra quyền truy cập, các chức
-  năng được bảo vệ và thành phần ghi, lưu trữ nhật ký kiểm toán.
-  \item \textbf{Response:} Hệ thống cho phép thao tác khi người dùng
-  có quyền phù hợp và từ chối truy cập trái quyền. Các thao tác
-  thuộc phạm vi kiểm toán được ghi nhận để phục vụ tra cứu.
-  \item \textbf{Response Measure:} Kiểm thử các trường hợp được
-  phép và bị từ chối theo ma trận vai trò--quyền hạn; không phát
-  sinh thay đổi dữ liệu trái phép. Đối chiếu các thao tác kiểm thử
-  với nhật ký để xác nhận các sự kiện thuộc phạm vi kiểm toán
-  được ghi nhận và có thể tra cứu.
-\end{itemize}
-
-\subsubsection{QA-05 -- Sẵn sàng dữ liệu cho HR/Payroll}
-
-\begin{itemize}
-  \item \textbf{NFR liên quan:} NFR-HR-01.
-  \item \textbf{Source:} Hệ thống HR/Payroll hoặc bộ phận phụ trách
-  đối soát dữ liệu chấm công.
-  \item \textbf{Stimulus:} Đến thời điểm tổng hợp và cung cấp dữ
-  liệu chấm công của kỳ để phục vụ đối soát và tính lương.
-  \item \textbf{Environment:} Cuối kỳ chấm công, hệ thống thực hiện
-  tổng hợp và chuyển dữ liệu theo cơ chế tích hợp đã thống nhất.
-  \item \textbf{Artifact:} Tiến trình tổng hợp dữ liệu và thành phần
-  xuất hoặc truyền dữ liệu sang HR/Payroll.
-  \item \textbf{Response:} Hệ thống hoàn thành việc chuẩn bị và
-  cung cấp dữ liệu của kỳ cần đối soát. Nếu truyền dữ liệu thất
-  bại, lỗi được phát hiện và xử lý lại theo cơ chế tích hợp.
-  \item \textbf{Response Measure:} Dữ liệu phải sẵn sàng trước
-  12:00 ngày đầu tháng. Đối chiếu số lượng và nội dung bản ghi
-  giữa hệ thống nguồn và dữ liệu HR/Payroll nhận được; kiểm tra
-  khả năng phát hiện và xử lý lỗi truyền dữ liệu.
-\end{itemize}
-
-\subsubsection{QA-06 -- Bảo vệ dữ liệu cá nhân}
-
-\begin{itemize}
-  \item \textbf{NFR liên quan:} NFR-PRIV-01.
-  \item \textbf{Source:} Người dùng nội bộ hoặc chủ thể dữ liệu thực hiện yêu cầu truy cập thông tin cá nhân.
-  \item \textbf{Stimulus:} Một yêu cầu truy xuất, tra cứu hoặc xử lý dữ liệu được gửi đến hệ thống, bao gồm cả các trường hợp phát sinh từ tài khoản không có thẩm quyền hoặc vượt quá phạm vi phân quyền.
-  \item \textbf{Environment:} Hệ thống đang vận hành trực tuyến; phạm vi dữ liệu cá nhân, mục đích xử lý, ma trận phân quyền truy cập cùng các quy tắc lưu giữ đã được thiết lập.
-  \item \textbf{Artifact:} Các thành phần API quản lý nhân sự, dịch vụ xử lý dữ liệu cá nhân, tầng cơ sở dữ liệu và cơ chế kiểm soát truy cập phân tầng (RBAC).
-  \item \textbf{Response:} Hệ thống chỉ cho phép truy xuất hoặc xử lý dữ liệu nằm trong phạm vi được cấp phép; tự động từ chối các yêu cầu trái quyền và lập tức ghi nhận sự kiện vào nhật ký kiểm toán (audit log) theo đúng chính sách bảo mật.
-  \item \textbf{Response Measure:} Tiến hành kiểm thử các kịch bản truy cập hợp lệ và trái quyền nhằm xác nhận tài khoản không thể xâm nhập hoặc trích xuất dữ liệu vượt quá giới hạn phân quyền. Việc xử lý thông tin phải tuân thủ nghiêm ngặt các tiêu chuẩn pháp lý hiện hành (bao gồm Nghị định 13/2023/NĐ-CP, Nghị định 356/2025/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân), với các tiêu chí tuân thủ chi tiết được phân tích tại Mục~\ref{subsec:personal-data-compliance}.
-\end{itemize}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{1.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+  \caption{Tóm tắt quality attribute scenarios}\label{tab:qa-scenarios}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Kịch bản} & \textbf{Kích thích và môi trường} & \textbf{Phản ứng} & \textbf{Chỉ số đo} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Kịch bản} & \textbf{Kích thích và môi trường} & \textbf{Phản ứng} & \textbf{Chỉ số đo} \\ \hline
+  \endhead
+  QA-01 (NFR-PER-01) & Nhiều lượt quét QR lúc đổi ca; hệ thống hoạt động bình thường với tải kiểm thử của đề bài. &
+    Kiểm tra mã, ghi giao dịch theo quy tắc nghiệp vụ và trả kết quả cho kiosk. &
+    Từ khi kiosk nhận mã đến khi hiển thị kết quả $\le$ 2 giây, với 800 giao dịch/30 phút mỗi nhà máy và 1.600 khi hai nhà máy chạy cùng lúc; ghi thời gian phản hồi, tỷ lệ lỗi, số giao dịch thành công. \\ \hline
+  QA-02 (NFR-DUR-01) & Mạng hoặc tiến trình đồng bộ bị gián đoạn sau khi sự kiện đã lưu bền vững nhưng chưa đồng bộ xong. &
+    Khi phục hồi, sự kiện chưa đồng bộ được gửi tiếp; gửi lại cùng mã sự kiện không tạo bản ghi trùng. &
+    Đối chiếu mã và số lượng sự kiện trước và sau kiểm thử: không mất sự kiện đã lưu bền vững, không có bản ghi trùng. \\ \hline
+  QA-03 (NFR-SEC-01) & Kiosk nhận mã QR bị sửa, giả chữ ký, phát lại hoặc lệch thời gian quá mức cho phép. &
+    Kiosk xác minh chữ ký Ed25519, thời hạn và \texttt{keyVersion}; khi LAN còn, claim mã tại edge, mã đã claim bị từ chối (\texttt{409 code-}\allowbreak\texttt{already-used}). Edge không trả lời trong 800~ms thì kiosk quyết định theo kết quả xác minh cục bộ (fail-open). &
+    Kiểm thử mã hợp lệ, bị sửa, sai chữ ký, hết hạn, phát lại, phiên bản khóa và trạng thái thiết bị; chu kỳ 30 giây, dung sai $\pm$1 chu kỳ; kiểm tra cả trường hợp edge quá 800~ms. \\ \hline
+  QA-04 (NFR-AUTH-01) & Người dùng truy cập chức năng hoặc dữ liệu, kể cả khi không đủ quyền; một thao tác thuộc phạm vi audit được thực hiện. &
+    Cho phép khi đủ quyền, từ chối khi trái quyền; thao tác thuộc phạm vi audit được ghi lại để tra cứu. &
+    Kiểm thử ca được phép và bị từ chối theo ma trận vai trò--quyền; không có thay đổi dữ liệu trái phép; nhật ký khớp với các thao tác kiểm thử. \\ \hline
+  QA-05 (NFR-HR-01) & Đến thời điểm tổng hợp dữ liệu chấm công cuối kỳ để đối soát và tính lương. &
+    Chuẩn bị và gửi dữ liệu của kỳ; gửi thất bại thì phát hiện lỗi và gửi lại. &
+    Dữ liệu sẵn sàng trước 12:00 ngày 1; số lượng và nội dung bản ghi hai bên khớp nhau. \\ \hline
+  QA-06 (NFR-PRIV-01) & Yêu cầu tra cứu hoặc xử lý dữ liệu cá nhân, kể cả từ tài khoản không đủ quyền hoặc vượt phạm vi. &
+    Chỉ trả dữ liệu trong phạm vi được cấp; từ chối yêu cầu trái quyền và ghi audit log. &
+    Kiểm thử truy cập hợp lệ và trái quyền: không tài khoản nào lấy được dữ liệu ngoài phạm vi; tiêu chí pháp lý ở Mục~\ref{subsec:personal-data-compliance}. \\ \hline
+\end{xltabular}
 
 \subsection{Bảo mật mã QR}
 \label{subsec:qr-security}
 
-Hệ thống chấm công và kiểm soát ra vào TMC sử dụng mã QR động
-để giảm nguy cơ giả mạo, sử dụng mã hết hạn hoặc phát lại mã
-QR nhằm chấm công hộ. Cơ chế xác thực được thiết kế dựa trên
-thuật toán chữ ký số Ed25519, kết hợp với giới hạn thời gian,
-cơ chế chống phát lại và quản lý phiên bản khóa. Các thành phần
-chính bao gồm:
+Mã QR động chứa \texttt{employeeId}, \texttt{timeStep}, \texttt{nonce}
+và \texttt{keyVersion}, được Core ký bằng Ed25519 và làm mới mỗi 30 giây
+trên ứng dụng di động hoặc web portal. Core giữ khóa riêng; kiosk và
+edge chỉ giữ khóa công khai để xác minh, nên có được kiosk cũng không
+tạo được mã. Kiosk chấp nhận lệch tối đa một chu kỳ; đồng hồ các thành
+phần đồng bộ bằng NTP. QR tạm chỉ được in tại điểm quét sau khi người có
+quyền xác minh trực tiếp nhân viên.
 
-\begin{itemize}
+Chống phát lại có hai lớp. Kiosk nhớ \texttt{nonce} của các mã đã xử lý
+gần đây để từ chối lượt quét lặp tại chính nó. Khi LAN còn, kiosk gọi
+\texttt{POST /api/kiosk/scan-claims} và edge chỉ chấp nhận claim đầu
+tiên. Nếu edge không trả lời trong 800~ms, lỗi kết nối hoặc trả 502,
+503, 504, kiosk mở cổng theo kết quả xác minh cục bộ (fail-open). Vì
+vậy khi nhiều kiosk cùng mất kết nối, một mã có thể qua nhiều kiosk;
+Core phát hiện khi đồng bộ theo bộ khóa (\texttt{employeeId},
+\texttt{timeStep}, \texttt{nonce}) và ghi audit
+\texttt{ATTENDANCE\_CODE\_REUSED}. \texttt{eventId} giúp không tạo bản
+ghi trùng khi thông điệp được gửi lại.
 
-    \item \textbf{Cấu trúc và cơ chế xác thực mã:}
-
-    Mã QR chứa thông tin định danh nhân viên
-    (\texttt{employeeId}), bước thời gian (\texttt{timeStep}),
-    giá trị ngẫu nhiên (\texttt{nonce}) và phiên bản khóa
-    (\texttt{keyVersion}). Dữ liệu được ký bằng thuật toán
-    Ed25519 trước khi phát hành. Mã QR được làm mới theo chu kỳ
-    30 giây trên ứng dụng di động hoặc web portal của nhân viên.
-
-    Khi quét mã, kiosk sử dụng khóa công khai tương ứng để
-    xác minh chữ ký mà không cần truy cập khóa riêng.
-    Đối với mã QR tạm, mã chỉ được in tại điểm quét sau khi
-    người có quyền xác minh trực tiếp nhân viên theo quy trình
-    đã thống nhất.
-
-    \item \textbf{Thời hạn mã và xử lý lệch đồng hồ:}
-
-    Hệ thống sử dụng chu kỳ thời gian 30 giây và dự kiến chấp nhận
-    sai lệch tối đa một chu kỳ so với thời điểm ghi trong mã QR.
-    Cửa sổ chấp nhận được xác định dựa trên bước thời gian hiện tại
-    và chính sách xác thực. Đồng hồ trên các thành phần liên quan
-    cần được đồng bộ bằng NTP nhằm duy trì tính nhất quán khi
-    xác minh mã.
-
-    \item \textbf{Giảm nguy cơ phát lại mã (anti-replay):}
-
-    Kiosk lưu dấu vết các mã đã xử lý gần đây thông qua thông tin
-    định danh và nonce để hỗ trợ phát hiện lượt quét lặp tại
-    cùng thiết bị.
-
-    Khi kết nối LAN còn hoạt động, kiosk gửi yêu cầu claim mã
-    đến edge thông qua API
-    \texttt{POST /api/kiosk/scan-claims}. Edge kiểm tra trạng thái
-    sử dụng của mã và chỉ chấp nhận claim đầu tiên. Nếu mã đã
-    được claim, edge trả về lỗi
-    \texttt{409 code-already-used} để kiosk từ chối lượt quét
-    tương ứng.
-
-    Nếu edge không phản hồi trong 800 ms, xảy ra lỗi kết nối
-    hoặc trả về các mã lỗi HTTP 502, 503, 504, kiosk quyết
-    định theo kết quả xác minh cục bộ đã thực hiện trước đó
-    (chữ ký và thời hạn mã, bằng khóa công khai đã lưu). Nếu
-    mã hợp lệ theo kết quả đó,
-    kiosk mở cổng theo chính sách fail-open đã thống nhất,
-    không phụ thuộc vào phản hồi của edge. Do đó, trong trường
-    hợp nhiều kiosk cùng mất kết nối, cùng một mã có thể được
-    chấp nhận độc lập và dẫn đến việc mở cổng tại nhiều kiosk.
-    Core phát hiện tình huống sử dụng trùng sau khi nhận dữ
-    liệu đồng bộ thông qua bộ khóa
-    (\texttt{employeeId}, \texttt{timeStep}, \texttt{nonce})
-    và ghi nhận sự kiện audit
-    \texttt{ATTENDANCE\_CODE\_REUSED} để phục vụ đối chiếu.
-
-    Định danh sự kiện (\texttt{eventId}) tiếp tục được sử dụng
-    trong quá trình truyền và đồng bộ dữ liệu nhằm nhận diện
-    từng sự kiện chấm công, tránh tạo bản ghi nghiệp vụ trùng
-    khi thông điệp được gửi lại.
-
-    \item \textbf{Quản lý và bảo vệ khóa:}
-
-    Ed25519 sử dụng cặp khóa riêng và khóa công khai. Khóa riêng
-    được sử dụng tại thành phần có trách nhiệm phát hành mã QR;
-    kiosk chỉ lưu khóa công khai để xác minh chữ ký. Core giữ
-    khóa riêng để ký mã; edge dùng khóa công khai để xác minh
-    lại mã khi claim và khi nhận sự kiện. Thông tin \texttt{keyVersion}
-    hỗ trợ xác định khóa tương ứng trong quá trình kiểm tra chữ ký.
-
-    Cơ chế quản lý khóa bao gồm cấp phát, phân phối, thay thế,
-    thu hồi và kiểm tra thời hạn sử dụng khóa. Việc sử dụng
-    chữ ký số giúp tách biệt quyền tạo chữ ký và quyền xác minh
-    chữ ký, đồng thời bảo vệ tính toàn vẹn và tính xác thực
-    của dữ liệu trong mã QR. Tuy nhiên, chữ ký số không mã hóa
-    nội dung QR; các thông tin như \texttt{employeeId} vẫn có
-    thể được đọc từ payload. Vì vậy, dữ liệu đưa vào mã cần
-    được tối giản và chỉ bao gồm những trường cần thiết cho
-    quá trình xác thực.
-
-\end{itemize}
+Quản lý khóa gồm cấp, phân phối, thay, thu hồi và kiểm tra thời hạn;
+\texttt{keyVersion} cho biết dùng khóa nào để kiểm tra. Chữ ký bảo vệ
+tính toàn vẹn và xác thực nhưng không mã hóa nội dung, nên
+\texttt{employeeId} vẫn đọc được từ payload; vì thế mã chỉ chứa các
+trường cần cho việc xác thực. Thiết kế đầy đủ cho Issue 2 ở
+Mục~\ref{sec:issue-qr}.
 
 \subsection{Tuân thủ quy định bảo vệ dữ liệu cá nhân}
 \label{subsec:personal-data-compliance}
 
-Thiết kế hệ thống xem xét các yêu cầu về bảo vệ dữ liệu cá nhân
-trong quá trình chấm công, kiểm soát ra vào và đối soát tiền lương.
-Căn cứ pháp lý chính cần được đối chiếu gồm Luật Bảo vệ dữ liệu cá
-nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Việc xác định
-nghĩa vụ cụ thể cần căn cứ vào dữ liệu thực tế được xử lý, mục đích
-xử lý và các luồng chia sẻ dữ liệu của doanh nghiệp.
-
+Căn cứ pháp lý chính là Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và
+Nghị định 356/2025/NĐ-CP. Nghĩa vụ cụ thể phụ thuộc vào dữ liệu thực tế,
+mục đích xử lý và luồng chia sẻ của doanh nghiệp. Thiết kế áp dụng các
+biện pháp sau:
 \begin{itemize}
-  \item \textbf{Mục đích và phạm vi xử lý:}
-  Dữ liệu như mã nhân viên, thông tin định danh cần thiết, thời điểm
-  chấm công và lịch sử ra vào chỉ được đưa vào phạm vi xử lý phù hợp
-  với các mục đích đã xác định, bao gồm chấm công, kiểm soát an ninh
-  và đối soát tiền lương. Hệ thống cần xác định rõ dữ liệu nào được
-  thu thập, lý do thu thập, bên được phép tiếp nhận và thời hạn lưu
-  trữ; tránh thu thập dữ liệu không cần thiết cho các mục đích này.
-
-  \item \textbf{Phân quyền và bảo vệ dữ liệu:}
-  Quyền truy cập cần được giới hạn theo vai trò và nhiệm vụ công việc
-  (RBAC), áp dụng nguyên tắc quyền tối thiểu. Thiết kế đề xuất sử
-  dụng TLS để bảo vệ dữ liệu khi truyền và cơ chế bảo vệ dữ liệu
-  lưu trữ phù hợp với hạ tầng triển khai. Các thao tác truy cập,
-  thay đổi hoặc xuất dữ liệu quan trọng cần được ghi nhận để hỗ trợ
-  kiểm tra và truy vết khi cần thiết.
-
-  \item \textbf{Tra cứu và xử lý sai sót:}
-  Hệ thống dự kiến cung cấp chức năng để nhân viên tra cứu lịch sử
-  chấm công của bản thân theo quyền được cấp. Nhân viên có thể gửi
-  yêu cầu đến bộ phận HR để kiểm tra và xử lý sai sót. Quy trình tiếp nhận, xác minh và phản hồi cần được quy định rõ.
-  Trong phạm vi này, HR chỉ đối chiếu sự kiện quét và giải thích; không
-  thêm lượt hoặc sửa giờ công. Sai thông tin hồ sơ được xử lý qua UC-03;
-  các yêu cầu khác được chuyển theo quy trình của doanh nghiệp.
-
-  \item \textbf{Quản lý lưu trữ và chia sẻ dữ liệu:}
-  Cần xác định thời hạn lưu trữ theo mục đích sử dụng và yêu cầu
-  áp dụng; quy định việc xóa, lưu trữ hoặc hạn chế truy cập khi
-  không còn nhu cầu xử lý phù hợp. Nếu dữ liệu được chuyển cho hệ
-  thống HR hoặc tính lương, luồng dữ liệu, phạm vi chia sẻ và trách
-  nhiệm của các bên cần được xác định và đối chiếu với quy định
-  pháp luật có liên quan.
+  \item Mục đích và phạm vi: mã nhân viên, thông tin định danh cần thiết,
+    thời điểm chấm công và lịch sử ra vào chỉ dùng cho chấm công, kiểm
+    soát an ninh và đối soát lương. Xác định rõ dữ liệu nào được thu
+    thập, vì sao, ai được nhận, lưu bao lâu; không thu thập dữ liệu
+    không cần cho các mục đích này.
+  \item Phân quyền và bảo vệ: RBAC theo nguyên tắc quyền tối thiểu, TLS
+    khi truyền, bảo vệ dữ liệu lưu trữ phù hợp với hạ tầng; truy cập,
+    thay đổi và xuất dữ liệu quan trọng được ghi audit.
+  \item Tra cứu và sai sót: nhân viên xem lịch sử chấm công của mình và
+    gửi yêu cầu để HR kiểm tra. HR chỉ đối chiếu sự kiện quét và giải
+    thích, không thêm lượt hay sửa giờ; sai hồ sơ xử lý qua UC-03.
+  \item Lưu trữ và chia sẻ: thời hạn lưu theo mục đích và quy định áp
+    dụng, có quy định xóa hoặc hạn chế truy cập khi hết nhu cầu. Luồng dữ
+    liệu sang HR/Payroll, phạm vi chia sẻ và trách nhiệm các bên cần
+    được đối chiếu với pháp luật.
 \end{itemize}
-
-Các biện pháp vừa đề xuất đóng vai trò là khung tham chiếu thiết kế, 
-đòi hỏi phải được kiểm định thực tế qua mô hình triển khai, chính sách 
-nội bộ và các văn bản luật áp dụng. Việc áp dụng các giải pháp kỹ thuật 
-đơn thuần không thể thay thế cho quá trình đánh giá tuân thủ pháp lý 
-toàn diện của tổ chức.
+Đây là khung tham chiếu thiết kế. Biện pháp kỹ thuật không thay cho việc
+đánh giá tuân thủ pháp lý của tổ chức.
