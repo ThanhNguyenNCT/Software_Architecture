@@ -1,8 +1,8 @@
 % =============================================================================
 % MỤC 13 (MỚI M2) — ISSUE 2: QR TĨNH BỊ LỘ
-% Phụ trách: TV5 (T58)  ·  Hạn: 20/11  ·  Bằng chứng: T49 (TV1)  ·  ~3 trang
-% Đề M2 hỏi 3 ý: giải pháp kiến trúc là gì, vì sao khắc phục được, nằm ở đâu
-% trong kiến trúc. Nguồn: ADR-02, ADR-03, docs/api/qr-format.md.
+% Phụ trách: TV5 (T58)  ·  Bằng chứng: T49 (TV1)
+% Trả lời 3 ý của đề M2: giải pháp kiến trúc, vì sao khắc phục được, nằm ở
+% đâu trong kiến trúc. Nguồn: ADR-02, ADR-03, docs/api/qr-format.md.
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
 \section{Issue 2: Mã QR tĩnh bị lộ}\label{sec:issue-qr}
@@ -12,50 +12,60 @@
 Mã QR tĩnh bị chụp màn hình hoặc chia sẻ thì dùng lại được mãi để chấm công
 hộ. Nhóm xét thêm các kiểu tấn công gần đó: sửa hoặc giả mã, dùng kiosk bị
 mất hoặc lộ khóa truy cập để gửi sự kiện giả, và đưa cùng một mã vào nhiều
-kiosk. Ràng buộc từ Issue 1 là kiosk phải xác minh được khi mất mạng, nên
-không thể dựa vào một lời gọi server cho mỗi lượt quét.
+kiosk. Yêu cầu cần đạt là NFR-SEC-01 (Bảng~\ref{tab:nfr-list}). Ràng buộc từ
+Issue 1 là kiosk phải xác minh được khi mất mạng, nên không thể dựa vào một
+lời gọi server cho mỗi lượt quét.
 
 \subsection{Giải pháp kiến trúc}\label{subsec:issue2-solution}
 
-\textit{Mã ký bất đối xứng.} M2 thay mã tĩnh bằng QR động. Core tạo payload 18 byte gồm mã nhân viên, bước
-thời gian, phiên bản khóa và nonce ngẫu nhiên, ký bằng private key chỉ có ở
-core; mã có dạng \texttt{v1.<payload>.<signature>}. Kiosk và edge chỉ giữ
-public key. M1 dùng HMAC, tức khóa bí mật phải nằm trên mọi kiosk; một kiosk
-bị lấy mất là đủ để ký mã giả cho cả nhà máy. Với Ed25519, lấy được kiosk chỉ
-lấy được public key, không ký được gì. Định dạng nhị phân cố định thuật toán
-theo phiên bản, nên mã ngắn (114 ký tự, so với khoảng 195 của JWT) và không
-có trường \texttt{alg} để tấn công.
+\subsubsection*{Mã ký bất đối xứng (ADR-02)}
+M2 thay mã tĩnh bằng QR động. Server trung tâm tạo payload 18 byte gồm mã
+nhân viên, bước thời gian, phiên bản khóa và nonce ngẫu nhiên, ký bằng private
+key chỉ có ở server trung tâm; mã có dạng \texttt{v1.<payload>.<signature>}.
+Kiosk và edge chỉ giữ public key. M1 dùng HMAC, tức khóa bí mật phải nằm trên
+mọi kiosk; một kiosk bị lấy mất là đủ để ký mã giả cho cả nhà máy. Với
+Ed25519, lấy được kiosk chỉ lấy được public key, không ký được gì. Định dạng
+nhị phân cố định thuật toán theo phiên bản, nên mã ngắn (114 ký tự, so với
+khoảng 195 của JWT) và không có trường \texttt{alg} để tấn công.
 
-\textit{Thời hạn ngắn, dùng một lần.} Mã ký cho một bước 30 giây; kiosk nhận
-bước hiện tại hoặc lệch một bước để dung sai đồng hồ, nên ảnh chụp màn hình
-chỉ dùng được trong tối đa khoảng 90 giây. Cache nonce trong IndexedDB chặn
-cùng kiosk nhận lại một mã, kể cả khi offline và sau khi tải lại trang. Khi
-LAN còn, kiosk gửi \texttt{scan-claim} tới edge; edge xác minh lại khóa, chữ
-ký, thời hạn theo đồng hồ của mình rồi mới ghi claim, nên trong một nhà máy
-chỉ một kiosk nhận được mỗi mã. Claim đặt ở edge vì edge là điểm chung nhỏ
-nhất mà mọi kiosk của nhà máy cùng thấy qua LAN, không phụ thuộc WAN.
+\subsubsection*{Thời hạn ngắn, dùng một lần (ADR-03)}
+Mã ký cho một bước 30 giây; kiosk nhận bước hiện tại hoặc lệch một bước để
+dung sai đồng hồ, nên ảnh chụp màn hình chỉ dùng được trong tối đa khoảng 90
+giây. Cache nonce trong IndexedDB chặn cùng kiosk nhận lại một mã, kể cả khi
+offline và sau khi tải lại trang. Khi LAN còn, kiosk gửi \texttt{scan-claim}
+tới edge, nên trong các kiosk còn LAN của một nhà máy chỉ có một kiosk nhận
+được mỗi mã. Claim đặt ở edge vì edge là điểm chung nhỏ nhất mà mọi kiosk của
+nhà máy cùng thấy qua LAN, không phụ thuộc WAN. Claim không chia sẻ giữa hai
+nhà máy; mã chỉ sống 90 giây nên không cần.
 
-\textit{Xác minh lại ở edge.} Khi nhận lô sự kiện, edge kiểm lại chữ ký của
-mọi sự kiện GRANTED, nên lộ khóa truy cập kiosk (\texttt{X-Kiosk-Key}) thôi
-thì không tạo được sự kiện GRANTED giả. Thứ tự kiểm ở cả hai nơi là định
-dạng, khóa, chữ ký, thời hạn, thu hồi, claim; \texttt{employeeId} chỉ được
-tin sau khi chữ ký đúng.
+\subsubsection*{Thứ tự xác minh và xác minh lại ở edge}
+Kiosk kiểm năm bước cục bộ theo thứ tự: (1) định dạng, (2) tra khóa theo
+\texttt{keyVersion}, (3) chữ ký Ed25519, (4) cửa sổ $\pm$1 bước, (5) nhân viên
+không bị thu hồi; bước (6) là claim ở edge. Bước rẻ đứng trước, và
+\texttt{employeeId} chỉ được tin sau bước (3). Edge lặp lại các bước này theo
+đồng hồ của mình. Khi nhận lô sự kiện, edge còn kiểm lại chữ ký của mọi sự
+kiện GRANTED, nên lộ khóa truy cập kiosk (\texttt{X-Kiosk-Key}) thôi thì không
+tạo được sự kiện GRANTED giả. Cách kiosk xử lý khi edge không trả lời ở bước
+(6) nằm ở C1 (Mục~\ref{subsec:issue1-c1}).
 
-\textit{Thu hồi và xoay khóa.} Core gửi public key, kiosk và nhân viên bị
-thu hồi xuống edge qua ảnh chụp cấu hình (C4 ở Mục~\ref{sec:issue-connection});
-kiosk lấy lại từ edge và lưu để xác minh offline. Khóa có trạng thái ACTIVE,
-RETIRED (mã cũ còn qua) và REVOKED (bị chặn), nên đổi khóa không làm hỏng mã
-đang hiển thị. Kiosk quá 24 giờ (\texttt{maxConfigAge}) chưa làm mới được cấu
-hình thì từ chối mọi lượt quét. Hình~\ref{fig:issue2-flow} tóm tắt luồng ký,
-xác minh và ghi nhận.
+\subsubsection*{Thu hồi và xoay khóa}
+Server trung tâm gửi public key, danh sách kiosk và danh sách nhân viên bị thu
+hồi xuống edge qua ảnh chụp cấu hình (C4 ở Mục~\ref{sec:issue-connection});
+kiosk lấy lại từ edge ít nhất 5 phút một lần khi còn LAN và lưu để xác minh
+offline. Khóa có trạng thái ACTIVE, RETIRED (mã cũ còn qua) và REVOKED (bị
+chặn), nên đổi khóa không làm hỏng mã đang hiển thị. Kiosk quá 24 giờ
+(\texttt{maxConfigAge}) chưa làm mới được cấu hình thì từ chối mọi lượt quét.
+Hình~\ref{fig:issue2-flow} tóm tắt luồng ký, xác minh và ghi nhận.
 
 \diagram{13-issue2-flow.png}{Luồng ký, xác minh và ghi nhận QR}{fig:issue2-flow}{0.95}
 
 \subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue2-why}
 
-Mọi kiểu tấn công ở Bảng~\ref{tab:issue2-threats} đều bị chặn tại cổng, trừ
-việc dùng cùng mã ở hai kiosk khi LAN đứt: hệ thống chọn cho qua để cổng không
-kẹt, và core phát hiện sau.
+Mọi kiểu tấn công ở Bảng~\ref{tab:issue2-threats} đều bị chặn trước khi thành
+bản ghi chấm công, trừ khi ít nhất một kiosk đang offline (hai kiosk cùng mất
+LAN, hoặc một kiosk đã cho qua offline rồi mã được đưa sang kiosk còn LAN).
+Khi đó hệ thống chọn cho qua để cổng không kẹt, và server trung tâm phát hiện
+sau.
 
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{4.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.2cm}|}
   \caption{Kiểu tấn công, cơ chế chặn và nơi kiểm}\label{tab:issue2-threats}\\
@@ -67,11 +77,11 @@ kẹt, và core phát hiện sau.
   \endhead
   Chụp màn hình, dùng sau & Mã ngoài cửa sổ $\pm 1$ bước bị từ chối \texttt{qr-expired} & Kiosk, edge \\ \hline
   Dùng lại ở cùng kiosk & Cache nonce bền qua tải lại trang & Kiosk \\ \hline
-  Dùng lại ở kiosk khác, LAN còn & Claim ở edge: chỉ một claim thành công, còn lại 409 & Edge \\ \hline
-  Sửa payload, tự tạo mã & Chữ ký Ed25519 gắn với đúng payload; khóa riêng không rời core & Kiosk, edge \\ \hline
+  Dùng lại ở kiosk khác, cả hai còn LAN & Claim ở edge: chỉ một claim thành công, còn lại 409 & Edge \\ \hline
+  Sửa payload, tự tạo mã & Chữ ký Ed25519 gắn với đúng payload; khóa riêng không rời server trung tâm & Kiosk, edge \\ \hline
   Lộ khóa truy cập kiosk, gửi sự kiện giả & Edge kiểm lại chữ ký của sự kiện GRANTED & Edge \\ \hline
-  Kiosk, nhân viên hoặc khóa bị lộ & Thu hồi ở core, lan xuống qua ảnh chụp cấu hình; nhân viên bị thu hồi không lấy được mã mới & Cả ba \\ \hline
-  Dùng lại ở kiosk khác, LAN đứt & Không chặn tại cổng; core ghi audit \texttt{ATTENDANCE\_CODE\_REUSED} khi đồng bộ & Core, sau \\ \hline
+  Kiosk mất, nhân viên nghỉ việc hoặc khóa ký bị lộ & Thu hồi ở server trung tâm, lan xuống qua ảnh chụp cấu hình; nhân viên bị thu hồi không lấy được mã mới & Cả ba \\ \hline
+  Dùng lại ở kiosk khác khi một trong hai offline & Không chặn tại cổng; server trung tâm ghi audit \texttt{ATTENDANCE\_CODE\_REUSED} khi đồng bộ & Trung tâm, sau \\ \hline
 \end{xltabular}
 
 Kiểm thử T49 có 18 ca (C1--C14, W1--W4), 17 đạt; ca không đạt là C12 (F1,
@@ -83,26 +93,27 @@ Mục~\ref{subsec:issue2-risks}), cộng ca W5 chạy tay trên điện thoại.
 
 ADR-02 và ADR-03 được sửa ở M2 để chuyển từ HMAC sang Ed25519. Giải pháp
 không thêm container, chỉ chia lại trách nhiệm: nơi giữ bí mật mới ký, nơi
-cần kiểm chỉ giữ public key. Core Service (module \texttt{qr}) là nơi duy nhất có private key:
-\texttt{IssueQrCode} tạo payload, \texttt{Ed25519QrSigner} hiện thực cổng ký
-\texttt{QrSigner} bằng khóa PKCS\#8 mount qua volume, \texttt{QrCodec} mã hóa
-theo định dạng v1, và \texttt{GET /api/qr/current} chỉ cấp mã cho phiên nhân
-viên hợp lệ. Ở Edge Service, module \texttt{qr} tra public key trong bản sao
-cấu hình, module \texttt{gate} xác minh mã khi xử lý \texttt{scan-claim},
-\texttt{IngestEventBatch} kiểm lại sự kiện GRANTED, và
-\texttt{GET /api/kiosk/keys} chỉ trả public key. Kiosk PWA xác minh offline,
-giữ cache nonce và ghi outbox trước khi mở cổng. Module \texttt{edgesync} chỉ
-vận chuyển ảnh chụp cấu hình qua connector \texttt{tmc.edge-config}, không sở
-hữu dữ liệu khóa. Định dạng mã và thứ tự xác minh là hợp đồng chung, giữ ở
-\texttt{docs/api/qr-format.md} cùng bộ vector kiểm thử mà cả JUnit và Vitest
-phải chạy qua, nên ba nơi ra cùng kết luận với cùng một mã.
+cần kiểm chỉ giữ public key. Core Service (module \texttt{qr}) là nơi duy
+nhất có private key (\texttt{Ed25519QrSigner}, khóa PKCS\#8 mount qua volume);
+\texttt{GET /api/qr/current} chỉ cấp mã cho phiên nhân viên hợp lệ. Ở Edge
+Service, module \texttt{qr} giữ bản sao public key, module \texttt{gate} xác
+minh mã khi xử lý \texttt{scan-claim}, module \texttt{attendance} kiểm lại sự
+kiện GRANTED, và \texttt{GET /api/kiosk/keys} chỉ trả public key. Kiosk PWA
+xác minh offline, giữ cache nonce và ghi outbox trước khi mở cổng. Module
+\texttt{edgesync} chỉ vận chuyển ảnh chụp cấu hình qua connector
+\texttt{tmc.edge-config}, không sở hữu dữ liệu khóa. Định dạng mã và thứ tự
+xác minh là hợp đồng chung, giữ ở \texttt{docs/api/qr-format.md} cùng bộ
+vector kiểm thử mà cả JUnit và Vitest phải chạy qua, nên ba nơi ra cùng kết
+luận với cùng một mã.
 
 \subsection{Rủi ro còn lại}\label{subsec:issue2-risks}
 
-Cache nonce chỉ có phạm vi một kiosk, nên khi offline, mã chụp được vẫn qua
-được kiosk khác trong khoảng 90 giây (R1), kể cả kiosk còn LAN (R2). Khi LAN còn, hệ thống chặn lượt thứ
-hai nhưng không biết ai cầm điện thoại (R3). Kiosk offline dùng danh sách thu
-hồi đã lưu tới 24 giờ (R4). Lộ private key ở core thì ký được mã giả tới khi
+Cache nonce chỉ có phạm vi một kiosk. Kiosk đã cho qua offline thì mã chụp
+được vẫn qua kiosk khác trong khoảng 90 giây, kể cả khi kiosk kia còn LAN, vì
+edge chỉ đối chiếu claim chứ không đối chiếu sự kiện offline (R1, R2,
+Mục~\ref{sec:implementation}). Khi LAN còn, hệ thống chặn lượt thứ hai nhưng
+không biết ai cầm điện thoại (R3). Kiosk offline dùng danh sách thu hồi đã lưu
+tới 24 giờ (R4). Lộ private key ở server trung tâm thì ký được mã giả tới khi
 khóa bị thu hồi. API key kiosk nằm trong bundle JavaScript của bản demo (R5),
 mở đường cho F1: edge chưa so \texttt{scannedAt} với giờ ký trong mã, nên
 người có API key và một mã thật có thể gửi sự kiện với giờ tùy chọn. Sửa F1

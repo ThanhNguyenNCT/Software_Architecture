@@ -1,8 +1,8 @@
 % =============================================================================
 % MỤC 12 (MỚI M2) — ISSUE 1: MẤT KẾT NỐI KHI ĐANG XỬ LÝ GIAO DỊCH
-% Phụ trách: TV6 (T57)  ·  Hạn: 20/11  ·  Bằng chứng: T48 (TV1)  ·  ~3 trang
-% Đề M2 hỏi 3 ý: giải pháp kiến trúc là gì, vì sao khắc phục được, nằm ở đâu
-% trong kiến trúc. Hiện rải rác ở GT-04, ADR-05, ADR-07, bảng sự cố Mục 7.
+% Phụ trách: TV6 (T57)  ·  Bằng chứng: T48 (TV1)
+% Trả lời 3 ý của đề M2: giải pháp kiến trúc, vì sao khắc phục được, nằm ở
+% đâu trong kiến trúc. Liên quan: GT-04, ADR-03/04/05/07, bảng sự cố Mục 7.
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
 \section{Issue 1: Mất kết nối khi đang xử lý giao dịch}\label{sec:issue-connection}
@@ -36,8 +36,10 @@ xét theo chặng của giao dịch, nơi bản ghi có thể bị mất hoặc 
 
 \subsection{Giải pháp kiến trúc}\label{subsec:issue1-solution}
 
-Hướng chung là mỗi tầng (kiosk, edge, trung tâm) tự quyết được phần việc của
-mình khi tầng trên không trả lời, và giữ dữ liệu cho tới khi tầng kế tiếp xác
+Mục tiêu là NFR-DUR-01 (không mất bản ghi) mà không phá NFR-PER-01 (2 giây):
+đường quét chỉ có hai lời gọi LAN có giới hạn, 800~ms cho claim và 1 giây cho
+cổng; mốc 2 giây cho cả lượt quét chưa đo ở M2. Mỗi tầng (kiosk, edge, trung
+tâm) tự quyết phần việc của mình khi tầng trên không trả lời, và giữ dữ liệu cho tới khi tầng kế tiếp xác
 nhận đã lưu. Nhóm không gọi đồng bộ xuyên suốt từ kiosk lên trung tâm, vì khi
 đó mọi chặng phải sống cùng lúc thì cổng mới mở được, và ba cơ sở dữ liệu
 (kiosk, edge, trung tâm) không có cách commit chung rẻ. Giao dịch được cắt
@@ -46,15 +48,17 @@ thành các chặng, mỗi chặng là một giao dịch cục bộ cộng một
 Mục~\ref{sec:adr}. Ở cả ba nơi lưu sự kiện, chống trùng dựa vào ràng buộc duy
 nhất trên \texttt{eventId} trong cơ sở dữ liệu, không dựa vào mạng.
 
-\subsubsection*{C1. Quét cục bộ, mở cổng khi lỗi có giới hạn (ADR-03; Đ1)}
-Kiosk tự xác minh năm bước đầu bằng public key lưu sẵn. Bước sáu hỏi edge mã
-đã dùng chưa và chỉ chờ 800~ms. Kiosk chỉ coi là mất kết nối khi hết thời
+\subsubsection*{C1. Quét cục bộ, mở cổng khi lỗi có giới hạn (ADR-03; Đ1)}\label{subsec:issue1-c1}
+Kiosk tự xác minh năm bước đầu bằng public key lưu sẵn (các bước liệt kê ở
+Mục~\ref{subsec:issue2-solution}). Bước sáu hỏi edge mã đã dùng chưa và chỉ
+chờ 800~ms. Kiosk chỉ coi là mất kết nối khi hết thời
 gian chờ, lỗi kết nối, hoặc edge trả 502, 503, 504; khi đó kiosk quyết định
 theo năm bước cục bộ và đánh dấu sự kiện \texttt{recordedOffline}. Mọi phản
-hồi khác là từ chối, nên lỗi logic ở edge không biến thành ``cho qua''. Cache
-\texttt{nonce} trong IndexedDB ngăn một kiosk nhận lại mã đã dùng. Kiosk quá
-24 giờ chưa làm mới được public key và danh sách thu hồi thì từ chối mọi lượt
-quét, để chế độ mất kết nối không kéo dài vô hạn.
+hồi khác 201 là từ chối, nên lỗi logic ở edge không biến thành ``cho qua''.
+Cache \texttt{nonce} trong IndexedDB ngăn một kiosk nhận lại mã đã dùng.
+Kiosk làm mới public key và danh sách thu hồi từ edge mỗi 5 phút; quá 24 giờ
+chưa làm mới được thì từ chối mọi lượt quét, để chế độ mất kết nối không kéo
+dài vô hạn.
 
 \subsubsection*{C2. Outbox ở kiosk, ghi trước khi mở cổng (ADR-04, 05; Đ2--Đ4)}
 Kiosk ghi \texttt{nonce} và sự kiện trong cùng một giao dịch IndexedDB chế độ
@@ -89,11 +93,11 @@ hồi) vào exchange fanout \texttt{tmc.edge-config} khi khởi động, sau m�
 theo \texttt{epoch} và \texttt{version} trong một giao dịch: áp hết hoặc giữ
 bản cũ (module \texttt{edgesync}). Nhóm gửi ảnh chụp đầy đủ thay vì từng
 thay đổi, vì khi đó mất hay trùng message chỉ làm cấu hình đến chậm chứ không
-làm sai. Khi WAN đứt, edge phục vụ kiosk bằng ảnh chụp gần nhất.
+làm sai. Ảnh chụp lớn dần theo danh sách thu hồi, chấp nhận được với khoảng
+1.400 nhân viên. Khi WAN đứt, edge phục vụ kiosk bằng ảnh chụp gần nhất.
 
 \subsection{Vì sao giải pháp khắc phục được vấn đề}\label{subsec:issue1-why}
 
-Lập luận ``không mất, không trùng'' gồm ba ý:
 \begin{enumerate}
   \item \textit{Đã mở cổng thì đã có bản ghi bền.} Kiosk chỉ gọi cổng sau khi
     giao dịch IndexedDB đã commit (C2). Đ2 vì vậy không tạo ra lượt qua cổng
@@ -113,7 +117,7 @@ Lập luận ``không mất, không trùng'' gồm ba ý:
 hai kiosk, nhân viên vừa bị thu hồi) chỉ có hiệu lực sau. Lập luận trên cần
 ba điều kiện mà M2 chưa bảo đảm hết: trình duyệt không xóa IndexedDB, edge
 không từ chối sự kiện đã cho qua cổng, và cơ sở dữ liệu trung tâm phục hồi
-trong khoảng 15 giây consumer còn thử lại (Mục~\ref{subsec:issue1-risks}).
+kịp lúc consumer còn thử lại (Mục~\ref{subsec:issue1-risks}).
 Hình~\ref{fig:issue1-sequence} (cuối mục) vẽ một lượt quét khi mất kết nối
 rồi đồng bộ lại, theo mã nguồn M2.
 
@@ -121,7 +125,7 @@ Kiểm thử T48 dừng backend, bỏ phản hồi và tắt RabbitMQ khi đang 
 kiện chạy thật); ngày 28/11 nhóm chạy thêm trên kiosk Android thật (dừng
 backend, tải lại trang khi offline, tắt Wi-Fi; 6 lượt quét offline). Cả hai
 lần đều 0 mất, 0 trùng. Chưa có test cho chặng trung tâm
-$\rightarrow$ edge bị đứt, và Shovel qua VPN chưa chạy thật. Kết quả ở
+$\rightarrow$ edge bị đứt. Kết quả ở
 Bảng~\ref{tab:impl-t48} (Mục~\ref{sec:implementation}); số liệu đầy đủ ở
 \ghsrc{docs/testing/t48-mat-ket-noi.md}{docs/testing/t48-mat-ket-noi.md}.
 
@@ -145,12 +149,12 @@ chỉ nói chuyện qua hai exchange này, không đọc bảng của nhau; đó
   \hline
   \rowcolor{gray!20}\textbf{Thành phần} & \textbf{M2 so với M1 (mã nguồn, ADR)} \\ \hline
   \endhead
-  Kiosk app & M1 tự kiểm tra mã, không gọi mạng. M2 thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn), ghi \texttt{nonce} và sự kiện chung một giao dịch IndexedDB, giới hạn 24 giờ (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05 sửa). \\ \hline
-  Device API của edge & \textbf{Mới:} \texttt{POST /api/kiosk/scan-claims} (\texttt{ScanClaimService}). Lô sự kiện idempotent: \texttt{KioskEventsController}, \texttt{IngestEventBatch}. \\ \hline
-  Outbox ở edge & M1 mới thiết kế (ADR-07). M2: \texttt{JdbcEventStore}, \texttt{RelayOutbox}, \texttt{RabbitEventPublisher}. \\ \hline
-  Edge $\rightarrow$ trung tâm & Exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue (\texttt{AttendanceMessaging}, \texttt{MessagingConfig}). Demo dùng một RabbitMQ, chưa có Shovel. \\ \hline
-  Consumer ở trung tâm & \texttt{AttendanceEventListener}, \texttt{RecordAttendance}, \texttt{JdbcAttendanceLedger}; thêm audit \texttt{ATTENDANCE\_CODE\_REUSED} khi một mã dùng ở hai kiosk. \\ \hline
-  Trung tâm $\rightarrow$ edge & M1 chỉ ghi ``cơ chế đẩy riêng''. \textbf{Mới:} module \texttt{edgesync} (\texttt{EdgeConfigPublisher}, \texttt{EdgeConfigListener}, \texttt{EdgeConfigApplier}), exchange fanout \texttt{tmc.edge-config} (ADR-07 sửa). \\ \hline
+  Kiosk app & M1 tự kiểm tra mã, không gọi mạng. M2 thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn) và ghi \texttt{nonce} cùng sự kiện trong một giao dịch IndexedDB (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05 sửa). \\ \hline
+  Device API của edge & \textbf{Mới:} \texttt{POST /api/kiosk/scan-claims} (module \texttt{gate}). \texttt{POST /api/kiosk/events:batch} idempotent (module \texttt{attendance}). \\ \hline
+  Outbox ở edge & M1 mới thiết kế (ADR-07). M2 hiện thực trong module \texttt{attendance} (\texttt{RelayOutbox}). \\ \hline
+  Edge $\rightarrow$ trung tâm & Exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue. \\ \hline
+  Consumer ở trung tâm & Module \texttt{attendance} ở vai core (\texttt{AttendanceEventListener}); thêm audit \texttt{ATTENDANCE\_CODE\_REUSED} khi một mã dùng ở hai kiosk. \\ \hline
+  Trung tâm $\rightarrow$ edge & M1 chỉ ghi ``cơ chế đẩy riêng''. \textbf{Mới:} module \texttt{edgesync}, exchange fanout \texttt{tmc.edge-config} (ADR-07 sửa). \\ \hline
 \end{xltabular}
 
 Trên sơ đồ triển khai thật (Hình~\ref{fig:deployment}), C1 và C2 chạy trên
@@ -159,7 +163,8 @@ ngược lại trên cùng đường RabbitMQ. Demo gom edge và trung tâm vào
 container (Phụ lục~\ref{subsec:physical-demo}). Khi tách máy thật, mỗi
 RabbitMQ edge cần một queue durable gắn vào \texttt{tmc.attendance} làm nguồn
 cho Shovel, và chiều \texttt{tmc.edge-config} cần Shovel hoặc federation
-xuống từng edge; demo chưa có cấu hình này.
+xuống từng edge. Demo dùng một RabbitMQ, chưa có Shovel và chưa chạy qua
+VPN.
 
 \subsection{Rủi ro còn lại}\label{subsec:issue1-risks}
 
