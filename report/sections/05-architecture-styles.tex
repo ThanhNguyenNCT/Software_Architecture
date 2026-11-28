@@ -375,21 +375,54 @@ lời gọi mạng không cần thiết trong luồng xử lý QR, đồng
 thời thiết kế cơ chế timeout, retry, logging và giám sát
 lỗi phù hợp.
 
-\textbf{Điều kiện kiểm chứng}
+\textbf{Hiện thực và kiểm chứng ở M2}
 
-Sau khi chốt kiểu kiến trúc, nhóm cần kiểm chứng việc đáp ứng
-các Architecture Characteristics và NFR khi hiện thực ở M2.
-Các kiểm thử cần tập trung vào:
+Ở M2, kiểu kiến trúc được hiện thực theo cách sau. Core Service và Edge
+Service là hai profile (\texttt{core}, \texttt{edge}) của cùng một codebase
+Spring Boot; mỗi nhà máy chạy một tiến trình profile \texttt{edge} với schema
+PostgreSQL riêng. Trong codebase, mỗi package con của
+\texttt{vn.edu.hcmut.tmc} là một module Spring Modulith (\texttt{identity},
+\texttt{qr}, \texttt{gate}, \texttt{attendance}, \texttt{edgesync},
+\texttt{audit}, \texttt{shared}). Code edge không đọc bảng \texttt{core.*} và
+ngược lại: sự kiện chấm công đi từ edge lên core qua transactional outbox và
+exchange \texttt{tmc.attendance}; cấu hình (public key, kiosk, nhân viên bị
+thu hồi) đi từ core xuống edge qua exchange \texttt{tmc.edge-config}
+(Mục~\ref{sec:logical-architecture}). Ranh giới module được kiểm tra tự động
+trong CI bằng \texttt{ArchitectureTest} (Mục~\ref{subsec:views-module}). Cách
+làm này giữ được số service ít như phân tích ở trên, đồng thời tránh để các
+module gọi chéo vào code nội bộ của nhau.
+
+Bốn điều kiện kiểm chứng đặt ra ở M1 đã có kết quả như sau
+(chi tiết ở Mục~\ref{sec:implementation}):
 
 \begin{itemize}
-    \item Hiệu năng phản hồi tại kiosk theo tải mục tiêu.
-    \item Tính toàn vẹn dữ liệu khi mất và khôi phục WAN.
-    \item Khả năng chống ghi nhận trùng khi retry.
-    \item Khả năng tích hợp với các hệ thống bên ngoài.
+    \item \textbf{Hiệu năng phản hồi tại kiosk (QA-01).} Đo tải phía server
+      (T50, Bảng~\ref{tab:impl-t50}): \texttt{scan-claims} có p95 dưới 15 ms
+      ở mọi kịch bản, so với ngân sách 800 ms, không có lỗi; lô
+      \texttt{events:batch} một sự kiện có p95 7,5--13 ms. Xác minh QR chạy
+      cục bộ trên kiosk nên không phụ thuộc WAN. Mốc 2 s của cả lượt quét
+      (gồm xác minh cục bộ, ghi IndexedDB, mở cổng) chưa được đo trên thiết
+      bị thật ở M2 (Mục~\ref{subsubsec:impl-t50}), nên QA-01 mới được kiểm
+      chứng ở phần server.
+    \item \textbf{Tính toàn vẹn dữ liệu khi mất và khôi phục kết nối
+      (QA-02).} Kiểm thử mất kết nối chạy thật (T48,
+      Bảng~\ref{tab:impl-t48}): năm kịch bản L0--L4 gồm dừng backend,
+      dừng core và tắt RabbitMQ đều cho 0 sự kiện mất và 0 sự kiện trùng;
+      không có message nào vào dead-letter queue.
+    \item \textbf{Chống ghi nhận trùng khi retry.} Ở kịch bản L2, kiosk gửi
+      lại 75 phản hồi bị mất; edge nhận ra 88 sự kiện trùng theo
+      \texttt{eventId} và core vẫn có đúng 300 dòng. Core cũng chống trùng
+      khi nhận lại message từ RabbitMQ.
+    \item \textbf{Tích hợp với hệ thống bên ngoài.} Turnstile được tích hợp
+      qua Turnstile Gateway của kiosk và một mock HTTP trong LAN. Tích hợp
+      HR/Payroll chỉ được thiết kế trong báo cáo, chưa hiện thực ở M2, nên
+      điều kiện này mới được kiểm chứng một phần.
 \end{itemize}
 
-Trên cơ sở kết quả đánh giá hiện tại, Service-based
-Architecture được nhóm chọn để phát triển thiết kế chi tiết.
-Quyết định chính thức được ghi tại ADR-01
-(Mục~\ref{adr:ADR-01}); việc chấp nhận thiết kế không thay thế
-kiểm thử chất lượng của bản hiện thực ở M2.
+Ngoài ra, kiểm thử bảo mật T49 (Mục~\ref{subsubsec:impl-t49}) đạt 17/18 ca
+(C1--C14, W1--W4); ca C12 không đạt là phát hiện F1, được ghi là giới hạn
+đã biết. Kết quả trên không
+cho thấy cần đổi kiểu kiến trúc: các đặc tính chọn Service-based
+Architecture (độ trễ thấp ở cổng, chịu lỗi khi mất kết nối, chi phí vận hành
+thấp) đều giữ được trong bản hiện thực. Quyết định chính thức và phần cập
+nhật ở M2 được ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).

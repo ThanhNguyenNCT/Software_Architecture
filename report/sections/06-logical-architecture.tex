@@ -1,4 +1,5 @@
-\section{Kiến trúc logic}
+% M2: T55 (#57) container/component khớp mã nguồn, thêm luồng edgesync core -> edge, đối chiếu schema
+\section{Kiến trúc logic}\label{sec:logical-architecture}
 
 \subsection{Quy trình xây dựng kiến trúc logic}
 
@@ -92,9 +93,17 @@ Sơ đồ container biểu diễn ranh giới các ứng dụng và dịch vụ 
 phát triển, triển khai hoặc vận hành độc lập. Web Portal cung cấp giao
 diện theo vai trò; Kiosk đọc và xác minh QR tại cổng, lưu sự kiện vào
 outbox cục bộ và gọi Turnstile Control System trong LAN. Core Service
-xử lý nghiệp vụ dùng chung như quản lý người dùng, ký QR, báo cáo, điều
-chỉnh, audit và tích hợp HR/Payroll. Edge Service tiếp nhận sự kiện từ
-kiosk của nhà máy, lưu trữ cục bộ và chuyển sự kiện lên trung tâm.
+xử lý nghiệp vụ dùng chung như quản lý người dùng, ký QR, báo cáo, audit
+và tích hợp HR/Payroll. Edge Service tiếp nhận sự kiện từ kiosk của nhà
+máy, lưu trữ cục bộ và chuyển sự kiện lên trung tâm.
+
+Ở M2, Core Service và Edge Service là hai profile (\texttt{core},
+\texttt{edge}) của cùng một codebase Spring Boot, đóng gói thành một
+image. Môi trường demo chạy \texttt{core,edge} trong một container và
+một edge thứ hai cho nhà máy còn lại; mỗi profile dùng schema PostgreSQL
+riêng (\texttt{core}, \texttt{edge}) và không đọc bảng của profile kia.
+Trên hình, các thành phần đánh dấu * (báo cáo, dashboard, HR Integration
+Adapter) mới có trong thiết kế, chưa hiện thực ở M2.
 
 PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
 edge lên trung tâm và snapshot cấu hình từ core xuống edge. Các kết nối
@@ -103,7 +112,7 @@ các dịch vụ phía máy chủ cho phép luồng xác minh QR và mở cổng
 hoạt động khi WAN bị gián đoạn; các workflow cần dữ liệu toàn công ty
 hoặc trao đổi với HR/Payroll được xử lý qua Core Service.
 
-\widediagram{06-container.png}{Sơ đồ container (C4 -- Level 2)}{fig:container}
+\widediagram{06-container.png}{Sơ đồ container (C4 -- Level 2); * là phần chỉ có trong thiết kế}{fig:container}
 
 \subsection{Sơ đồ component}
 
@@ -126,6 +135,40 @@ sự kiện và chuyển tiếp qua broker. Ranh giới này tách công việc 
 phản hồi tại cổng khỏi việc xử lý liên nhà máy và các tác vụ nền.
 
 \widediagram{06-component.png}{Sơ đồ component (C4 -- Level 3)}{fig:component}
+
+Bảng~\ref{tab:component-mapping} đối chiếu các component trên hình với
+module và lớp chính trong mã nguồn M2. Backend nằm dưới package
+\texttt{vn.edu.hcmut.tmc}; kiosk nằm dưới \texttt{code/kiosk/src}.
+Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module}).
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|c|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|}
+  \caption{Đối chiếu component với mã nguồn M2}\label{tab:component-mapping}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Component} & \textbf{Profile} & \textbf{Module} & \textbf{Lớp chính} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Component} & \textbf{Profile} & \textbf{Module} & \textbf{Lớp chính} \\ \hline
+  \endhead
+  REST API, session security & core & \texttt{shared}, \texttt{identity} & \texttt{SecurityConfig}, \texttt{CsrfCookieFilter}, \texttt{AuthController}, \texttt{AuthService} \\ \hline
+  Identity & core & \texttt{identity} & \texttt{Employee}, \texttt{EmployeeRepository}, \texttt{EmployeeUserDetailsService} \\ \hline
+  QR issuance & core & \texttt{qr} & \texttt{QrController} (\texttt{GET /api/qr/current}), \texttt{IssueQrCode}, \texttt{Ed25519QrSigner}, \texttt{CoreSigningKeyCatalog} \\ \hline
+  Attendance consumer & core & \texttt{attendance} & \texttt{AttendanceEventListener}, \texttt{RecordAttendance}, \texttt{JdbcAttendanceLedger} \\ \hline
+  Audit log & core & \texttt{audit} & \texttt{AuditLog} \\ \hline
+  Configuration snapshot publisher & core & \texttt{edgesync}, \texttt{qr}, \texttt{gate}, \texttt{identity} & \texttt{EdgeConfigPublisher} và các \texttt{EdgeConfigContributor} \\ \hline
+  Device API (kiosk REST API) & edge & \texttt{gate}, \texttt{qr}, \texttt{attendance} & \texttt{KioskApiKeyFilter}, \texttt{KioskDeviceController}, \texttt{KioskKeysController}, \texttt{KioskEventsController} \\ \hline
+  Kiosk admin (thu hồi kiosk) & core & \texttt{gate} & \texttt{AdminKioskController}, \texttt{KioskAdminService}, \texttt{KioskContributor} \\ \hline
+  Gate và scan claim & edge & \texttt{gate} & \texttt{ScanClaimService}, \texttt{RevocationService} \\ \hline
+  QR verification & edge & \texttt{qr} & \texttt{VerifyQrCode}, \texttt{QrVerifier}, \texttt{EdgePublicKeySet} \\ \hline
+  Event processor (intake, outbox) & edge & \texttt{attendance} & \texttt{IngestEventBatch}, \texttt{JdbcEventStore}, \texttt{RelayOutbox}, \texttt{OutboxRelayJob}, \texttt{RabbitEventPublisher} \\ \hline
+  Configuration snapshot applier & edge & \texttt{edgesync}, \texttt{qr}, \texttt{gate} & \texttt{EdgeConfigListener}, \texttt{PublicKeyReplica}, \texttt{GateConfigReplica} \\ \hline
+  Scan workflow & kiosk & \texttt{src/scan} & điều phối một lượt quét, claim, fail-open \\ \hline
+  Local QR verifier & kiosk & \texttt{src/qr} & phân tích QR v1, xác minh Ed25519, kiểm tra time step \\ \hline
+  IndexedDB outbox & kiosk & \texttt{src/outbox} & lưu sự kiện, nonce, cấu hình; đồng bộ batch \\ \hline
+  Turnstile Gateway & kiosk & \texttt{src/scan} & \texttt{turnstile.ts}: gọi API mở cổng trong LAN (mock ở demo) \\ \hline
+  Reporting, HR Batch & core & -- & chưa hiện thực, chỉ có trong thiết kế \\ \hline
+\end{xltabular}}
 
 \subsection{Các luồng xử lý chính}
 \subsubsection{Quét QR và mở cổng}
@@ -183,6 +226,32 @@ hiện cùng QR được ghi nhận tại nhiều kiosk khi các sự kiện đ�
 
 \diagram{06-seq-outbox.png}{Sequence: đồng bộ outbox}{fig:seq-outbox}{0.95}
 
+\subsubsection{Đồng bộ cấu hình từ core xuống edge}
+
+Edge và kiosk cần public key, danh sách kiosk và danh sách nhân viên bị
+thu hồi để xác minh QR mà không gọi về core. Module \texttt{edgesync}
+vận chuyển các dữ liệu này theo chiều ngược với sự kiện chấm công. Phía
+core, \texttt{EdgeConfigPublisher} gom dữ liệu từ ba contributor của các
+module sở hữu chúng (\texttt{SigningKeyContributor} của \texttt{qr},
+\texttt{KioskContributor} của \texttt{gate},
+\texttt{RevokedEmployeesContributor} của \texttt{identity}) thành một
+ảnh chụp đầy đủ có \texttt{epoch} và \texttt{version}, rồi publish lên
+fanout exchange \texttt{tmc.edge-config}. Ảnh chụp được gửi khi ứng dụng
+khởi động, sau mỗi giao dịch làm đổi cấu hình (sự kiện
+\texttt{EdgeConfigChanged}, ví dụ admin thu hồi kiosk) và định kỳ 60 giây
+để edge vừa khởi động lại cũng nhận được.
+
+Phía edge, \texttt{EdgeConfigListener} chỉ áp ảnh chụp khi edge chưa có
+bản nào, khi \texttt{epoch} đổi (database core được tạo lại), hoặc khi
+cùng epoch và \texttt{version} lớn hơn bản đang giữ; bản cũ hoặc lặp lại
+bị bỏ qua. Các applier đồng bộ \texttt{edge.public\_key},
+\texttt{edge.kiosk} và \texttt{edge.revoked\_employee} trong cùng giao
+dịch với \texttt{edge.config\_state}. Kiosk lấy dữ liệu này từ edge qua
+\texttt{GET /api/kiosk/keys} và \texttt{GET /api/kiosk/revocations}, lưu
+vào IndexedDB để dùng khi offline. Vì mỗi ảnh chụp là trạng thái đầy đủ
+chứ không phải thay đổi từng phần, mất một message không làm edge lệch
+lâu: ảnh chụp kế tiếp sẽ sửa lại.
+
 \subsection{Mô hình dữ liệu}
 
 ERD chuyển các khái niệm cần lưu trữ thành các bảng có khóa chính,
@@ -201,5 +270,19 @@ với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung
 \texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin
 thay đổi; nhật ký chỉ được ghi thêm theo BR-15. ERD là mô hình dữ liệu
 logic dùng để thống nhất cấu trúc và quan hệ trước khi triển khai schema.
+
+Schema hiện thực ở M2 chỉ gồm phần phục vụ module ghi nhận sự kiện và
+được tách theo profile. Schema \texttt{core} có \texttt{employee},
+\texttt{app\_user}, \texttt{user\_role} (tương ứng \texttt{EMPLOYEE},
+\texttt{USER\_ACCOUNT}), \texttt{signing\_key} (khóa ký QR; M2 ký mã theo
+nhân viên và time step nên không cần bảng \texttt{QR\_CREDENTIAL} riêng),
+\texttt{kiosk} (tương ứng \texttt{GATE\_STATION}),
+\texttt{attendance\_event}, \texttt{audit\_log} và
+\texttt{edge\_config\_epoch}. Schema \texttt{edge} có bản sao cấu hình
+(\texttt{public\_key}, \texttt{kiosk}, \texttt{revoked\_employee},
+\texttt{config\_state}), bảng \texttt{scan\_claim} chống dùng lại mã,
+\texttt{edge\_event} và \texttt{outbox}. Các bảng \texttt{TEMPORARY\_QR},
+\texttt{TURNSTILE}, \texttt{SHIFT}, \texttt{HR\_BATCH} và
+\texttt{HR\_BATCH\_ITEM} thuộc phần chưa hiện thực.
 
 \diagram{06-erd.png}{Sơ đồ ERD}{fig:erd}{0.95}

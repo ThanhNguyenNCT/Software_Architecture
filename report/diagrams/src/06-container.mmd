@@ -1,0 +1,54 @@
+%% Container view M2 (thay hình xuất từ 06-container.drawio của M1). * = chỉ mô tả trong báo cáo, chưa hiện thực.
+flowchart LR
+  employee["Employee"]
+  supervisor["Production Supervisor"]
+  hrStaff["HR Staff"]
+  guard["Security Guard"]
+  admin["System Administrator"]
+  executive["Executive Management"]
+
+  subgraph central["Central site"]
+    portal["Web Portal<br/>React + TypeScript<br/>login, dynamic QR, reports*, admin*"]
+    core["Core Service<br/>identity, qr issuance, attendance consumer,<br/>edgesync publisher, kiosk revoke API,<br/>audit, reporting*"]
+    centralDb[("PostgreSQL<br/>schema core")]
+    hrAdapter["HR Integration Adapter*<br/>monthly batch, retry, pull API"]
+  end
+
+  mq{{"RabbitMQ<br/>tmc.attendance: events, edge to core<br/>tmc.edge-config: snapshot, core to edge"}}
+
+  subgraph factory["Each factory: Edge Service (same codebase, profile edge)"]
+    edge["Edge Service<br/>gate: kiosk API, scan claim, revocation replica<br/>attendance: event store + outbox<br/>edgesync applier"]
+    edgeDb[("PostgreSQL<br/>schema edge")]
+    kiosk["Gate Kiosk PWA<br/>React + TypeScript<br/>local Ed25519 verify, IndexedDB outbox,<br/>Turnstile Gateway"]
+  end
+
+  hrSystem["External HR / Payroll System"]
+  turnstile["External Turnstile Control<br/>(turnstile-mock in demo)"]
+
+  employee -->|"login, signed QR"| portal
+  supervisor -->|"team attendance*"| portal
+  hrStaff -->|"reconcile, export*"| portal
+  guard -->|"gate monitoring*"| portal
+  admin -->|"kiosk revoke, config*"| portal
+  executive -->|"dashboards*"| portal
+
+  portal -->|"REST, session + CSRF"| core
+  core --> centralDb
+  core -.-> hrAdapter
+  hrAdapter -.->|"batch, ack, pull API"| hrSystem
+  core <-->|"AMQP"| mq
+  mq <-->|"AMQP"| edge
+  edge --> edgeDb
+  kiosk -->|"HTTPS, X-Kiosk-Key"| edge
+  kiosk -->|"LAN HTTP: open"| turnstile
+
+  classDef client fill:#dbeafe,stroke:#2563eb,color:#111;
+  classDef service fill:#dcfce7,stroke:#16a34a,color:#111;
+  classDef data fill:#fef3c7,stroke:#d97706,color:#111;
+  classDef external fill:#f3e8ff,stroke:#9333ea,color:#111;
+  classDef planned fill:#f3f4f6,stroke:#6b7280,color:#111,stroke-dasharray: 5 5;
+  class portal,kiosk client;
+  class core,edge service;
+  class hrAdapter planned;
+  class centralDb,edgeDb,mq data;
+  class hrSystem,turnstile external;
