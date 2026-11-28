@@ -47,7 +47,7 @@ còn chờ. Các chức năng xuất dữ liệu cho HR, báo cáo chấm công 
 
 {\small
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.6cm}|}
-  \caption{Trạng thái hiện thực các thành phần (main, 17/11/2026)}\label{tab:impl-status}\\
+  \caption{Trạng thái hiện thực các thành phần (main, 28/11/2026)}\label{tab:impl-status}\\
   \hline
   \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Đã có} & \textbf{Trạng thái} \\ \hline
   \endfirsthead
@@ -56,11 +56,11 @@ còn chờ. Các chức năng xuất dữ liệu cho HR, báo cáo chấm công 
   \endhead
   Backend, vai edge & Device API cho kiosk (\texttt{X-Kiosk-Key}), \texttt{scan-claims}, nhận lô sự kiện, relay outbox, áp ảnh chụp cấu hình, thu hồi kiosk & Xong (T43, T49) \\ \hline
   Backend, vai core & Consumer ghi sổ chấm công, audit \texttt{ATTENDANCE\_CODE\_REUSED}, gửi ảnh chụp cấu hình, API admin thu hồi kiosk & Xong (T43) \\ \hline
-  Backend, phát QR và đăng nhập & \texttt{IssueQrCode}, \texttt{Ed25519QrSigner}, \texttt{AuthService}, \texttt{GET /api/kiosk/keys} còn là stub ném lỗi \texttt{"T42"}, API trả 501 & Chờ T42 (TV5) \\ \hline
+  Backend, phát QR và đăng nhập & Đăng nhập/đăng xuất theo session, \texttt{GET /api/qr/current} ký Ed25519 theo bước 30 giây, \texttt{GET /api/kiosk/keys} có ETag, script tạo khóa ký cho từng môi trường & Xong (T42) \\ \hline
   Kiosk, phần logic & Xác minh QR, cache nonce, outbox IndexedDB, đồng bộ lô, runtime đồng bộ định kỳ, \texttt{TurnstileGateway} & Xong (T44, T47--T49) \\ \hline
   Kiosk, giao diện và camera & PWA quét bằng camera điện thoại & Chờ PR \#97 (T41, T44) \\ \hline
-  Web-portal & Đăng nhập, hiện QR & Chờ T45 \\ \hline
-  Turnstile-mock, cổng 3D & Hợp đồng \texttt{docs/api/turnstile-mock.yaml} & Chờ T41 \\ \hline
+  Web-portal & Đăng nhập, hiện QR & Chờ PR \#108 (T45) \\ \hline
+  Turnstile-mock, cổng 3D & Mock theo hợp đồng \texttt{docs/api/turnstile-mock.yaml} v1.1.0, trang cổng mô phỏng & Xong (T41) \\ \hline
   Môi trường demo & Docker Compose, proxy nginx HTTPS (mkcert), dữ liệu mẫu, profile \texttt{edge2} & Xong (T46) \\ \hline
 \end{xltabular}}
 
@@ -138,12 +138,11 @@ hướng dẫn đầy đủ và xử lý sự cố ở
 
 \subsubsection{Unit test và integration test (T47)}
 
-Số liệu lấy từ lần chạy CI trên \texttt{main} ngày 17/11/2026 (commit
-\texttt{f024360}, workflow \texttt{backend-ci} và \texttt{kiosk-ci} của GitHub
-Actions). Coverage backend tính từ \texttt{jacoco.csv} trong artifact
-\texttt{backend-coverage} của lần chạy đó bằng
-\texttt{code/backend/scripts/coverage\_summary.py};
-coverage kiosk là bảng \texttt{vitest -{}-coverage} trong log CI.
+Số liệu lấy từ lần chạy \texttt{./mvnw verify} và \texttt{vitest run -{}-coverage}
+ngày 28/11/2026 trên \texttt{main} sau khi T42 merge (PR \#119, \#121), cộng ba
+test W2--W4 của T49; CI (\texttt{backend-ci}, \texttt{kiosk-ci}) chạy cùng các
+lệnh này. Coverage backend tính từ \texttt{jacoco.csv} bằng
+\texttt{code/backend/scripts/coverage\_summary.py}.
 
 \begin{table}[H]
 \centering
@@ -152,10 +151,10 @@ coverage kiosk là bảng \texttt{vitest -{}-coverage} trong log CI.
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|r|r|r|}
   \hline
   \rowcolor{gray!20}\textbf{Phần} & \textbf{Bộ test} & \textbf{Test} & \textbf{Đạt} & \textbf{Bỏ qua} \\ \hline
-  Backend & 10 lớp JUnit: Testcontainers (\texttt{TmcApplicationTests} 22, \texttt{QrSecurityTests} 7, hai test context \texttt{core}/\texttt{edge}), unit (\texttt{QrVectorsTest} 26, \texttt{EventParserTest} 22, \texttt{IngestEventBatchTest} 9, \dots), \texttt{ArchitectureTest} 3 & 104 & 103 & 1 \\ \hline
-  Kiosk & 6 file Vitest: \texttt{verifyQr}, \texttt{outbox}, \texttt{scan}, \texttt{runtime}, \texttt{connectionLoss}, \texttt{qrSecurity} & 234 & 234 & 0 \\ \hline
+  Backend & 16 lớp JUnit: Testcontainers (\texttt{TmcApplicationTests} 24, \texttt{QrSecurityTests} 10, \texttt{ListenerRetryTests} 3, hai test context \texttt{core}/\texttt{edge}, \dots), unit (\texttt{QrVectorsTest} 26, \texttt{EventParserTest} 22, \texttt{IngestEventBatchTest} 9, \texttt{QrDomainTest} 8, \dots), \texttt{ArchitectureTest} 3 & 124 & 123 & 1 \\ \hline
+  Kiosk & 8 file Vitest: \texttt{verifyQr}, \texttt{outbox}, \texttt{scan}, \texttt{runtime}, \texttt{connectionLoss}, \texttt{qrSecurity}, \texttt{kioskParams}, \texttt{wakeLock} & 254 & 254 & 0 \\ \hline
 \end{tabularx}
-\caption{Kết quả unit/integration test trên CI (main, 17/11/2026)}\label{tab:impl-unit}
+\caption{Kết quả unit/integration test (main sau T42, 28/11/2026)}\label{tab:impl-unit}
 \end{table}
 
 Test bỏ qua duy nhất là \texttt{QrSecurityTests.grantedEventWithScannedAtFar\-FromQrTimeStepIsRejected},
@@ -171,20 +170,21 @@ Test bỏ qua duy nhất là \texttt{QrSecurityTests.grantedEventWithScannedAtFa
   \rowcolor{gray!20}\textbf{Module backend} & \textbf{Line} & \textbf{Branch} & \textbf{Dòng đã chạy / tổng} \\ \hline
   \texttt{attendance} & 99,7\% & 92,2\% & 300 / 301 \\ \hline
   \texttt{gate} & 98,2\% & 96,2\% & 168 / 171 \\ \hline
-  \texttt{qr} & 89,1\% & 93,8\% & 180 / 202 \\ \hline
+  \texttt{qr} & 94,9\% & 90,6\% & 262 / 276 \\ \hline
   \texttt{edgesync} & 87,0\% & 77,8\% & 87 / 100 \\ \hline
-  \texttt{shared} & 93,0\% & 50,0\% & 120 / 129 \\ \hline
+  \texttt{shared} & 91,7\% & 70,0\% & 132 / 144 \\ \hline
   \texttt{audit} & 100\% & 100\% & 10 / 10 \\ \hline
-  \texttt{identity} & 32,8\% & -- & 21 / 64 \\ \hline
-  \textbf{Tổng backend} & \textbf{90,5\%} & \textbf{91,0\%} & 887 / 980 \\ \hline
+  \texttt{identity} & 92,7\% & 50,0\% & 76 / 82 \\ \hline
+  \textbf{Tổng backend} & \textbf{95,3\%} & \textbf{87,5\%} & 1036 / 1087 \\ \hline
   \rowcolor{gray!20}\textbf{Kiosk (\texttt{src/})} & \textbf{Line} & \textbf{Branch} & \textbf{Statement / Function} \\ \hline
-  \textbf{Tổng kiosk} & \textbf{97,65\%} & \textbf{92,63\%} & 95,92\% / 93,87\% \\ \hline
+  \textbf{Tổng kiosk} & \textbf{97,95\%} & \textbf{91,81\%} & 96,14\% / 93,75\% \\ \hline
 \end{tabular}
 \caption{Coverage theo module (JaCoCo, Vitest v8)}\label{tab:impl-coverage}
 \end{table}
 
-Coverage của \texttt{identity} và một phần \texttt{qr} thấp vì đăng nhập và phát mã còn là
-stub chờ T42. Package gốc (lớp \texttt{TmcApplication}, 3 dòng) không đưa vào
+Branch coverage của \texttt{identity} (50\%, 6/12 nhánh) thấp vì các nhánh
+lỗi ít gặp của \texttt{AuthService} và \texttt{EmployeeUserDetailsService}
+chưa có test riêng. Package gốc (lớp \texttt{TmcApplication}, 3 dòng) không đưa vào
 bảng; tổng đã tính cả nó.
 
 \subsubsection{Mất kết nối (T48)}
@@ -233,7 +233,7 @@ thật trên Docker Compose ngày 17/11/2026, kiosk được giả lập bằng
 Tổng ở core là 713 dòng: 710 sự kiện của L0--L4 cộng 3 sự kiện DENIED của lượt
 thăm dò chạy trước L0. Không có message nào vào dead-letter queue.
 
-Hai điều kiện của lần chạy này cần ghi rõ. Thứ nhất, T42 chưa seed khóa ký, nên
+Hai điều kiện của lần chạy này cần ghi rõ. Thứ nhất, lúc chạy (17/11) T42 chưa merge, nên
 trước khi chạy phải thêm thủ công một public key \textbf{chỉ dùng để test}
 (\texttt{keyVersion} 1 của \texttt{qr-v1.json}) vào \texttt{core.signing\_key};
 lượt thăm dò trước đó cho thấy khi chưa có khóa, edge từ chối mọi sự kiện
@@ -247,9 +247,12 @@ kiosk, không phải ứng dụng trên điện thoại.
 
 Chi tiết ở \ghsrc{docs/testing/t49-bao-mat-qr.md}{docs/testing/t49-bao-mat-qr.md}.
 T49 thêm 23 test Vitest (\ghsrc{code/kiosk/src/scan/qrSecurity.test.ts}{qrSecurity.test.ts})
-và 7 test JUnit (\ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests.java}),
-dùng lại các test có sẵn của T43, T44. Mã QR trong test được ký bằng khóa test
-hoặc khóa sinh lúc chạy, không qua core. Lớp: K = kiosk, E = edge, C = core.
+và 10 test JUnit (\ghsrc{code/backend/src/test/java/vn/edu/hcmut/tmc/QrSecurityTests.java}{QrSecurityTests.java}),
+dùng lại các test có sẵn của T42, T43, T44. Ở các ca C1--C14, mã QR được ký
+bằng khóa test hoặc khóa sinh lúc chạy, không qua core. Các ca W1--W4 chạy sau
+khi T42 merge: mã do core phát qua \texttt{GET /api/qr/current}, kiểm bằng test
+tự động và chạy tay trên stack Docker Compose theo phụ lục chạy demo
+(Mục~\ref{sec:run-guide}). Lớp: K = kiosk, E = edge, C = core.
 
 {\small
 \renewcommand{\arraystretch}{1.15}
@@ -275,9 +278,13 @@ hoặc khóa sinh lúc chạy, không qua core. Lớp: K = kiosk, E = edge, C = 
   C12 & Lộ \texttt{X-Kiosk-Key} + mã thật, \texttt{scannedAt} lệch xa giờ ký & E & \textbf{Không đạt}: edge nhận (F1) \\ \hline
   C13 & Kiosk offline quá 24 giờ & K & Đạt: \texttt{config-stale} \\ \hline
   C14 & Mã sai định dạng, phiên bản lạ & K, E & Đạt: \texttt{qr-malformed} / \texttt{validation-failed} \\ \hline
+  W1 & Nhân viên bị thu hồi lấy mã mới, đăng nhập & C & Đạt: 403 \texttt{employee-revoked} \\ \hline
+  W2 & Xoay khóa: thêm khóa mới, khóa cũ sang RETIRED rồi thu hồi & C, E, K & Đạt: core ký bằng khóa mới sau khi đổi cấu hình; keyset đổi ETag; mã của khóa RETIRED vẫn qua; khóa bị thu hồi bị chặn \\ \hline
+  W3 & Mã do core phát đi qua edge tới core & C, E & Đạt: claim 201, lần hai 409, sự kiện lên core; nonce khác nhau mỗi lần gọi \\ \hline
+  W4 & \texttt{GET /api/kiosk/keys} lộ khóa riêng & E & Đạt: chỉ có public key 32 byte \\ \hline
 \end{xltabular}}
 
-Tổng: 14 ca, 13 đạt, 1 không đạt. C6 và C7 đạt theo nghĩa hệ thống làm đúng
+Tổng: 18 ca, 17 đạt, 1 không đạt. C6 và C7 đạt theo nghĩa hệ thống làm đúng
 thiết kế, nhưng cổng vẫn mở hai lần; đó là rủi ro còn lại.
 
 \textbf{Rủi ro còn lại} được chấp nhận cho M2 (phân tích ở
@@ -307,7 +314,7 @@ vượt ngưỡng lệch đồng hồ, nhưng việc này đổi hợp đồng A
 quyết định. Test \texttt{grantedEventWithScannedAtFarFromQrTimeStepIsRejected}
 giữ \texttt{@Disabled} cho tới khi sửa.
 
-\todo{T62: Năm ca W1--W5 của T49 (nhân viên bị thu hồi không lấy được mã mới, xoay khóa end-to-end, mã do core phát qua được kiosk và edge, \texttt{GET /api/kiosk/keys} không lộ khóa riêng, demo hai điện thoại) chờ T42; bổ sung kết quả vào Bảng~\ref{tab:impl-t49}. Cập nhật đoạn F1 nếu nhóm chốt cách sửa.}
+\todo{T62: Ca W5 của T49 (demo hai điện thoại: chụp màn hình QR gửi người khác, khi LAN còn và khi tắt backend) chờ kiosk camera (PR \#97) và web-portal (PR \#108); bổ sung vào Bảng~\ref{tab:impl-t49}. Cập nhật đoạn F1 nếu nhóm chốt cách sửa.}
 
 \subsubsection{Đo tải (T50)}\label{subsubsec:impl-t50}
 
