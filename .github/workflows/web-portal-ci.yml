@@ -1,0 +1,65 @@
+
+name: web-portal-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "code/web-portal/**"
+      - "code/infra/frontend/Dockerfile"
+      - "code/infra/frontend/Dockerfile.dockerignore"
+      - "docs/api/openapi.yaml"
+      - "docs/design/tokens.css"
+      - ".github/workflows/web-portal-ci.yml"
+  pull_request:
+    paths:
+      - "code/web-portal/**"
+      - "code/infra/frontend/Dockerfile"
+      - "code/infra/frontend/Dockerfile.dockerignore"
+      - "docs/api/openapi.yaml"
+      - "docs/design/tokens.css"
+      - ".github/workflows/web-portal-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-portal-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: code/web-portal
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: code/web-portal/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate API types
+        run: npm run gen:api
+
+      - name: Verify generated API types
+        run: git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Typecheck and build
+        run: npm run build
