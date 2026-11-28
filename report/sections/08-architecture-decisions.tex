@@ -2,6 +2,7 @@
 % MỤC 8 — ARCHITECTURE DECISIONS (ADR)               Phụ trách: TV6 (ADR về style: TV4)
 % Task: T15 (danh sách), T26, T27  ·  Hạn: 21/10 (G3)  ·  Mục tiêu 8–10 ADR, dùng môi trường adr (mẫu: templates/adr-template.tex).  ·  ~5 trang
 % M2: T56 — ADR-02, ADR-03 sang Ed25519; ADR-04, ADR-05 khớp hiện thực; ADR-07 thêm chiều core -> edge
+% M2: T54 — ADR-01 ghi cách hiện thực và kết quả kiểm chứng
 % =============================================================================
 \section{Quyết định kiến trúc}\label{sec:adr}
 
@@ -9,7 +10,9 @@ Mục này ghi lại các quyết định kiến trúc quan trọng của hệ t
 ADR. Bảng~\ref{tab:adr-list}
 liệt kê các ADR cùng đặc tính kiến trúc và NFR mà mỗi quyết định phục vụ.
 
-Ở Milestone~2, năm ADR được sửa và ghi rõ ở dòng trạng thái. ADR-02 và
+Ở Milestone~2, sáu ADR được sửa và ghi rõ ở dòng trạng thái. ADR-01 ghi
+cách kiểu kiến trúc được hiện thực trong mã nguồn và kết quả kiểm chứng.
+ADR-02 và
 ADR-03 chuyển từ HMAC sang chữ ký Ed25519, nên kiosk không còn giữ khóa ký
 (quyết định ngày 06/11/2026, GT-01, GT-03). ADR-05 bỏ giả định ``đề bài không
 bắt buộc chạy offline'', vì đề M2 yêu cầu xử lý mất kết nối (GT-04). ADR-07
@@ -39,7 +42,7 @@ gọi cổng trong mã nguồn.
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
 % mã QR -> kiosk -> cổng -> offline -> hạ tầng -> đồng bộ -> HR -> bảo mật dữ liệu.
 
-\begin{adr}{ADR-01}{Chọn Service-based Architecture}{Chấp nhận}
+\begin{adr}{ADR-01}{Chọn Service-based Architecture}{Chấp nhận. Sửa ở M2: ghi cách hiện thực và kết quả kiểm chứng}
   \adrfield{Bối cảnh}{%
     Hệ thống chấm công và kiểm soát ra vào của TMC phục vụ khoảng 1.400
     nhân viên tại hai nhà máy Bình Dương và Long An. Các yêu cầu quan trọng
@@ -62,8 +65,19 @@ gọi cổng trong mã nguồn.
     toàn công ty, web portal, báo cáo và tích hợp HR/Payroll (ADR-08).
     Các ranh giới dịch vụ phải được xác định theo trách nhiệm nghiệp vụ,
     tránh chia nhỏ quá mức hoặc tạo nhiều dịch vụ chỉ để phản ánh cấu trúc
-    kỹ thuật. Quyết định được chấp nhận cho thiết kế M1; các đặc tính
-    chất lượng vẫn phải được kiểm chứng khi hiện thực ở M2.}
+    kỹ thuật.
+
+    Ở M2, Core Service và Edge Service được hiện thực là hai profile
+    (\texttt{core}, \texttt{edge}) của cùng một codebase Spring Boot, mỗi
+    profile có schema PostgreSQL riêng và không đọc bảng của profile kia.
+    Bên trong, mỗi package con của \texttt{vn.edu.hcmut.tmc} là một module
+    Spring Modulith; \texttt{ArchitectureTest} kiểm tra ranh giới module
+    trong CI (Mục~\ref{subsec:views-module}). Sự kiện chấm công đi từ edge
+    lên core qua transactional outbox và exchange \texttt{tmc.attendance};
+    cấu hình đi từ core xuống edge qua exchange \texttt{tmc.edge-config}
+    (Mục~\ref{sec:logical-architecture}). Một codebase giúp nhóm sáu người
+    build, test và triển khai đơn giản hơn mà vẫn giữ được ranh giới dịch
+    vụ khi chạy.}
   \adrfield{Phương án đã cân nhắc}{%
     \begin{itemize}
       \item \textit{Modular Monolith}: đạt 76/100 trong ma trận hiện tại,
@@ -100,14 +114,23 @@ gọi cổng trong mã nguồn.
     \end{itemize}}
   \adrfield{Kiểm chứng}{%
     Ma trận và trọng số tại Mục~5 là cơ sở lựa chọn đã được nhóm
-    thống nhất. Khi hiện thực ở M2, kiểm chứng các driving characteristics bằng kịch bản
-    đã nêu ở Mục~4: đo thời gian từ lúc nhận lượt quét đến lệnh mở cổng
-    với tải đổi ca và ngân sách 2 giây (QA-01); ngắt WAN/LAN và đối chiếu
-    \texttt{eventId} sau khi khôi phục để bảo đảm không thiếu hoặc trùng
-    sự kiện (QA-02); kiểm thử từ chối mã QR không hợp lệ và kiểm tra quyền
-    truy cập (QA-03, QA-04); kiểm thử trao đổi dữ liệu với mock HR/Payroll
-    (QA-05). Nếu các kịch bản không đạt, nhóm cần xem lại ranh giới dịch vụ
-    hoặc các quyết định liên quan thay vì mặc định kiểu kiến trúc đã đúng.}
+    thống nhất. Kết quả kiểm chứng ở M2 (Mục~\ref{sec:implementation}):
+    \begin{itemize}
+      \item QA-01: đo tải phía server (T50), \texttt{scan-claims} có p95
+        dưới 15 ms so với ngân sách 800 ms, không có lỗi; xác minh QR chạy
+        cục bộ trên kiosk.
+      \item QA-02: kiểm thử mất kết nối chạy thật (T48), năm kịch bản
+        L0--L4 cho 0 sự kiện mất và 0 sự kiện trùng, không có message vào
+        dead-letter queue.
+      \item QA-03, QA-04: kiểm thử bảo mật (T49) đạt 13/14 ca; ca còn lại
+        là phát hiện F1, ghi là giới hạn đã biết.
+      \item QA-05: tích hợp HR/Payroll chưa hiện thực ở M2 nên chưa kiểm
+        chứng; Turnstile được tích hợp qua mock trong LAN.
+    \end{itemize}
+    Các kết quả này chưa cho thấy cần đổi kiểu kiến trúc. Nếu các phép đo
+    trên thiết bị thật hoặc giai đoạn sau không đạt, nhóm xem lại ranh giới
+    dịch vụ hoặc các quyết định liên quan thay vì mặc định kiểu kiến trúc
+    đã đúng.}
   \adrfield{Liên quan}{%
     Mục~5: Bảng~\ref{tab:architecture-style-result} và phần kết luận chọn
     kiểu kiến trúc; Mục~4: các kịch bản chất lượng QA-01 đến QA-05;
