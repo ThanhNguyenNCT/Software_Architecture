@@ -1,8 +1,9 @@
 % =============================================================================
 % MỤC 14 (MỚI M2) — HIỆN THỰC VÀ KIỂM THỬ
-% Phụ trách: TV1 (T62)  ·  Hạn: 24/11 (G9)  ·  Số liệu: T47–T50  ·  ~4 trang
+% Phụ trách: TV1 (T62)  ·  Số liệu: T47–T50  ·  ~5 trang
 % Đề M2 Task 2: code ít nhất 1 module chính + kiểm thử; nộp kèm link GitHub.
-% Số liệu lấy từ CI trên main (commit f024360, 17/11/2026) và docs/testing/.
+% Số liệu: test backend/kiosk trên main 28/11/2026; T48 17/11 và 28/11; T50 24/11;
+% chi tiết từng ca ở docs/testing/.
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
 \section{Hiện thực và kiểm thử}\label{sec:implementation}
@@ -10,8 +11,7 @@
 \subsection{Phạm vi hiện thực}\label{subsec:impl-scope}
 
 Mã nguồn: \url{https://github.com/ThanhNguyenNCT/Software_Architecture}, thư
-mục \texttt{code/}. Số liệu trong mục này lấy từ nhánh \texttt{main} ngày
-17/11/2026 (commit \texttt{f024360}).
+mục \texttt{code/}.
 
 Module được hiện thực là \textbf{ghi nhận sự kiện chấm công}, theo luồng sau:
 
@@ -41,7 +41,8 @@ Module được hiện thực là \textbf{ghi nhận sự kiện chấm công}, 
 
 Ngoài luồng trên, nhóm làm thêm phần cần để chạy demo: đăng nhập và trang hiện
 QR (web-portal), kiosk PWA quét bằng camera điện thoại, turnstile-mock có trang
-cổng mô phỏng, và môi trường Docker Compose. Các chức năng xuất dữ liệu cho HR,
+cổng mô phỏng, và môi trường Docker Compose; tất cả đã merge vào
+\texttt{main}. Các chức năng xuất dữ liệu cho HR,
 báo cáo chấm công và quản trị (ngoài thu hồi kiosk) chỉ được mô tả trong báo
 cáo, không hiện thực.
 
@@ -86,7 +87,7 @@ chỉ ra các lớp chính của luồng trên.
   \hline
   \rowcolor{gray!20}\textbf{Package} & \textbf{Lớp / file} & \textbf{Vai trò} \\ \hline
   \endhead
-  kiosk \texttt{qr} & \ghsrc{code/kiosk/src/qr/verifyQr.ts}{verifyQr.ts} & Xác minh offline bước 1--5 \\ \hline
+  kiosk \texttt{qr} & \ghsrc{code/kiosk/src/qr/verifyQr.ts}{verifyQr.ts} & Xác minh offline ở bước 2: định dạng, khóa, chữ ký, thời hạn, nhân viên bị thu hồi \\ \hline
   kiosk \texttt{scan} & \ghsrc{code/kiosk/src/scan/scanner.ts}{scanner.ts}, \ghsrc{code/kiosk/src/scan/runtime.ts}{runtime.ts} & Thứ tự: cấu hình còn hạn, xác minh, cache nonce, claim, ghi outbox, mở cổng; đồng bộ định kỳ \\ \hline
   kiosk \texttt{outbox} & \ghsrc{code/kiosk/src/outbox/outbox.ts}{outbox.ts}, \ghsrc{code/kiosk/src/outbox/sync.ts}{sync.ts} & Outbox IndexedDB, gửi lô, chỉ xóa khi có ack \\ \hline
   \texttt{gate} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/ScanClaimService.java}{ScanClaimService}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/gate/KioskApiKeyFilter.java}{KioskApiKeyFilter} & Chặn dùng lại mã giữa các kiosk; xác thực kiosk, thu hồi \\ \hline
@@ -95,10 +96,20 @@ chỉ ra các lớp chính của luồng trên.
   \texttt{edgesync} & \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigPublisher.java}{EdgeConfigPublisher}, \ghsrc{code/backend/src/main/java/vn/edu/hcmut/tmc/edgesync/EdgeConfigListener.java}{EdgeConfigListener} & Ảnh chụp cấu hình core $\rightarrow$ edge \\ \hline
 \end{xltabular}}
 
-SOLID thể hiện rõ nhất ở các port \texttt{EventStore}, \texttt{EventPublisher}
-trong lớp \texttt{domain} và ở interface \texttt{TurnstileGateway} của kiosk.
-Bảng đối chiếu từng nguyên tắc với lớp thật nằm ở Mục~\ref{subsec:solid}; cấu
-trúc package theo các view kiến trúc ở Mục~\ref{sec:views}.
+Mã tuân theo SOLID ở những chỗ sau. \texttt{QrCodec}, \texttt{QrVerifier},
+\texttt{TimeStep} mỗi lớp làm một việc (S). Thêm một loại cấu hình đồng bộ
+xuống edge là thêm một cặp \texttt{EdgeConfigContributor} /
+\texttt{EdgeConfigApplier}, không sửa \texttt{edgesync} (O).
+\texttt{EventStore} có bản JDBC và bản trong bộ nhớ, dùng thay nhau trong test
+(L). Module \texttt{qr} lộ ra ba interface nhỏ \texttt{QrCodeVerifier},
+\texttt{KeyDirectory}, \texttt{QrSigner} thay vì một service lớn (I).
+\texttt{IngestEventBatch} và \texttt{RelayOutbox} chỉ phụ thuộc port
+\texttt{EventStore}, \texttt{EventPublisher} của lớp \texttt{domain}; ở
+kiosk, \texttt{scanner.ts} gọi cổng qua interface \texttt{TurnstileGateway}
+(D). Quy tắc lớp \texttt{domain} không phụ thuộc framework được
+\texttt{ArchitectureTest} kiểm ở mỗi PR. Bảng đối chiếu đầy đủ và đoạn mã ở
+Mục~\ref{subsec:solid}; cấu trúc package theo các view kiến trúc ở
+Mục~\ref{sec:views}.
 
 \subsection{Cách chạy}\label{subsec:impl-run}
 
@@ -112,7 +123,8 @@ Phụ lục~\ref{sec:run-guide}; hướng dẫn đầy đủ và xử lý sự c
 
 Bảng~\ref{tab:impl-unit} tóm tắt kết quả. Số liệu backend lấy từ
 \texttt{./mvnw verify} ngày 28/11/2026 trên \texttt{main}, số liệu kiosk từ
-\texttt{vitest run -{}-coverage} sau khi giao diện kiosk merge. Kịch bản, bảng
+\texttt{vitest run -{}-coverage} trên \texttt{main} cùng ngày, sau khi giao
+diện kiosk merge. Kịch bản, bảng
 từng ca và số liệu thô nằm trong repo GitHub ở
 \ghsrc{docs/testing/t48-mat-ket-noi.md}{docs/testing/t48-mat-ket-noi.md},
 \ghsrc{docs/testing/t49-bao-mat-qr.md}{docs/testing/t49-bao-mat-qr.md} và
@@ -121,7 +133,7 @@ từng ca và số liệu thô nằm trong repo GitHub ở
 {\small
 \renewcommand{\arraystretch}{1.2}
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{5.2cm}|}
-  \caption{Tóm tắt kết quả kiểm thử (main, 28/11/2026)}\label{tab:impl-unit}\label{tab:impl-t48}\label{tab:impl-t50}\\
+  \caption{Tóm tắt kết quả kiểm thử}\label{tab:impl-unit}\label{tab:impl-t48}\label{tab:impl-t50}\\
   \hline
   \rowcolor{gray!20}\textbf{Phần} & \textbf{Nội dung} & \textbf{Kết quả} \\ \hline
   \endfirsthead
@@ -132,7 +144,7 @@ từng ca và số liệu thô nằm trong repo GitHub ở
   Kiosk (T47) & 10 file Vitest: xác minh QR, outbox, quét, runtime, mất kết nối, bảo mật QR, camera, \dots & 262/262 đạt. Coverage line 96,51\%, branch 90,56\% \\ \hline
   Mất kết nối (T48) & 7 test Vitest và các test JUnit cho từng điểm đứt; chạy thật L0--L4 trên Docker Compose (710 sự kiện, 17/11); 5 ca chạy tay trên điện thoại (28/11) & 0 sự kiện mất, 0 trùng ở mọi kịch bản; L0--L4 không có message nào vào dead-letter queue \\ \hline
   Bảo mật QR (T49) & 23 test Vitest, 10 test JUnit; 18 ca C1--C14, W1--W4; 4 ca W5 đưa ảnh chụp màn hình QR vào kiosk trên điện thoại & 17/18 ca đạt, C12 không đạt (F1); W5 đạt cả 4 ca \\ \hline
-  Đo tải (T50) & k6 gọi Device API của edge, kịch bản S1--S4, 800 lượt mỗi nhà máy, tới gấp 6 lần tải đề bài & \texttt{scan-claims} p95 dưới 15 ms (ngưỡng 800 ms); 0 request lỗi, 0 sự kiện mất \\ \hline
+  Đo tải (T50) & k6 gọi Device API của edge (24/11), kịch bản S1--S4: 800 lượt mỗi nhà máy trong 30 phút (đúng đề) và dồn trong 5 phút (gấp 6 lần) & \texttt{scan-claims} p95 dưới 15 ms (ngưỡng 800 ms); 0 request lỗi, 0 sự kiện mất \\ \hline
 \end{xltabular}}
 
 Test bỏ qua nằm trong \texttt{QrSecurityTests}:
@@ -141,11 +153,15 @@ Test bỏ qua nằm trong \texttt{QrSecurityTests}:
 GRANTED, edge không so \texttt{scannedAt} do kiosk khai với giờ ký
 \texttt{qrTimeStep} $\times$ 30 s. Người có cả API key kiosk lẫn một mã thật
 chụp được có thể gửi sự kiện chấm công với giờ tùy chọn. Sửa việc này đổi hợp
-đồng API nên đang chờ nhóm quyết định. Các rủi ro còn lại của mã QR được phân
-tích ở Mục~\ref{sec:issue-qr}.
+đồng API nên đang chờ nhóm quyết định. Hai rủi ro còn lại chính là R1 (hai kiosk cùng offline nhận cùng một mã trong
+cửa sổ $\pm 1$ bước, tối đa khoảng 90 giây) và R2 (kiosk A cho qua offline,
+kiosk B còn LAN vẫn nhận claim của cùng mã); cả hai chỉ được phát hiện sau,
+bằng audit ở core. Các rủi ro còn lại của mã QR được phân tích ở
+Mục~\ref{sec:issue-qr}.
 
 T50 chỉ đo phần server. Mốc 2 s của cả lượt quét trên kiosk (QA-01) chưa được
-đo. Ngay sau khi bật backend, vài lượt đầu có max lên 798 ms, nên trước buổi
+đo. Khi chạy lại kịch bản khói trên máy khác ngay sau khi bật backend, vài lượt
+đầu có max lên 798 ms, nên trước buổi
 demo cần quét vài lượt khởi động. Bên tạo tải và hệ thống chạy chung một
 laptop, nên số liệu chỉ cho thấy thiết kế đủ sức ở tải đề bài và gấp 6 lần,
 chưa phải dung lượng tối đa.
