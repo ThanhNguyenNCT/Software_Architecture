@@ -57,8 +57,7 @@ hệ thống bên ngoài, giả định và ràng buộc, và sơ đồ ngữ c�
 \label{subsec:goals}
 
 Dự án có năm mục tiêu. Mỗi mục tiêu gắn với một chỉ số kiểm chứng được
-khi nghiệm thu. Cột ``Nguồn'' ghi rõ mục tiêu lấy từ đề bài hay do nhóm
-đề xuất. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi tiết và cách đo.
+khi nghiệm thu. Mục~\ref{subsec:quantitative-load} nêu chỉ tiêu chi tiết và cách đo.
 
 \begin{table}[H]
   \centering
@@ -66,19 +65,19 @@ khi nghiệm thu. Cột ``Nguồn'' ghi rõ mục tiêu lấy từ đề bài ha
   \renewcommand{\arraystretch}{1.3}
   \caption{Mục tiêu dự án và chỉ số kiểm chứng}
   \label{tab:project-goals}
-  \begin{tabularx}{\textwidth}{|p{0.9cm}|X|X|p{1.9cm}|}
+  \begin{tabularx}{\textwidth}{|p{0.9cm}|X|X|}
     \hline
-    \rowcolor{gray!20}\textbf{Mã} & \textbf{Mục tiêu} & \textbf{Chỉ số kiểm chứng} & \textbf{Nguồn} \\ \hline
+    \rowcolor{gray!20}\textbf{Mã} & \textbf{Mục tiêu} & \textbf{Chỉ số kiểm chứng} \\ \hline
     MT1 & Nhân viên qua cổng bằng mã QR hiển thị trên điện thoại cá nhân; mỗi lượt vào hoặc ra được ghi thành một giao dịch chấm công. &
-      Lượt qua cổng được hệ thống chấp nhận đều có giao dịch chấm công tương ứng, gồm nhân viên, cổng, hướng và thời điểm. & Đề bài \\ \hline
+      Lượt qua cổng được hệ thống chấp nhận đều có giao dịch chấm công tương ứng, gồm nhân viên, cổng, hướng và thời điểm. \\ \hline
     MT2 & Kiosk trả kết quả quét đủ nhanh để không gây ùn tắc lúc đổi ca. &
-      Thời gian phản hồi tại kiosk $\le$ 2 giây với tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. & Đề bài \\ \hline
+      Thời gian phản hồi tại kiosk $\le$ 2 giây với tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. \\ \hline
     MT3 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. &
-      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở máy chủ trung tâm. Không có bản ghi trùng. & Đề bài \\ \hline
+      Khi đối soát, số giao dịch ghi nhận tại cổng bằng số giao dịch lưu ở máy chủ trung tâm. Không có bản ghi trùng. \\ \hline
     MT4 & Dữ liệu chấm công hằng tháng của cả hai nhà máy được chuyển sang hệ thống HR/Payroll qua API. &
-      Dữ liệu tháng trước sẵn sàng để đối soát trước 12:00 ngày 1 mỗi tháng; HR/Payroll xác nhận đã nhận đủ. & Đề bài \\ \hline
+      Dữ liệu tháng trước sẵn sàng để đối soát trước 12:00 ngày 1 mỗi tháng; HR/Payroll xác nhận đã nhận đủ. \\ \hline
     MT5 & Chỉ người có quyền mới xem hoặc sửa được dữ liệu; mọi thay đổi đều truy vết được. &
-      Mọi chức năng đi qua kiểm tra quyền theo vai trò (RBAC). Thao tác tạo, sửa, xóa, xuất dữ liệu chấm công và cấu hình đều có bản ghi audit (ai, lúc nào, giá trị trước và sau). & Đề bài, nhóm cụ thể hóa \\ \hline
+      Mọi chức năng đi qua kiểm tra quyền theo vai trò (RBAC). Thao tác tạo, sửa, xóa, xuất dữ liệu chấm công và cấu hình đều có bản ghi audit (ai, lúc nào, giá trị trước và sau). \\ \hline
   \end{tabularx}
 \end{table}
 
@@ -308,23 +307,23 @@ chấm công thủ công. Thuật ngữ viết tắt
 
 \subsubsection{Ràng buộc}
 
-\begin{xltabular}{\textwidth}{|p{1.1cm}|X|p{3.2cm}|}
+\begin{xltabular}{\textwidth}{|p{1.1cm}|X|}
   \caption{Ràng buộc của hệ thống}\label{tab:constraints}\\
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} & \textbf{Nguồn} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} \\ \hline
   \endfirsthead
   \hline
-  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} & \textbf{Nguồn} \\ \hline
+  \rowcolor{gray!20}\textbf{Mã} & \textbf{Ràng buộc} \\ \hline
   \endhead
-  RB-01 & Thời gian phản hồi tại kiosk $\le$ 2 giây khi tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. & Đề bài \\ \hline
-  RB-02 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. & Đề bài \\ \hline
-  RB-03 & Dữ liệu chấm công gửi sang HR/Payroll qua API và sẵn sàng đối soát trước 12:00 ngày 1 mỗi tháng. & Đề bài \\ \hline
-  RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. & Đề bài; nhóm cụ thể hóa \\ \hline
-  RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. & Đề bài \\ \hline
-  RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. & Đề bài \\ \hline
-  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~3. & Đề bài \\ \hline
-  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. & Nhóm chọn theo kỹ năng thành viên và yêu cầu hiện thực ở M2 \\ \hline
-  RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. & Điều kiện của nhóm \\ \hline
+  RB-01 & Thời gian phản hồi tại kiosk $\le$ 2 giây khi tải khoảng 800 giao dịch trong 30 phút tại mỗi nhà máy. \\ \hline
+  RB-02 & Không mất bản ghi chấm công khi hệ thống vận hành bình thường. \\ \hline
+  RB-03 & Dữ liệu chấm công gửi sang HR/Payroll qua API và sẵn sàng đối soát trước 12:00 ngày 1 mỗi tháng. \\ \hline
+  RB-04 & Tích hợp qua API sẵn có của HR/Payroll và hệ thống cổng xoay. Hai hệ thống này không được sửa. \\ \hline
+  RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. \\ \hline
+  RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. \\ \hline
+  RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Nghị định 13/2023/NĐ-CP, Luật Bảo vệ dữ liệu cá nhân 2025, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~3. \\ \hline
+  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. \\ \hline
+  RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. \\ \hline
 \end{xltabular}
 
 \subsubsection{Rủi ro đã biết của các giả định}
