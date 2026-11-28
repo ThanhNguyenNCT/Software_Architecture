@@ -6,7 +6,7 @@
 % =============================================================================
 \section{Kiến trúc vật lý}\label{sec:physical}
 
-Mục này ánh xạ các container ở Mục~6 sang máy và mạng thật tại TMC
+Mục này ánh xạ các container ở Mục~\ref{sec:logical-architecture} sang máy và mạng thật tại TMC
 (Mục~\ref{subsec:physical-process} và~\ref{subsec:physical-deployment}),
 mô tả phân vùng mạng, hành vi khi từng thành phần gặp sự cố và lịch sao lưu
 (Mục~\ref{subsec:physical-resilience}). Các quyết định nền là ADR-03 đến
@@ -18,18 +18,23 @@ Phụ lục~\ref{subsec:physical-demo}.
 
 Nhóm đi qua bốn bước:
 \begin{enumerate}
-  \item Lấy danh sách container ở Mục~6.
+  \item Lấy danh sách container ở sơ đồ container
+    (Hình~\ref{fig:container}).
   \item Đặt mỗi container lên một node theo ba quy tắc. Thành phần nằm trên
     đường quét phải ở trong LAN nhà máy (RB-01, ADR-03, ADR-04). Thành phần
     dùng chung cho cả công ty đặt ở server trung tâm. Chỉ thành phần nhân
-    viên dùng từ bên ngoài mới đặt ở vùng DMZ.
-  \item Xác định kết nối và giao thức giữa các node.
+    viên dùng từ bên ngoài mới đặt ở vùng DMZ. Kết quả là
+    Bảng~\ref{tab:container-node}.
+  \item Xác định kết nối và giao thức giữa các node. Kết nối đồng bộ trên
+    Hình~\ref{fig:container} dùng HTTP/HTTPS; kết nối bất đồng bộ giữa edge
+    và trung tâm dùng AMQP qua RabbitMQ (ADR-07). Kết quả là danh sách kết
+    nối ở Mục~\ref{subsec:physical-deployment}.
   \item Kiểm tra lại hành vi của hệ thống khi từng node hoặc từng kết nối
-    gặp sự cố (Bảng~\ref{tab:failure-modes}).
+    gặp sự cố. Kết quả là Bảng~\ref{tab:failure-modes}.
 \end{enumerate}
 Hệ thống triển khai on-premise vì cổng phải chạy được khi mất WAN và dữ
 liệu cá nhân phải nằm trong hạ tầng công ty; lý do và các phương án đã loại
-ghi ở ADR-06. Bảng~\ref{tab:container-node} là kết quả của bước 2.
+ghi ở ADR-06.
 
 % T33: đã đối chiếu tên container với sơ đồ C4 L2 ở Mục 6.
 \begin{xltabular}{\textwidth}{|p{3.0cm}|X|p{3.4cm}|}
@@ -100,7 +105,6 @@ Bảng~\ref{tab:edge-central} chia việc giữa edge server và server trung t�
   Nhận sự kiện, bỏ qua \texttt{eventId} trùng & Nhận từ kiosk (UC-23) & Nhận từ edge, kiểm tra trùng lần nữa \\ \hline
   Cùng mã ở hai kiosk, anti-passback giữa các kiosk & Chặn khi LAN còn; kiosk mất kết nối thì phát hiện khi nhận sự kiện (BR-03, BR-06) & Phát hiện mã dùng hai lần trên toàn công ty, đối soát (UC-31) \\ \hline
   Theo dõi kiosk và cổng & Thu heartbeat & Hiển thị, cảnh báo (UC-11) \\ \hline
-  Ký mã QR động và cấp mã tạm (giữ khóa riêng Ed25519); báo cáo, đối soát, audit; gửi HR/Payroll; quản trị vai trò, ca làm việc, cấu hình & -- & Có (UC-01, UC-02, UC-30, UC-31, UC-33--UC-35, UC-40 đến UC-42) \\ \hline
 \end{xltabular}
 
 \subsection{Mạng, dự phòng và sao lưu}\label{subsec:physical-resilience}
@@ -114,7 +118,7 @@ máy chủ} chứa edge server, ở Bình Dương có thêm server trung tâm.
 portal trong công ty. Riêng Bình Dương có thêm \textit{DMZ} chứa reverse proxy; reverse proxy chỉ
 được chuyển yêu cầu tới \texttt{web-portal} và API lấy mã QR. VPN
 site-to-site giữa hai nhà máy mang sự kiện từ edge Long An lên trung tâm,
-ảnh chụp cấu hình (public key, danh sách thu hồi) xuống edge Long An, bản sao lưu sang Long An và truy cập
+ảnh chụp cấu hình xuống edge Long An, bản sao lưu sang Long An và truy cập
 web portal từ văn phòng Long An.
 
 \subsubsection{Hành vi khi có sự cố}

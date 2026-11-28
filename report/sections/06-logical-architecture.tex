@@ -30,13 +30,9 @@ nối diện rộng bị gián đoạn.
     ứng với UC-30, UC-31, UC-33--UC-35. Nhờ vậy mỗi trách nhiệm trên sơ
     đồ có căn cứ trong yêu cầu, và thấy được component nào tham gia
     nhiều workflow.
-  \item \textbf{Đánh giá theo đặc tính kiến trúc.} Đường quét QR được
-    giữ tại kiosk để kiểm tra mã và gọi cổng trong LAN, đáp ứng mục tiêu
-    phản hồi không quá 2 giây mà không phụ thuộc kết nối tới server.
-    Sự kiện được ghi bền vững trước lệnh mở cổng và đồng bộ theo
-    \texttt{eventId} để không mất, không trùng. Giao tiếp với HR/Payroll
-    và luồng chuyển sự kiện giữa edge với trung tâm được tách khỏi phản
-    hồi tại cổng.
+  \item \textbf{Đánh giá theo đặc tính kiến trúc.} Mỗi đặc tính chủ đạo
+    dẫn tới một quyết định về cấu trúc, ghi ở
+    Bảng~\ref{tab:logical-drivers}.
   \item \textbf{Xác định container và giao tiếp.} Các component được đặt
     vào Web Portal, Kiosk, Core Service và Edge Service. PostgreSQL và
     RabbitMQ lo lưu trữ và trao đổi bất đồng bộ; HR/Payroll và Turnstile
@@ -47,41 +43,52 @@ nối diện rộng bị gián đoạn.
     tiếp đồng bộ.
   \item \textbf{Kiểm tra chéo và điều chỉnh.} Ranh giới component được
     đối chiếu với mô hình miền, container diagram, các sequence diagram
-    và ERD (Phụ lục~\ref{sec:appendix-logical}). Mỗi bước trong workflow
+    và ERD. Mỗi bước trong workflow
     phải có component thực hiện; dữ liệu trao đổi phải có khái niệm
     tương ứng trong mô hình miền hoặc mô hình dữ liệu. Mất WAN, mất LAN
     tới edge, lỗi lưu trữ cục bộ và lỗi cổng được kiểm tra riêng, không
-    gộp thành một tình huống.
+    gộp thành một tình huống. Mô hình miền (Hình~\ref{fig:domain-model}),
+    ERD (Hình~\ref{fig:erd}) và đối chiếu với schema \texttt{core},
+    \texttt{edge} hiện thực ở M2 nằm ở Phụ lục~\ref{sec:appendix-logical}.
 \end{enumerate}
+
+{\small
+\renewcommand{\arraystretch}{1.2}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|p{1.4cm}|}
+  \caption{Đặc tính kiến trúc và quyết định cấu trúc tương ứng}\label{tab:logical-drivers}\\
+  \hline
+  \rowcolor{gray!20}\textbf{Đặc tính (NFR)} & \textbf{Quyết định cấu trúc} & \textbf{ADR} \\ \hline
+  \endfirsthead
+  \hline
+  \rowcolor{gray!20}\textbf{Đặc tính (NFR)} & \textbf{Quyết định cấu trúc} & \textbf{ADR} \\ \hline
+  \endhead
+  Phản hồi tại kiosk không quá 2 giây, bảo mật mã (NFR-PER-01, NFR-SEC-01) & Kiosk tự xác minh mã bằng public key, không gọi server; edge chặn mã đã dùng khi LAN còn & ADR-03 \\ \hline
+  Phản hồi tại cổng (NFR-PER-01) & Kiosk gọi API cổng xoay trực tiếp trong LAN, gọi lại một lần với cùng \texttt{eventId} & ADR-04 \\ \hline
+  Sẵn sàng khi mất kết nối, độ bền dữ liệu (NFR-DUR-01) & Ghi sự kiện có \texttt{eventId} vào outbox trước lệnh mở cổng; mất WAN, mất LAN tới edge, lỗi lưu trữ và lỗi cổng được xử lý riêng & ADR-05 \\ \hline
+  Toàn vẹn dữ liệu giữa edge và trung tâm (NFR-DUR-01) & Edge chuyển sự kiện lên core qua RabbitMQ (\texttt{tmc.attendance}), không ghi thẳng vào database core; core chống trùng theo \texttt{eventId} & ADR-07 \\ \hline
+  Sẵn sàng dữ liệu HR/Payroll (NFR-HR-01) & Gửi HR tách khỏi đường quét: core tự đẩy lúc 00:30 ngày 1 và có API cho HR lấy lại & ADR-08 \\ \hline
+\end{xltabular}}
 
 Kết quả là các service nghiệp vụ có phạm vi tương đối lớn, chia theo
 domain, dùng giao tiếp hướng sự kiện cho đồng bộ và xử lý nền. Đường quét
 tại kiosk độc lập với server; quản trị, báo cáo và tích hợp tập trung ở
 Core Service; Edge Service nhận sự kiện từ kiosk trong nhà máy và chuyển
 lên trung tâm. Các ranh giới này được ánh xạ sang kiến trúc vật lý ở
-Mục~\ref{sec:physical}. Mô hình miền (Hình~\ref{fig:domain-model}) nằm ở
-Phụ lục~\ref{subsec:appendix-domain-model}.
+Mục~\ref{sec:physical}.
 
 \subsection{Sơ đồ container}
 
-Sơ đồ container biểu diễn ranh giới các ứng dụng và dịch vụ có thể được
-phát triển, triển khai hoặc vận hành độc lập. Web Portal cung cấp giao
-diện theo vai trò; Kiosk đọc và xác minh QR tại cổng, lưu sự kiện vào
-outbox cục bộ và gọi Turnstile Control System trong LAN. Core Service
-xử lý nghiệp vụ dùng chung như quản lý người dùng, ký QR, báo cáo, audit
-và tích hợp HR/Payroll. Edge Service tiếp nhận sự kiện từ kiosk của nhà
-máy, lưu trữ cục bộ và chuyển sự kiện lên trung tâm.
-
 Ở M2, Core Service và Edge Service là hai profile (\texttt{core},
 \texttt{edge}) của cùng một codebase Spring Boot, đóng gói thành một
-image. Môi trường demo chạy \texttt{core,edge} trong một container và
-một edge thứ hai cho nhà máy còn lại; mỗi profile dùng schema PostgreSQL
+image. Môi trường demo chạy \texttt{core,edge} trong một container; edge
+thứ hai (profile \texttt{edge2}) chỉ bật khi cần thử chặng edge
+$\rightarrow$ trung tâm. Mỗi profile dùng schema PostgreSQL
 riêng (\texttt{core}, \texttt{edge}) và không đọc bảng của profile kia.
 Trên hình, các thành phần đánh dấu * (báo cáo, dashboard, HR Integration
 Adapter) mới có trong thiết kế, chưa hiện thực ở M2.
 
 PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
-edge lên trung tâm và snapshot cấu hình từ core xuống edge. Các kết nối
+edge lên trung tâm và ảnh chụp cấu hình từ core xuống edge. Các kết nối
 đồng bộ và bất đồng bộ được phân biệt trên Hình~\ref{fig:container}. Việc tách Kiosk khỏi
 các dịch vụ phía máy chủ cho phép luồng xác minh QR và mở cổng tiếp tục
 hoạt động khi WAN bị gián đoạn; các workflow cần dữ liệu toàn công ty
@@ -89,8 +96,8 @@ hoặc trao đổi với HR/Payroll được xử lý qua Core Service.
 
 \subsection{Sơ đồ component}
 
-Component diagram (Hình~\ref{fig:component}) phân rã các container có xử lý nghiệp vụ thành những
-trách nhiệm nhỏ hơn. Trong Web Portal, các màn hình theo vai trò sử
+Hình~\ref{fig:component} phân rã các container có xử lý nghiệp vụ. Trong
+Web Portal, các màn hình theo vai trò sử
 dụng API client để gọi giao diện dịch vụ. Trong Core Service, REST API
 áp dụng kiểm tra quyền trước khi chuyển yêu cầu tới các component
 Identity, QR, Attendance, Reporting và HR Batch. Các
@@ -104,8 +111,7 @@ claim tại edge để chống dùng lại giữa các kiosk trong nhà máy. S�
 bộ sự kiện tới edge khi kết nối khả dụng. Tại
 Edge Service, Device API xác thực thiết bị và tiếp nhận batch; event
 processor kiểm tra định dạng, chống trùng theo \texttt{eventId}, lưu
-sự kiện và chuyển tiếp qua broker. Ranh giới này tách công việc cần
-phản hồi tại cổng khỏi việc xử lý liên nhà máy và các tác vụ nền.
+sự kiện và chuyển tiếp qua broker.
 
 \widediagram{06-container.png}{Sơ đồ container (C4 -- Level 2); * là phần chỉ có trong thiết kế}{fig:container}
 
@@ -147,12 +153,19 @@ Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module})
 
 \subsection{Các luồng xử lý chính}
 
-Bốn luồng chính là quét QR và mở cổng, sinh và kiểm tra QR động, gửi dữ
-liệu chấm công cho HR cuối tháng, và đồng bộ outbox khi có mạng trở lại.
-Sequence diagram và mô tả từng luồng (Hình~\ref{fig:seq-scan}
-đến~\ref{fig:seq-outbox}) ở Phụ lục~\ref{subsec:appendix-sequences}.
-Phần dưới chỉ mô tả luồng đồng bộ cấu hình từ core xuống edge, là luồng
-mới thêm ở M2.
+Luồng quan trọng nhất là quét QR và mở cổng. Kiosk kiểm tra chữ ký
+Ed25519, thời hạn, danh sách thu hồi và nonce đã dùng cục bộ. Khi còn kết
+nối, kiosk yêu cầu edge claim mã, chờ tối đa 800~ms; quá thời gian thì coi
+là mất kết nối và dùng kết quả xác minh cục bộ. Kiosk ghi sự kiện có
+\texttt{eventId} vào outbox rồi mới gửi lệnh mở cổng; ghi outbox thất bại
+thì không gửi lệnh mở. Sequence diagram của luồng này là
+Hình~\ref{fig:seq-scan} (Phụ lục); cách xử lý mất kết nối ở
+Mục~\ref{sec:issue-connection}.
+
+Ba luồng còn lại (sinh và kiểm tra QR động, gửi dữ liệu chấm công cho HR
+cuối tháng, đồng bộ outbox khi có mạng trở lại) có sequence diagram và mô
+tả ở Phụ lục~\ref{subsec:appendix-sequences}. Phần dưới mô tả luồng đồng
+bộ cấu hình từ core xuống edge, là luồng mới thêm ở M2.
 
 \subsubsection{Đồng bộ cấu hình từ core xuống edge}
 
@@ -178,9 +191,3 @@ dịch với \texttt{edge.config\_state}. Kiosk lấy dữ liệu này từ edge
 \texttt{GET /api/kiosk/keys} và \texttt{GET /api/kiosk/revocations}, lưu
 vào IndexedDB để dùng khi offline. Mỗi ảnh chụp là trạng thái đầy đủ,
 nên mất một message không làm edge lệch lâu: ảnh chụp kế tiếp sẽ sửa lại.
-
-\subsection{Mô hình dữ liệu}
-
-ERD (Hình~\ref{fig:erd}) và đối chiếu với schema PostgreSQL hiện thực ở
-M2 (schema \texttt{core} và \texttt{edge}, tách theo profile) nằm ở
-Phụ lục~\ref{subsec:appendix-data-model}.

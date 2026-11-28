@@ -2,14 +2,9 @@
 % Chuyển từ Mục 6 (06-logical-architecture.tex): mô hình miền, 4 sequence diagram, mô hình dữ liệu.
 \section{Chi tiết kiến trúc logic}\label{sec:appendix-logical}
 
-Phụ lục này giữ các sơ đồ chi tiết của Mục~\ref{sec:logical-architecture}:
-mô hình miền, bốn sequence diagram của các luồng chính và mô hình dữ liệu.
-
 \subsection{Mô hình miền (domain model)}\label{subsec:appendix-domain-model}
 
-Mô hình miền xác định các khái niệm nghiệp vụ chính và quan hệ giữa
-chúng, không phụ thuộc vào cách các lớp phần mềm hay bảng cơ sở dữ liệu
-được cài đặt. Employee gắn với Factory và có thể có tài khoản đăng nhập,
+Employee gắn với Factory và có thể có tài khoản đăng nhập,
 chứng danh QR cùng mã QR tạm. Factory quản lý các Gate Station; mỗi
 station xác định hướng làn và điều khiển một Turnstile. Các lượt quét
 được ghi thành Attendance Event gắn với nhân viên, trạm ghi nhận và ca
@@ -20,7 +15,7 @@ hoặc nhập bù. HR Batch gom dữ liệu của một kỳ và một nhà máy
 sang HR/Payroll; các lần gửi bổ sung được phân biệt bằng phiên bản lô.
 Audit Entry ghi nhận các thao tác cần truy vết. Các quan hệ và bội số
 trên hình là cơ sở để phát triển ERD ở
-Mục~\ref{subsec:appendix-data-model}. Các use case làm căn cứ gồm
+Phụ lục~\ref{subsec:appendix-data-model}. Các use case làm căn cứ gồm
 UC-01--UC-05, UC-10, UC-20--UC-23, UC-30, UC-31, UC-33--UC-35 và
 UC-40--UC-42; các quy tắc nghiệp vụ liên quan được nêu tại
 Mục~\ref{subsec:business-rules}.
@@ -73,7 +68,7 @@ batch bổ sung với phiên bản tiếp theo.
 \subsubsection{Đồng bộ outbox khi có mạng trở lại}
 
 Trong thời gian không kết nối được tới edge/server, kiosk tiếp tục lưu
-các sự kiện đã chấp nhận trên đĩa cục bộ. Khi kết nối phục hồi, kiosk
+các sự kiện đã chấp nhận trong IndexedDB. Khi kết nối phục hồi, kiosk
 lấy tối đa 100 sự kiện chưa được xác nhận theo thứ tự ghi và gửi kèm
 định danh thiết bị. Edge Service xác thực thiết bị, kiểm tra dữ liệu và
 lưu các \texttt{eventId} mới; sự kiện đã nhận trước đó không được tạo
@@ -87,8 +82,7 @@ hiện cùng QR được ghi nhận tại nhiều kiosk khi các sự kiện đ�
 
 \subsection{Mô hình dữ liệu}\label{subsec:appendix-data-model}
 
-ERD chuyển các khái niệm cần lưu trữ thành các bảng có khóa chính,
-khóa ngoại và ràng buộc quan hệ. Bảng \texttt{ATTENDANCE\_EVENT} lưu
+Bảng \texttt{ATTENDANCE\_EVENT} lưu
 thời điểm, hướng, kiosk và kết quả xử lý; \texttt{event\_id} là định
 danh duy nhất được dùng để chống trùng khi đồng bộ. Các bảng
 \texttt{EMPLOYEE}, \texttt{USER\_ACCOUNT}, \texttt{QR\_CREDENTIAL} và
@@ -101,8 +95,7 @@ hoặc yêu cầu duyệt nhập bù chấm công.
 \texttt{HR\_BATCH} cùng \texttt{HR\_BATCH\_ITEM} liên kết batch gửi
 với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung. Bảng
 \texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin
-thay đổi; nhật ký chỉ được ghi thêm theo BR-15. ERD là mô hình dữ liệu
-logic dùng để thống nhất cấu trúc và quan hệ trước khi triển khai schema.
+thay đổi; nhật ký chỉ được ghi thêm theo BR-15.
 
 Schema hiện thực ở M2 chỉ gồm phần phục vụ module ghi nhận sự kiện và
 được tách theo profile. Schema \texttt{core} có \texttt{employee},
