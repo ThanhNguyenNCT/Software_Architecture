@@ -1,13 +1,14 @@
 % =============================================================================
-% MỤC 10 — TRUY VẾT YÊU CẦU                          Phụ trách: TV2 + TV3
+% MỤC 10 — TRUY VẾT YÊU CẦU    Tác giả gốc: TV2 + TV3; TV1 rút gọn 29/11/2026
 % Task: T28, T29  ·  Hạn: 21/10 (G3)  ·  ~2 trang
 % Rút gọn 29/11/2026 (TV1, theo yêu cầu biên tập)
 % =============================================================================
-\section{Truy vết yêu cầu}
-\label{subsec:nfr-architecture-mechanisms}
+\section{Truy vết yêu cầu phi chức năng}
+\label{sec:traceability}\label{subsec:nfr-architecture-mechanisms}
 
-Bảng~\ref{tab:nfr-mechanism} nối mỗi yêu cầu phi chức năng ở Mục~3 với cơ
-chế kiến trúc đáp ứng nó, ADR ghi quyết định đó (Mục~\ref{sec:adr}) và
+Bảng~\ref{tab:nfr-mechanism} nối sáu NFR chính ở Mục~3 (NFR-AUD-01 gộp
+trong dòng NFR-AUTH-01; NFR-LOAD-01, NFR-LOAD-02 và NFR-CAP-01 là điều kiện
+đo của NFR-PER-01) với cơ chế kiến trúc đáp ứng nó, ADR ghi quyết định đó (Mục~\ref{sec:adr}) và
 cách kiểm chứng. Ba NFR đầu thuộc module đã hiện thực nên có số liệu đo ở
 M2; số liệu chi tiết ở Mục~\ref{sec:implementation}. Ba NFR sau mới ở mức
 thiết kế, cột cuối ghi cách sẽ kiểm.
@@ -26,9 +27,8 @@ thiết kế, cột cuối ghi cách sẽ kiểm.
     hoạt động, kiosk claim mã ở edge và gọi cổng xoay trong LAN. Mỗi nhà
     máy có edge server riêng nên đường quét không phụ thuộc WAN. &
     ADR-01, 03, 04, 06 &
-    T50 (k6 gọi thẳng edge trên một laptop): p95 cao nhất của
-    \texttt{scan-claims} là 14~ms qua S1--S4, 0\% request lỗi. Ngưỡng
-    800~ms chỉ áp cho \texttt{scan-claims}. Thời gian toàn lượt quét
+    T50 (k6 gọi thẳng edge \texttt{scan-claims} trên một laptop): p95 cao
+    nhất trong S1--S4 là 14~ms (ngưỡng 800~ms), 0\% request lỗi. Thời gian toàn lượt quét
     (QA-01, $\le$ 2~giây) chưa đo, theo dõi ở issue \#112. \\ \hline
   NFR-DUR-01 Độ bền dữ liệu &
     Sự kiện ghi vào outbox ở kiosk và ở edge trước khi gửi, kèm
