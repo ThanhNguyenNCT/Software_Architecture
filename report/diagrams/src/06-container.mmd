@@ -7,9 +7,9 @@ flowchart LR
   admin["System Administrator"]
   executive["Executive Management"]
 
-  subgraph central["Central site: Core Service (Spring Boot, profile core)"]
+  subgraph central["Central site"]
     portal["Web Portal<br/>React + TypeScript<br/>login, dynamic QR, reports*, admin*"]
-    core["Core Service<br/>identity, qr issuance, attendance consumer,<br/>edgesync publisher, audit, reporting*"]
+    core["Core Service<br/>identity, qr issuance, attendance consumer,<br/>edgesync publisher, kiosk revoke API,<br/>audit, reporting*"]
     centralDb[("PostgreSQL<br/>schema core")]
     hrAdapter["HR Integration Adapter*<br/>monthly batch, retry, pull API"]
   end
@@ -17,7 +17,7 @@ flowchart LR
   mq{{"RabbitMQ<br/>tmc.attendance: events, edge to core<br/>tmc.edge-config: snapshot, core to edge"}}
 
   subgraph factory["Each factory: Edge Service (same codebase, profile edge)"]
-    edge["Edge Service<br/>gate: kiosk API, scan claim, kiosk revoke<br/>attendance: event store + outbox<br/>edgesync applier"]
+    edge["Edge Service<br/>gate: kiosk API, scan claim, revocation replica<br/>attendance: event store + outbox<br/>edgesync applier"]
     edgeDb[("PostgreSQL<br/>schema edge")]
     kiosk["Gate Kiosk PWA<br/>React + TypeScript<br/>local Ed25519 verify, IndexedDB outbox,<br/>Turnstile Gateway"]
   end
@@ -29,7 +29,7 @@ flowchart LR
   supervisor -->|"team attendance*"| portal
   hrStaff -->|"reconcile, export*"| portal
   guard -->|"gate monitoring*"| portal
-  admin -->|"kiosk revoke, config"| portal
+  admin -->|"kiosk revoke, config*"| portal
   executive -->|"dashboards*"| portal
 
   portal -->|"REST, session + CSRF"| core

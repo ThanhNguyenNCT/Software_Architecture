@@ -400,8 +400,10 @@ Bốn điều kiện kiểm chứng đặt ra ở M1 đã có kết quả như s
       (T50, Bảng~\ref{tab:impl-t50}): \texttt{scan-claims} có p95 dưới 15 ms
       ở mọi kịch bản, so với ngân sách 800 ms, không có lỗi; lô
       \texttt{events:batch} một sự kiện có p95 7,5--13 ms. Xác minh QR chạy
-      cục bộ trên kiosk nên không phụ thuộc WAN. Thời gian đầu-cuối đo trên
-      điện thoại thật được ghi ở Mục~\ref{sec:implementation}.
+      cục bộ trên kiosk nên không phụ thuộc WAN. Mốc 2 s của cả lượt quét
+      (gồm xác minh cục bộ, ghi IndexedDB, mở cổng) chưa được đo trên thiết
+      bị thật ở M2 (Mục~\ref{subsubsec:impl-t50}), nên QA-01 mới được kiểm
+      chứng ở phần server.
     \item \textbf{Tính toàn vẹn dữ liệu khi mất và khôi phục kết nối
       (QA-02).} Kiểm thử mất kết nối chạy thật (T48,
       Bảng~\ref{tab:impl-t48}): năm kịch bản L0--L4 gồm dừng backend,
@@ -417,8 +419,9 @@ Bốn điều kiện kiểm chứng đặt ra ở M1 đã có kết quả như s
       điều kiện này mới được kiểm chứng một phần.
 \end{itemize}
 
-Ngoài ra, kiểm thử bảo mật T49 (Mục~\ref{subsubsec:impl-t49}) đạt 13/14 ca;
-ca còn lại là phát hiện F1, được ghi là giới hạn đã biết. Kết quả trên không
+Ngoài ra, kiểm thử bảo mật T49 (Mục~\ref{subsubsec:impl-t49}) đạt 17/18 ca
+(C1--C14, W1--W4); ca C12 không đạt là phát hiện F1, được ghi là giới hạn
+đã biết. Kết quả trên không
 cho thấy cần đổi kiểu kiến trúc: các đặc tính chọn Service-based
 Architecture (độ trễ thấp ở cổng, chịu lỗi khi mất kết nối, chi phí vận hành
 thấp) đều giữ được trong bản hiện thực. Quyết định chính thức và phần cập

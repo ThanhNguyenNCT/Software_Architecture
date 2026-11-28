@@ -118,12 +118,15 @@ gọi cổng trong mã nguồn.
     \begin{itemize}
       \item QA-01: đo tải phía server (T50), \texttt{scan-claims} có p95
         dưới 15 ms so với ngân sách 800 ms, không có lỗi; xác minh QR chạy
-        cục bộ trên kiosk.
+        cục bộ trên kiosk. Mốc 2 s của cả lượt quét trên thiết bị thật chưa
+        được đo ở M2.
       \item QA-02: kiểm thử mất kết nối chạy thật (T48), năm kịch bản
         L0--L4 cho 0 sự kiện mất và 0 sự kiện trùng, không có message vào
         dead-letter queue.
-      \item QA-03, QA-04: kiểm thử bảo mật (T49) đạt 13/14 ca; ca còn lại
+      \item QA-03: kiểm thử bảo mật (T49) đạt 17/18 ca; ca C12 không đạt
         là phát hiện F1, ghi là giới hạn đã biết.
+      \item QA-04: mới kiểm một phần (thu hồi kiosk và nhân viên ở các ca
+        C8, C9, W1; audit cho C6, C7), chưa kiểm RBAC đầy đủ.
       \item QA-05: tích hợp HR/Payroll chưa hiện thực ở M2 nên chưa kiểm
         chứng; Turnstile được tích hợp qua mock trong LAN.
     \end{itemize}

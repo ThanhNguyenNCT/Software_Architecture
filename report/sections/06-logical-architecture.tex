@@ -156,12 +156,13 @@ Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module})
   QR issuance & core & \texttt{qr} & \texttt{QrController} (\texttt{GET /api/qr/current}), \texttt{IssueQrCode}, \texttt{Ed25519QrSigner}, \texttt{CoreSigningKeyCatalog} \\ \hline
   Attendance consumer & core & \texttt{attendance} & \texttt{AttendanceEventListener}, \texttt{RecordAttendance}, \texttt{JdbcAttendanceLedger} \\ \hline
   Audit log & core & \texttt{audit} & \texttt{AuditLog} \\ \hline
-  Configuration snapshot publisher & core & \texttt{edgesync} & \texttt{EdgeConfigPublisher} và các \texttt{EdgeConfigContributor} \\ \hline
+  Configuration snapshot publisher & core & \texttt{edgesync}, \texttt{qr}, \texttt{gate}, \texttt{identity} & \texttt{EdgeConfigPublisher} và các \texttt{EdgeConfigContributor} \\ \hline
   Device API (kiosk REST API) & edge & \texttt{gate}, \texttt{qr}, \texttt{attendance} & \texttt{KioskApiKeyFilter}, \texttt{KioskDeviceController}, \texttt{KioskKeysController}, \texttt{KioskEventsController} \\ \hline
-  Gate và scan claim & edge & \texttt{gate} & \texttt{ScanClaimService}, \texttt{RevocationService}, \texttt{AdminKioskController} \\ \hline
+  Kiosk admin (thu hồi kiosk) & core & \texttt{gate} & \texttt{AdminKioskController}, \texttt{KioskAdminService}, \texttt{KioskContributor} \\ \hline
+  Gate và scan claim & edge & \texttt{gate} & \texttt{ScanClaimService}, \texttt{RevocationService} \\ \hline
   QR verification & edge & \texttt{qr} & \texttt{VerifyQrCode}, \texttt{QrVerifier}, \texttt{EdgePublicKeySet} \\ \hline
   Event processor (intake, outbox) & edge & \texttt{attendance} & \texttt{IngestEventBatch}, \texttt{JdbcEventStore}, \texttt{RelayOutbox}, \texttt{OutboxRelayJob}, \texttt{RabbitEventPublisher} \\ \hline
-  Configuration snapshot applier & edge & \texttt{edgesync} & \texttt{EdgeConfigListener}, \texttt{PublicKeyReplica}, \texttt{GateConfigReplica} \\ \hline
+  Configuration snapshot applier & edge & \texttt{edgesync}, \texttt{qr}, \texttt{gate} & \texttt{EdgeConfigListener}, \texttt{PublicKeyReplica}, \texttt{GateConfigReplica} \\ \hline
   Scan workflow & kiosk & \texttt{src/scan} & điều phối một lượt quét, claim, fail-open \\ \hline
   Local QR verifier & kiosk & \texttt{src/qr} & phân tích QR v1, xác minh Ed25519, kiểm tra time step \\ \hline
   IndexedDB outbox & kiosk & \texttt{src/outbox} & lưu sự kiện, nonce, cấu hình; đồng bộ batch \\ \hline
@@ -243,7 +244,7 @@ khởi động, sau mỗi giao dịch làm đổi cấu hình (sự kiện
 Phía edge, \texttt{EdgeConfigListener} chỉ áp ảnh chụp khi edge chưa có
 bản nào, khi \texttt{epoch} đổi (database core được tạo lại), hoặc khi
 cùng epoch và \texttt{version} lớn hơn bản đang giữ; bản cũ hoặc lặp lại
-bị bỏ qua. Các applier ghi đè \texttt{edge.public\_key},
+bị bỏ qua. Các applier đồng bộ \texttt{edge.public\_key},
 \texttt{edge.kiosk} và \texttt{edge.revoked\_employee} trong cùng giao
 dịch với \texttt{edge.config\_state}. Kiosk lấy dữ liệu này từ edge qua
 \texttt{GET /api/kiosk/keys} và \texttt{GET /api/kiosk/revocations}, lưu
