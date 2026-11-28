@@ -57,6 +57,21 @@ afterEach(() => {
 });
 
 describe('startQrCamera', () => {
+  it('uses the rear camera by default and the front camera when facing is user (?cam=front)', async () => {
+    const { video } = setupCamera();
+    const getUserMedia = vi.mocked(navigator.mediaDevices.getUserMedia);
+
+    const stopRear = await startQrCamera({ video, onCode: () => true });
+    stopRear();
+    const stopFront = await startQrCamera({ video, onCode: () => true, facing: 'user' });
+    stopFront();
+
+    const facing = getUserMedia.mock.calls.map(
+      ([constraints]) => ((constraints as MediaStreamConstraints).video as MediaTrackConstraints).facingMode,
+    );
+    expect(facing).toEqual([{ ideal: 'environment' }, { ideal: 'user' }]);
+  });
+
   it('retries B on the next frame when onCode rejected it while A was being processed', async () => {
     const { video, nextFrame } = setupCamera();
     const busy = { current: false };

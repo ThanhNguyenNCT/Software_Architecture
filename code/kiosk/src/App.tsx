@@ -7,11 +7,18 @@ import {
   CircleAlert,
   Loader2,
   ShieldCheck,
+  Sun,
   Wifi,
   WifiOff,
 } from "lucide-react";
 
 import { startQrCamera } from "./camera/qrCamera";
+import {
+  createScreenWakeLock,
+  parseKioskParams,
+  type KioskParamsError,
+  type WakeLockState,
+} from "./device";
 import { parseQrCode } from "./qr";
 import {
   RECENT_GRANT_GUARD_MS,
@@ -115,6 +122,36 @@ function getErrorText(error: unknown, fallback: string): string {
   return getDenialMessage(message);
 }
 
+// ?kioskId= và ?cam= (DESIGN-SYSTEM.md §6.1). Đọc một lần lúc tải trang; ?kioskId= phải khớp VITE_KIOSK_ID.
+// Placeholder của .env.example coi như chưa cấu hình mã trạm.
+const BUILD_KIOSK_ID =
+  import.meta.env.VITE_KIOSK_ID?.trim() === "YOUR_KIOSK_ID" ? undefined : import.meta.env.VITE_KIOSK_ID;
+const KIOSK_PARAMS = parseKioskParams(window.location.search, BUILD_KIOSK_ID);
+
+function getKioskParamsErrorText(reason: KioskParamsError): string {
+  switch (reason) {
+    case "kiosk-id-missing":
+      return "Thiếu mã trạm: thêm ?kioskId= vào địa chỉ hoặc đặt VITE_KIOSK_ID khi build.";
+    case "kiosk-id-invalid":
+      return "Mã trạm trong ?kioskId= không hợp lệ (chỉ gồm chữ, số, - và _, tối đa 64 ký tự).";
+    case "kiosk-id-mismatch":
+      return `?kioskId= không khớp trạm của bản build (${BUILD_KIOSK_ID?.trim() ?? ""}). Mở đúng địa chỉ của trạm này.`;
+  }
+}
+
+function getWakeLockText(state: WakeLockState): string | null {
+  switch (state) {
+    case "active":
+      return "Màn hình luôn sáng";
+    case "denied":
+      return "Không giữ được màn hình sáng";
+    case "unsupported":
+      return "Trình duyệt không hỗ trợ giữ màn hình sáng";
+    default:
+      return null;
+  }
+}
+
 export default function App() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stopCameraRef = useRef<(() => void) | null>(null);
@@ -135,6 +172,24 @@ export default function App() {
   const [error, setError] = useState("");
   const [scanMessage, setScanMessage] = useState<ScanMessage | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [wakeLockState, setWakeLockState] = useState<WakeLockState>("idle");
+
+  // Giữ màn hình sáng khi camera đang quét; nhả khóa khi tắt camera hoặc rời trang.
+  useEffect(() => {
+    if (!cameraRunning) return;
+    let cancelled = false;
+    const wakeLock = createScreenWakeLock();
+    const unsubscribe = wakeLock.subscribe(setWakeLockState);
+    void wakeLock.start().then((state) => {
+      if (!cancelled) setWakeLockState(state);
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      void wakeLock.stop();
+      setWakeLockState("idle");
+    };
+  }, [cameraRunning]);
 
   const stopCamera = useCallback(() => {
     stopCameraRef.current?.();
@@ -260,20 +315,21 @@ export default function App() {
       try {
         const kioskKey = import.meta.env.VITE_KIOSK_KEY?.trim() ?? "";
         const gateId = import.meta.env.VITE_GATE_ID?.trim() ?? "";
-        const kioskId = import.meta.env.VITE_KIOSK_ID?.trim() ?? "";
+        if (!KIOSK_PARAMS.ok) {
+          throw new Error(getKioskParamsErrorText(KIOSK_PARAMS.reason));
+        }
+        const kioskId = KIOSK_PARAMS.kioskId;
         const directionValue =
           import.meta.env.VITE_DIRECTION?.trim() ?? "IN";
 
         if (
           !kioskKey ||
           !gateId ||
-          !kioskId ||
           kioskKey === "YOUR_KIOSK_KEY" ||
-          gateId === "YOUR_GATE_ID" ||
-          kioskId === "YOUR_KIOSK_ID"
+          gateId === "YOUR_GATE_ID"
         ) {
           throw new Error(
-            "Thiếu cấu hình VITE_KIOSK_KEY, VITE_GATE_ID hoặc VITE_KIOSK_ID trong .env.local.",
+            "Thiếu cấu hình VITE_KIOSK_KEY hoặc VITE_GATE_ID trong .env.local.",
           );
         }
 
@@ -486,6 +542,8 @@ export default function App() {
 
         onCode: handleCode,
 
+        facing: KIOSK_PARAMS.facing,
+
         onError: (err) => {
           setError(getErrorText(err, "Không thể đọc mã QR. Vui lòng thử lại."));
         },
@@ -526,7 +584,8 @@ export default function App() {
     }
   };
 
-  const kioskId = import.meta.env.VITE_KIOSK_ID?.trim() || "Kiosk";
+  const kioskId = KIOSK_PARAMS.ok ? KIOSK_PARAMS.kioskId : "?";
+  const wakeLockText = cameraRunning ? getWakeLockText(wakeLockState) : null;
 
   return (
     <main className="min-h-screen bg-bg px-4 py-4 text-fg sm:px-6 lg:px-8">
@@ -554,6 +613,18 @@ export default function App() {
             <span className="rounded-full border border-line bg-surface px-3 py-2">
               {outboxCount} sự kiện chờ gửi
             </span>
+            {wakeLockText && (
+              <span
+                className={`flex items-center gap-2 rounded-full border px-3 py-2 ${
+                  wakeLockState === "active"
+                    ? "border-line bg-surface"
+                    : "border-warn/30 bg-warn-soft text-warn"
+                }`}
+              >
+                <Sun className="h-4 w-4" aria-hidden="true" />
+                {wakeLockText}
+              </span>
+            )}
           </div>
         </header>
 
@@ -587,6 +658,9 @@ export default function App() {
                   <p className="text-sm">Camera sẽ hiển thị tại đây</p>
                 </div>
               )}
+              <span className="pointer-events-none absolute right-3 top-3 z-10 rounded bg-black/70 px-2 py-1 text-xs text-white">
+                {KIOSK_PARAMS.facing === "user" ? "Camera trước" : "Camera sau"}
+              </span>
               <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-white/70">
                 <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-xs text-white">
                   Đặt mã QR vào giữa khung

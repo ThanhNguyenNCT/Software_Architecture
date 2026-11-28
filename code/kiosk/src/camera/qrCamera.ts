@@ -5,6 +5,8 @@ export interface QrCameraOptions {
   video: HTMLVideoElement;
   onCode: (code: string) => boolean;
   onError?: (error: Error) => void;
+  /** Camera sau (`environment`, mặc định) hoặc trước (`user`), lấy từ `?cam=`. */
+  facing?: "environment" | "user";
 }
 
 // Chờ QR biến mất ít nhất 5 giây trước khi cho phép đọc lại cùng mã.
@@ -14,6 +16,7 @@ export async function startQrCamera({
   video,
   onCode,
   onError,
+  facing = "environment",
 }: QrCameraOptions): Promise<() => void> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Trình duyệt không hỗ trợ truy cập camera.");
@@ -22,7 +25,7 @@ export async function startQrCamera({
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: {
-      facingMode: { ideal: "environment" },
+      facingMode: { ideal: facing },
       width: { ideal: 1280 },
       height: { ideal: 720 },
     },
