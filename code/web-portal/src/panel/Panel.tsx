@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   FAILURE_MAX_PERCENT,
   LATENCY_MAX_MS,
@@ -20,10 +20,13 @@ import './panel.css'
 // Đọc dữ liệu thật: SSE /gates/stream và /gates/config của turnstile-mock, /actuator/health của backend.
 
 const HEALTH_POLL_MS = 3000
+const HEALTH_TIMEOUT_MS = 2500
+const SSE_RETRY_MS = 3000
 const DEFAULT_CONFIG: GateConfig = { latencyMs: 120, failureRate: 0 }
+const SLIDER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 const SSE_EVENTS = ['gate-opened', 'gate-rejected', 'gate-unavailable', 'kiosk-heartbeat'] as const
 
-type BackendState = 'unknown' | 'running' | 'stopped'
+type BackendState = 'unknown' | 'running' | 'unhealthy' | 'stopped'
 type Message = { text: string; kind: 'info' | 'ok' | 'bad' } | null
 
 function useNow(intervalMs: number) {
@@ -42,8 +45,12 @@ function BackendCard() {
     let cancelled = false
     async function check() {
       try {
-        const res = await fetch('/actuator/health', { cache: 'no-store' })
-        if (!cancelled) setState(res.ok ? 'running' : 'stopped')
+        const res = await fetch('/actuator/health', {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+        })
+        // 503 = backend chạy nhưng health DOWN (ví dụ mất DB); 502/504 từ proxy = container đã dừng.
+        if (!cancelled) setState(res.ok ? 'running' : res.status === 503 ? 'unhealthy' : 'stopped')
       } catch {
         if (!cancelled) setState('stopped')
       }
@@ -56,13 +63,16 @@ function BackendCard() {
     }
   }, [])
 
-  const running = state === 'running'
+  const running = state === 'running' || state === 'unhealthy'
+  const tone = state === 'unknown' ? 'muted' : state === 'running' ? 'ok' : state === 'unhealthy' ? 'warn' : 'bad'
+  const label =
+    state === 'unknown' ? 'Đang kiểm tra…' : state === 'running' ? 'Đang chạy' : state === 'unhealthy' ? 'Đang chạy, health DOWN' : 'Đã dừng'
   return (
     <section className="pn-card" aria-labelledby="pn-backend">
       <h2 id="pn-backend" className="pn-card-title">Máy chủ backend</h2>
-      <p className="pn-status" data-tone={state === 'unknown' ? 'muted' : running ? 'ok' : 'bad'}>
+      <p className="pn-status" data-tone={tone}>
         <span className="pn-dot" aria-hidden="true" />
-        {state === 'unknown' ? 'Đang kiểm tra…' : running ? 'Đang chạy' : 'Đã dừng'}
+        {label}
       </p>
       <code className="pn-code">{running ? 'docker compose stop backend' : 'docker compose start backend'}</code>
       <p className="pn-help">
@@ -78,6 +88,8 @@ function GateConfigCard() {
   const [applied, setApplied] = useState<GateConfig | null>(null)
   const [message, setMessage] = useState<Message>(null)
   const pending = useRef(false)
+  const appliedRef = useRef<GateConfig | null>(null)
+  const wanted = useRef<GateConfig | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -91,6 +103,7 @@ function GateConfigCard() {
         const v = fromGateConfig(cfg)
         setLatencyMs(v.latencyMs)
         setFailurePercent(v.failurePercent)
+        appliedRef.current = cfg
         setApplied(cfg)
       })
       .catch(() => {
@@ -101,32 +114,47 @@ function GateConfigCard() {
     }
   }, [])
 
+  // Chỉ một PUT chạy cùng lúc; yêu cầu đến trong lúc chờ được giữ lại và gửi sau, không bị bỏ.
   const commit = useCallback(async (cfg: GateConfig) => {
+    wanted.current = cfg
     if (pending.current) return
     pending.current = true
-    setMessage({ text: 'Đang áp dụng…', kind: 'info' })
     try {
-      const res = await fetch('/gates/config', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cfg),
-      })
-      if (res.status === 204) {
-        setApplied(cfg)
-        setMessage({ text: 'Đã áp dụng.', kind: 'ok' })
-      } else {
-        const problem = (await res.json().catch(() => null)) as { detail?: string } | null
-        setMessage({ text: `Lỗi ${res.status}: ${problem?.detail ?? 'không rõ'}`, kind: 'bad' })
+      while (wanted.current) {
+        const next = wanted.current
+        wanted.current = null
+        const cur = appliedRef.current
+        if (cur && cur.latencyMs === next.latencyMs && cur.failureRate === next.failureRate) continue
+        setMessage({ text: 'Đang áp dụng…', kind: 'info' })
+        try {
+          const res = await fetch('/gates/config', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(next),
+          })
+          if (res.status === 204) {
+            appliedRef.current = next
+            setApplied(next)
+            setMessage({ text: 'Đã áp dụng.', kind: 'ok' })
+          } else {
+            const problem = (await res.json().catch(() => null)) as { detail?: string } | null
+            setMessage({ text: `Lỗi ${res.status}: ${problem?.detail ?? 'không rõ'}`, kind: 'bad' })
+          }
+        } catch {
+          setMessage({ text: 'Không gọi được turnstile-mock.', kind: 'bad' })
+        }
       }
-    } catch {
-      setMessage({ text: 'Không gọi được turnstile-mock.', kind: 'bad' })
     } finally {
       pending.current = false
     }
   }, [])
 
-  // Gửi PUT khi thả slider (chuột, cảm ứng, phím), không gửi mỗi lần kéo.
+  // Gửi PUT khi thả slider (chuột, cảm ứng) hoặc khi đổi giá trị bằng phím mũi tên/Page/Home/End,
+  // không gửi mỗi lần kéo. Giá trị không đổi so với mock thì commit() bỏ qua.
   const commitCurrent = () => void commit(toGateConfig(latencyMs, failurePercent))
+  const commitOnKey = (e: KeyboardEvent) => {
+    if (SLIDER_KEYS.has(e.key)) commitCurrent()
+  }
 
   return (
     <section className="pn-card" aria-labelledby="pn-gate">
@@ -144,7 +172,7 @@ function GateConfigCard() {
           value={latencyMs}
           onChange={(e) => setLatencyMs(Number(e.target.value))}
           onPointerUp={commitCurrent}
-          onKeyUp={commitCurrent}
+          onKeyUp={commitOnKey}
         />
       </label>
       <label className="pn-slider">
@@ -160,7 +188,7 @@ function GateConfigCard() {
           value={failurePercent}
           onChange={(e) => setFailurePercent(Number(e.target.value))}
           onPointerUp={commitCurrent}
-          onKeyUp={commitCurrent}
+          onKeyUp={commitOnKey}
         />
       </label>
       <div className="pn-row">
@@ -301,31 +329,45 @@ export default function Panel() {
 
   useEffect(() => {
     document.title = 'TMC · Bảng điều khiển demo'
-    const source = new EventSource('/gates/stream')
-    source.onopen = () => setSse('open')
-    source.onerror = () => setSse('error')
-    const handlers = SSE_EVENTS.map((name) => {
-      const handler = (e: MessageEvent<string>) => {
-        let data: unknown
-        try {
-          data = JSON.parse(e.data)
-        } catch {
-          return
-        }
-        if (name === 'kiosk-heartbeat') {
-          kiosksRef.current = applyHeartbeat(kiosksRef.current, data, Date.now())
-          setKiosks(kiosksRef.current)
-          return
-        }
-        const offline = anyKioskOffline(kiosksRef.current, Date.now())
-        setRows((prev) => pushEventRow(prev, toEventRow(name, data, offline)))
+    const handle = (name: (typeof SSE_EVENTS)[number], e: MessageEvent<string>) => {
+      let data: unknown
+      try {
+        data = JSON.parse(e.data)
+      } catch {
+        return
       }
-      source.addEventListener(name, handler)
-      return [name, handler] as const
-    })
+      if (name === 'kiosk-heartbeat') {
+        kiosksRef.current = applyHeartbeat(kiosksRef.current, data, Date.now())
+        setKiosks(kiosksRef.current)
+        return
+      }
+      const offline = anyKioskOffline(kiosksRef.current, Date.now())
+      setRows((prev) => pushEventRow(prev, toEventRow(name, data, offline)))
+    }
+
+    // EventSource tự nối lại khi rớt mạng, nhưng đóng hẳn nếu lần nối lại nhận lỗi HTTP (mock dừng → proxy trả 502).
+    // Khi đó tự tạo EventSource mới sau SSE_RETRY_MS, giống trang cổng của turnstile-mock.
+    let source: EventSource | null = null
+    let retry: number | undefined
+    let disposed = false
+    const connect = () => {
+      const es = new EventSource('/gates/stream')
+      source = es
+      es.onopen = () => setSse('open')
+      es.onerror = () => {
+        setSse('error')
+        if (es.readyState === EventSource.CLOSED && !disposed) {
+          es.close()
+          retry = window.setTimeout(connect, SSE_RETRY_MS)
+        }
+      }
+      SSE_EVENTS.forEach((name) => es.addEventListener(name, (e) => handle(name, e as MessageEvent<string>)))
+    }
+    connect()
     return () => {
-      handlers.forEach(([name, handler]) => source.removeEventListener(name, handler))
-      source.close()
+      disposed = true
+      window.clearTimeout(retry)
+      source?.close()
     }
   }, [])
 
