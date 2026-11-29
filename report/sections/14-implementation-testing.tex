@@ -143,6 +143,7 @@ ngày 28/11/2026; kiểm thử mất kết nối chạy ngày 17/11 và 28/11, �
   Mất kết nối & 8 test tự động (7 Vitest, 1 JUnit) cho từng điểm đứt; chạy thật trên Docker Compose các kịch bản dừng backend khi đang quét, dừng RabbitMQ, \dots{} (710 sự kiện); 6 lượt quét offline trên điện thoại & 0 sự kiện mất, 0 trùng ở mọi kịch bản; không có message nào vào dead-letter queue \\ \hline
   Bảo mật QR & 23 test Vitest, 10 test JUnit; 18 ca tấn công; 4 ca dùng ảnh chụp màn hình QR quét vào kiosk trên điện thoại & 17/18 ca đạt, ca giả giờ quét không đạt (lỗi F1); 4 ca dùng ảnh chụp màn hình đều bị chặn \\ \hline
   Đo tải & k6 gọi Device API của edge: chạy khói, rồi 800 lượt mỗi nhà máy trong 30 phút (đúng đề) và dồn trong 5 phút (gấp 6 lần) & \texttt{scan-claims} p95 cao nhất 14 ms (ngưỡng 800 ms); 0 request lỗi, 0 sự kiện mất \\ \hline
+  End-to-end (Playwright) & 14 kịch bản trên Docker Compose, kiosk quét bằng camera giả: UC-01, UC-04, UC-05, UC-10, UC-13, UC-20, các kịch bản mất kết nối, bảo mật QR, đo QA-01 & 14/14 đạt; QA-01 p95 311 ms (ngưỡng 2 s) \\ \hline
 \end{xltabular}}
 
 Test bỏ qua nằm trong \texttt{QrSecurityTests}:
@@ -151,13 +152,40 @@ Test bỏ qua nằm trong \texttt{QrSecurityTests}:
 Mục~\ref{subsec:issue2-risks}). Rủi ro R1, R2 và các rủi ro khác của mã QR
 cũng nêu ở mục đó.
 
-Phép đo tải chỉ đo phần server. Mốc 2 s của cả lượt quét trên kiosk (QA-01)
-chưa được đo. Bên tạo tải và hệ thống chạy chung một
+Phép đo tải chỉ đo phần server. Cả lượt quét trên kiosk (QA-01) được đo bằng bộ
+end-to-end ở \texttt{code/e2e}: tính từ lúc kiosk nhận mã tới lúc hiện kết quả,
+30 lượt có p50 290 ms, p95 311 ms, max 326 ms, đã gồm 120 ms trễ của mock cổng.
+Số này đo trên laptop, một kiosk quét lần lượt, không có tải đồng thời, nên vế
+tải 800 lượt mỗi nhà máy của QA-01 chưa được kiểm cùng lúc. Khi chạy lại kịch bản khói trên máy khác ngay sau khi bật backend, vài lượt
+đầu có max lên 798 ms, nên trước buổi
+demo cần quét vài lượt khởi động. Bên tạo tải và hệ thống chạy chung một
 laptop, nên số liệu chỉ cho thấy thiết kế đủ sức ở tải đề bài và gấp 6 lần,
 chưa phải dung lượng tối đa.
 
 \subsection{Ảnh demo}\label{subsec:impl-screens}
 
-\todo{Chèn ảnh buổi chạy thử 28/11 (thư mục Drive chung)}
+Hình~\ref{fig:impl-demo} lấy từ lượt chạy end-to-end ngày 28/11/2026. Trình
+duyệt Chromium chạy trên laptop, đóng vai điện thoại nhân viên và kiosk; camera
+của kiosk được thay bằng khung hình vẽ đúng mã QR mà web-portal đang hiện, nên
+kiosk vẫn đi qua các bước thật: đọc mã, xác minh chữ ký, ghi outbox, mở cổng.
 
-\placeholderfig{Ảnh demo: điện thoại hiện QR, kiosk quét, cổng 3D mở}{fig:impl-demo}
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.27\textwidth}\centering
+    \includegraphics[height=6cm]{demo/portal-qr.png}\\[2pt]
+    {\small (a) Web-portal hiện mã QR}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.70\textwidth}\centering
+    \includegraphics[height=6cm]{demo/kiosk-thanh-cong.png}\\[2pt]
+    {\small (b) Kiosk xác minh xong, cho qua}
+  \end{minipage}\\[8pt]
+  \begin{minipage}[b]{0.38\textwidth}\centering
+    \includegraphics[width=\linewidth]{demo/cong-mo.png}\\[2pt]
+    {\small (c) Cổng mô phỏng mở}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.58\textwidth}\centering
+    \includegraphics[width=\linewidth]{demo/kiosk-offline.png}\\[2pt]
+    {\small (d) Backend dừng: kiosk vẫn cho qua, 3 sự kiện chờ gửi}
+  \end{minipage}
+  \caption{Ảnh demo: luồng quét có mạng (a--c) và khi mất kết nối với backend (d)}\label{fig:impl-demo}
+\end{figure}
