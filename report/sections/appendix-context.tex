@@ -2,7 +2,9 @@
 % Chi tiết Mục 1 (TV1): stakeholder, quyền của actor, giả định và ràng buộc.
 \section{Chi tiết bối cảnh hệ thống}\label{sec:appendix-context}
 
-Phụ lục này giữ các bảng chi tiết của Mục~1: stakeholder, quyền của
+Phụ lục này giữ các bảng chi tiết cho
+Mục~\ref{subsec:stakeholders-actors}, \ref{subsec:external-systems}
+và~\ref{subsec:assumptions-summary}: stakeholder, quyền của
 từng actor, yêu cầu tích hợp với hệ thống bên ngoài, giả định thiết kế
 GT-xx và ràng buộc RB-xx.
 
@@ -24,7 +26,7 @@ GT-xx và ràng buộc RB-xx.
     Đội bảo vệ & Cổng chạy ổn định; xử lý được trường hợp ngoại lệ. & Có quy trình mở cổng thủ công; cảnh báo khi kiosk hoặc cổng lỗi. \\ \hline
     Bộ phận IT của TMC & Triển khai, sao lưu, giám sát, xử lý sự cố. & Chạy được trên máy chủ nội bộ tại mỗi nhà máy; có log và giám sát. \\ \hline
     Đơn vị cung cấp HR/Payroll và hệ thống cổng xoay & Tích hợp đúng hợp đồng API, không phải sửa hệ thống của họ. & Hệ thống mới theo API sẵn có; phải chịu được lỗi và timeout từ phía họ. \\ \hline
-    Cơ quan quản lý nhà nước về bảo vệ dữ liệu cá nhân & Doanh nghiệp xử lý dữ liệu cá nhân của người lao động đúng luật. & Thu thập tối thiểu, phân quyền, audit, chính sách lưu trữ (chi tiết ở Mục~3). \\ \hline
+    Cơ quan quản lý nhà nước về bảo vệ dữ liệu cá nhân & Doanh nghiệp xử lý dữ liệu cá nhân của người lao động đúng luật. & Thu thập tối thiểu, phân quyền, audit, chính sách lưu trữ (chi tiết ở Mục~\ref{subsec:personal-data-compliance}). \\ \hline
   \end{tabularx}
 \end{table}
 
@@ -108,7 +110,7 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   \endhead
   GT-01 & Mã QR động &
     Mã gồm \texttt{employeeId}, chu kỳ thời gian, phiên bản khóa (\texttt{keyVersion}), một số ngẫu nhiên (nonce) và chữ ký Ed25519 do server trung tâm tạo bằng khóa riêng. Mã đổi mỗi 30 giây, chấp nhận lệch $\pm$1 chu kỳ. Mỗi mã chỉ dùng một lần. Mã chỉ hiển thị trên ứng dụng di động và web portal. &
-    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. Khóa riêng chỉ nằm ở server trung tâm nên không ai khác tạo được mã hợp lệ (M2 đổi từ HMAC sang Ed25519). \\ \hline
+    Ảnh chụp màn hình hết hạn sau tối đa 90 giây và không dùng lại được sau lần quét đầu. Khóa riêng chỉ nằm ở server trung tâm nên không ai khác tạo được mã hợp lệ. \\ \hline
   GT-02 & Mã QR tạm &
     Chỉ in QR tạm tại điểm quét sau khi nhân viên khai báo đủ thông tin và được HR/người quản lý hoặc kiểm soát có quyền xác minh trực tiếp. Không cấp mã qua email. Mã hết hạn sau 24 giờ. &
     Xác minh đúng nhân viên có mặt tại trạm; việc cấp mã không thay cho thao tác quét chấm công. \\ \hline
@@ -117,7 +119,7 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
     Đường quét vẫn chạy khi mất mạng và đạt thời gian phản hồi $\le$ 2 giây. Mất một kiosk không làm lộ khả năng tạo mã. \\ \hline
   GT-04 & Mất kết nối &
     Kiosk vẫn kiểm tra mã và mở cổng. Sự kiện được ghi vào outbox trước khi mở cổng và gửi lên khi có mạng lại; edge server cũng dùng outbox khi gửi về server trung tâm. Mỗi sự kiện có \texttt{eventId} để server không ghi trùng. Chiều ngược lại, server trung tâm chỉ gửi xuống cấu hình (khóa công khai, danh sách kiosk, nhân viên bị khóa). &
-    Đề M2 bắt buộc giải quyết mất kết nối khi đang xử lý giao dịch (Issue 1). Giải pháp chi tiết ở Mục~\ref{sec:issue-connection}. \\ \hline
+    Đề bài bắt buộc giải quyết mất kết nối khi đang xử lý giao dịch (Issue 1). Giải pháp chi tiết ở Mục~\ref{sec:issue-connection}. \\ \hline
   GT-05 & Hạ tầng &
     Triển khai on-premise. Mỗi nhà máy có một edge server; công ty có một server trung tâm. Hai nhà máy nối với nhau qua VPN. &
     Cổng xoay và kiosk nằm trong LAN nhà máy nên độ trễ thấp. Dữ liệu cá nhân nằm trong hạ tầng của công ty. \\ \hline
@@ -127,7 +129,7 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   GT-07 & API bên ngoài &
     API cổng xoay nhận lệnh mở cho từng lượt và trả kết quả trong LAN. API của HR/Payroll nhận dữ liệu chấm công theo lô. Đề bài chưa mô tả định dạng. Nhóm tự định nghĩa và dùng mock. &
     Đề bài chỉ nói hai hệ thống có API, không đưa đặc tả. \\ \hline
-  GT-08 & Demo M2 &
+  GT-08 & Môi trường demo &
     Backend, cơ sở dữ liệu, message broker và mock chạy trên một laptop bằng Docker Compose. Hai điện thoại cùng mạng Wi-Fi: một máy hiển thị QR trên web portal, một máy làm kiosk (ứng dụng web cài như app, quét bằng camera). API cổng xoay và API HR/Payroll là mock. &
     Nhóm không có ngân sách thuê máy chủ. Báo cáo tách view triển khai demo khỏi kiến trúc vật lý thật (Phụ lục~\ref{subsec:physical-demo}). \\ \hline
 \end{xltabular}
@@ -149,8 +151,8 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   RB-05 & Nhận diện nhân viên bằng mã QR. Mỗi nhân viên có điện thoại cá nhân truy cập được ứng dụng di động, web portal hoặc email. \\ \hline
   RB-06 & Phân quyền theo vai trò (RBAC), có audit log cho mọi thao tác trên dữ liệu chấm công và cấu hình. \\ \hline
   RB-07 & Xử lý dữ liệu cá nhân của nhân viên theo quy định pháp luật Việt Nam. Văn bản dẫn chiếu: Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, Nghị định 356/2025/NĐ-CP. Nội dung tuân thủ trình bày ở Mục~\ref{subsec:personal-data-compliance}. \\ \hline
-  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~8 giải thích vai trò của RabbitMQ. \\ \hline
-  RB-09 & Không có ngân sách hạ tầng cho M2. Bản demo phải chạy được trên một laptop bằng Docker Compose. \\ \hline
+  RB-08 & Công nghệ: Spring Boot, React, PostgreSQL, RabbitMQ, Docker Compose. ADR ở Mục~\ref{sec:adr} giải thích vai trò của RabbitMQ. \\ \hline
+  RB-09 & Không có ngân sách hạ tầng cho bản demo. Bản demo phải chạy được trên một laptop bằng Docker Compose. \\ \hline
 \end{xltabular}
 
 \subsubsection*{Rủi ro đã biết của các giả định}
@@ -159,6 +161,6 @@ Các mục khác của báo cáo dẫn chiếu theo mã GT-xx và RB-xx.
   \item GT-03: mất một kiosk chỉ làm lộ khóa công khai và khóa thiết bị của kiosk đó. Quản trị viên thu hồi kiosk; edge từ chối mọi yêu cầu của kiosk đã thu hồi.
   \item GT-01 và GT-03: khi LAN còn hoạt động, edge chặn một mã dùng ở hai kiosk. Khi LAN mất, mỗi kiosk chỉ tự nhớ mã đã dùng nên cùng một mã vẫn có thể qua hai kiosk trong cửa sổ 90 giây. Server phát hiện trường hợp này khi đồng bộ sự kiện và ghi vào audit.
   \item GT-03 và GT-04: kiosk mở cổng theo kiểm tra cục bộ khi mất kết nối, nên cấu hình cũ (nhân viên đã bị khóa, khóa đã thu hồi) vẫn có thể được chấp nhận. Kiosk từ chối mọi lượt quét khi cấu hình chưa được cập nhật quá 24 giờ.
-  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~7 và Mục~\ref{sec:issue-connection}.
+  \item GT-04: mất WAN khác với mất LAN, mất edge server hay lỗi cổng xoay. Hành vi của từng trường hợp được mô tả ở Mục~\ref{sec:physical} và Mục~\ref{sec:issue-connection}.
   \item GT-06: cần định nghĩa kỳ dữ liệu, cách HR/Payroll xác nhận đã nhận đủ, cách chống gửi trùng và cảnh báo khi gửi thất bại. Phần này nằm trong đặc tả UC-33 (Phụ lục~\ref{sec:uc-specs}) và BR-11 đến BR-13.
 \end{itemize}

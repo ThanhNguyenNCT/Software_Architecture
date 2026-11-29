@@ -115,25 +115,25 @@ làm sai. Ảnh chụp lớn dần theo danh sách thu hồi, chấp nhận đư
 Đường quét không chờ mạng (C1) và cấu hình đến chậm không làm cấu hình sai
 (C4), nên Đ1 và Đ7 không làm kẹt cổng. Cái giá là một số kiểm tra (mã dùng ở
 hai kiosk, nhân viên vừa bị thu hồi) chỉ có hiệu lực sau. Lập luận trên cần
-ba điều kiện mà M2 chưa bảo đảm hết: trình duyệt không xóa IndexedDB, edge
+ba điều kiện mà bản hiện thực chưa bảo đảm hết: trình duyệt không xóa IndexedDB, edge
 không từ chối sự kiện đã cho qua cổng, và cơ sở dữ liệu trung tâm phục hồi
 kịp lúc consumer còn thử lại (Mục~\ref{subsec:issue1-risks}).
 Hình~\ref{fig:issue1-sequence} (cuối mục) vẽ một lượt quét khi mất kết nối
-rồi đồng bộ lại, theo mã nguồn M2.
+rồi đồng bộ lại, theo mã nguồn.
 
-Kiểm thử T48 dừng backend, bỏ phản hồi và tắt RabbitMQ khi đang quét (710 sự
-kiện chạy thật); ngày 28/11 nhóm chạy thêm trên kiosk Android thật (dừng
+Kiểm thử mất kết nối dừng backend, bỏ phản hồi và tắt RabbitMQ khi đang quét
+(710 sự kiện chạy thật), rồi chạy thêm trên kiosk Android thật (dừng
 backend, tải lại trang khi offline, tắt Wi-Fi; 6 lượt quét offline). Cả hai
 lần đều 0 mất, 0 trùng. Chưa có test cho chặng trung tâm
 $\rightarrow$ edge bị đứt. Kết quả ở
 Bảng~\ref{tab:impl-t48} (Mục~\ref{sec:implementation}); số liệu đầy đủ ở
-\ghsrc{docs/testing/t48-mat-ket-noi.md}{docs/testing/t48-mat-ket-noi.md}.
+\ghsrc{docs/testing/t48-mat-ket-noi.md}{báo cáo kiểm thử mất kết nối}.
 
-\subsection{Tích hợp vào kiến trúc (thay đổi so với M1)}\label{subsec:issue1-where}
+\subsection{Tích hợp vào kiến trúc}\label{subsec:issue1-where}
 
 Giải pháp không thêm container mới. Nó thêm một connector (cấu hình từ trung
-tâm xuống edge), thêm một API ở edge, và hiện thực các cơ chế M1 mới chỉ
-thiết kế (Bảng~\ref{tab:issue1-changes}). Trên C\&C view
+tâm xuống edge), thêm một API ở edge, và hiện thực các cơ chế trước đó mới chỉ
+có trong thiết kế (Bảng~\ref{tab:issue1-changes}). Trên C\&C view
 (Mục~\ref{subsec:views-cc}), C1 và C2 nằm trên hai connector HTTP từ kiosk
 tới edge là \texttt{scan-claims} và \texttt{events:batch}; C3 và C4 là hai
 connector RabbitMQ \texttt{tmc.attendance} (edge $\rightarrow$ trung tâm) và
@@ -142,19 +142,19 @@ chỉ nói chuyện qua hai exchange này, không đọc bảng của nhau; đó
 để mỗi bên chạy tiếp khi bên kia ngừng.
 
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}X|}
-  \caption{Thay đổi kiến trúc cho Issue 1 so với M1}\label{tab:issue1-changes}\\
+  \caption{Thay đổi kiến trúc cho Issue 1}\label{tab:issue1-changes}\\
   \hline
-  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{M2 so với M1 (mã nguồn, ADR)} \\ \hline
+  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Trước và thay đổi (mã nguồn, ADR)} \\ \hline
   \endfirsthead
   \hline
-  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{M2 so với M1 (mã nguồn, ADR)} \\ \hline
+  \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Trước và thay đổi (mã nguồn, ADR)} \\ \hline
   \endhead
-  Kiosk app & M1 tự kiểm tra mã, không gọi mạng. M2 thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn) và ghi \texttt{nonce} cùng sự kiện trong một giao dịch IndexedDB (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05 sửa). \\ \hline
+  Kiosk app & Trước: tự kiểm tra mã, không gọi mạng. Thay đổi: thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn) và ghi \texttt{nonce} cùng sự kiện trong một giao dịch IndexedDB (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05). \\ \hline
   Device API của edge & \textbf{Mới:} \texttt{POST /api/kiosk/scan-claims} (module \texttt{gate}). \texttt{POST /api/kiosk/events:batch} idempotent (module \texttt{attendance}). \\ \hline
-  Outbox ở edge & M1 mới thiết kế (ADR-07). M2 hiện thực trong module \texttt{attendance} (\texttt{RelayOutbox}). \\ \hline
+  Outbox ở edge & Trước: mới có thiết kế (ADR-07). Thay đổi: hiện thực trong module \texttt{attendance} (\texttt{RelayOutbox}). \\ \hline
   Edge $\rightarrow$ trung tâm & Exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue. \\ \hline
   Consumer ở trung tâm & Module \texttt{attendance} ở vai core (\texttt{AttendanceEventListener}); thêm audit \texttt{ATTENDANCE\_CODE\_REUSED} khi một mã dùng ở hai kiosk. \\ \hline
-  Trung tâm $\rightarrow$ edge & M1 chỉ ghi ``cơ chế đẩy riêng''. \textbf{Mới:} module \texttt{edgesync}, exchange fanout \texttt{tmc.edge-config} (ADR-07 sửa). \\ \hline
+  Trung tâm $\rightarrow$ edge & Trước: chỉ ghi ``cơ chế đẩy riêng''. \textbf{Mới:} module \texttt{edgesync}, exchange fanout \texttt{tmc.edge-config} (ADR-07). \\ \hline
 \end{xltabular}
 
 Trên sơ đồ triển khai thật (Hình~\ref{fig:deployment}), C1 và C2 chạy trên
@@ -171,7 +171,7 @@ VPN.
 \begin{itemize}
   \item \textit{Cơ sở dữ liệu trung tâm lỗi quá khoảng 15 giây.} Message vào
     dead-letter queue trong khi edge đã đánh dấu đã gửi: không mất nhưng không
-    tự về. Đẩy lại là an toàn vì trung tâm chống trùng; M2 chưa có cảnh báo và
+    tự về. Đẩy lại là an toàn vì trung tâm chống trùng; bản hiện thực chưa có cảnh báo và
     chưa tự đẩy lại.
   \item \textit{Edge từ chối sự kiện sau khi cổng đã mở} (ví dụ khóa bị thu hồi
     lúc kiosk offline). Sự kiện chỉ còn trong nhật ký cục bộ
@@ -190,7 +190,7 @@ VPN.
     lấy giờ từ edge qua NTP (Mục~\ref{subsec:physical-deployment}). Cùng mã
     qua hai kiosk cùng offline thì chỉ phát hiện sau (Mục~\ref{sec:issue-qr}).
 \end{itemize}
-M2 chưa có giám sát phía server (dead-letter queue, số dòng
+Bản hiện thực chưa có giám sát phía server (dead-letter queue, số dòng
 \texttt{edge.outbox} chưa gửi), nên các rủi ro trên hiện chỉ lộ ra khi đối
 soát.
 

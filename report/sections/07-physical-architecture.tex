@@ -10,7 +10,7 @@ Mục này ánh xạ các container ở Mục~\ref{sec:logical-architecture} san
 (Mục~\ref{subsec:physical-process} và~\ref{subsec:physical-deployment}),
 mô tả phân vùng mạng, hành vi khi từng thành phần gặp sự cố và lịch sao lưu
 (Mục~\ref{subsec:physical-resilience}). Các quyết định nền là ADR-03 đến
-ADR-07 ở Mục~\ref{sec:adr}. Môi trường demo cho Milestone~2 (một laptop và
+ADR-07 ở Mục~\ref{sec:adr}. Môi trường demo (một laptop và
 hai điện thoại) là một view triển khai khác, mô tả ở
 Phụ lục~\ref{subsec:physical-demo}.
 
@@ -75,7 +75,7 @@ Các kết nối chính:
   \item \textit{Kiosk -- cổng xoay}: HTTP trong LAN, thời gian chờ 1 giây
     (ADR-04).
   \item \textit{Kiosk -- edge server}: HTTPS trong LAN, xác thực bằng chứng
-    chỉ thiết bị (demo M2 dùng API key riêng cho từng kiosk). Kiosk gửi lên
+    chỉ thiết bị (bản demo dùng API key riêng cho từng kiosk). Kiosk gửi lên
     lô sự kiện và heartbeat (UC-23, UC-11), và hỏi edge xem mã vừa quét đã
     được dùng ở kiosk khác chưa, chờ tối đa 800~ms (ADR-03). Kiosk tự lấy
     public key và danh sách thu hồi từ edge ít nhất 5 phút một lần (UC-04,
@@ -148,12 +148,12 @@ từng loại sự cố thay vì gộp chung là ``mất mạng'' (GT-04, ADR-05
     kiosk; trường hợp này và anti-passback giữa các kiosk chỉ phát hiện sau.
     Public key và danh sách thu hồi không cập nhật. &
     Kiosk hiện biểu tượng cho bảo vệ; mất heartbeat thì cảnh báo; outbox
-    vượt 80\% thì cảnh báo (UC-11) (thiết kế; M2 chưa có giới hạn outbox và
+    vượt 80\% thì cảnh báo (UC-11) (thiết kế; bản hiện thực chưa có giới hạn outbox và
     cảnh báo, Mục~\ref{subsec:issue1-risks}). Quá 24 giờ chưa cập nhật được
     cấu hình thì kiosk từ chối mọi lượt quét. \\ \hline
   Cổng xoay lỗi &
     Kiosk không mở được cổng, sự kiện đã ghi được gắn ``cổng lỗi''
-    (UC-20, E6) (thiết kế; M2 chưa hiện thực, Mục~\ref{subsec:issue1-risks}).
+    (UC-20, E6) (thiết kế; chưa hiện thực, Mục~\ref{subsec:issue1-risks}).
     Làn đó tạm ngừng. &
     Bảo vệ mở cổng thủ công (UC-12); cảnh báo qua UC-11. \\ \hline
   Kiosk mất điện hoặc hỏng &

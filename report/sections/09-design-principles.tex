@@ -8,8 +8,8 @@
 \label{sec:design-principles}
 
 Mục này nêu các nguyên tắc nhóm dùng khi chia component ở Mục~\ref{sec:logical-architecture} và khi
-viết mã ở M2, mỗi nguyên tắc kèm chỗ áp dụng cụ thể trong TMC. Tên lớp và
-interface là tên thật trong mã nguồn M2.
+viết mã, mỗi nguyên tắc kèm chỗ áp dụng cụ thể trong TMC. Tên lớp và
+interface là tên thật trong mã nguồn.
 
 \subsection{Nguyên tắc SOLID}\label{subsec:solid}
 
@@ -200,8 +200,7 @@ void modulesRespectBoundaries() {
 Fail-safe nghĩa là khi một phần hỏng, hệ thống rơi về trạng thái an toàn
 đã biết trước. Mất kết nối tới server thì kiosk vẫn kiểm mã, mở cổng và giữ
 sự kiện trong outbox (GT-04, UC-22, ADR-05); trong demo cổng là mock qua mạng
-nên khi điện thoại kiosk mất Wi-Fi thì cổng mô phỏng không mở (xem
-\texttt{docs/testing/t48-mat-ket-noi.md}). Kiosk chỉ coi là mất kết nối khi
+nên khi điện thoại kiosk mất Wi-Fi thì cổng mô phỏng không mở. Kiosk chỉ coi là mất kết nối khi
 edge không trả lời trong 800~ms hoặc trả 502/503/504; mọi lỗi khác, kể cả
 409 khi mã đã dùng, là từ chối (Mục~\ref{sec:issue-connection}). Không ghi được outbox thì
 kiosk \emph{không} mở cổng, vì mở cổng mà mất bản ghi là vi phạm RB-02
@@ -264,14 +263,14 @@ LSP: hai bản cài \texttt{EventStore} có thể khác hành vi khi trùng
 \texttt{eventId}. Nhóm ghi hợp đồng vào Javadoc và kiểm cả hai bản bằng test
 (bản trong bộ nhớ ở unit test, bản JDBC ở test tích hợp); với xác minh mã,
 hợp đồng là file vector dùng chung cho backend (JUnit) và kiosk (Vitest). Cuối
-cùng, phần nhận sự kiện (T43) cần phần xác minh QR (T42) trước khi T42 xong;
-nhóm chốt interface \texttt{QrCodeVerifier}, \texttt{QrCheck} và hợp đồng
-trong \texttt{docs/api} trước để hai người làm song song. Với chấm công, nơi
+cùng, phần nhận sự kiện cần dùng phần xác minh QR khi phần này chưa xong;
+nhóm thống nhất interface \texttt{QrCodeVerifier}, \texttt{QrCheck} và hợp đồng
+trong \texttt{docs/api} trước để hai phần làm song song. Với chấm công, nơi
 ghi trùng hay mất bản ghi ảnh hưởng thẳng tới lương, nhóm thấy số file và
 test tăng thêm là đáng.
 
 \textbf{Tính mô-đun, dễ bảo trì, dễ mở rộng.} Mỗi module chỉ lộ package gốc làm
-API; PR nào gọi thẳng vào bên trong module khác sẽ làm CI đỏ. Các hướng mở rộng đã biết đều đi qua interface có sẵn: thay
+API; thay đổi nào gọi thẳng vào bên trong module khác sẽ làm bước kiểm tra tự động thất bại. Các hướng mở rộng đã biết đều đi qua interface có sẵn: thay
 RabbitMQ (viết lại \texttt{EventPublisher}), giữ khóa trong HSM
 (\texttt{QrSigner}), thêm mã \texttt{v2} (\texttt{QrCodec}), đồng bộ lịch ca
 xuống edge (thêm cặp contributor/applier), nối cổng xoay thật

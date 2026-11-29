@@ -25,7 +25,7 @@ Service-based Architecture gồm một số service nghiệp vụ cỡ lớn, tr
 
 \subsubsection*{Microservices Architecture}
 
-Microservices chia hệ thống thành nhiều service nhỏ, mỗi service ứng với một bounded context, chạy process riêng và thường có database hoặc schema riêng. Mỗi service triển khai, mở rộng, thay đổi độc lập và cô lập lỗi tốt. Chi phí đi kèm: network call chậm hơn method call, mỗi endpoint cần bảo mật riêng, cần logging, monitoring, service discovery hoặc service mesh, và transaction liên service phải dùng eventual consistency hoặc saga. Với phạm vi M1--M2, số thành viên hiện tại và chỉ hai nhà máy, độ phức tạp này lớn hơn nhu cầu thực tế.
+Microservices chia hệ thống thành nhiều service nhỏ, mỗi service ứng với một bounded context, chạy process riêng và thường có database hoặc schema riêng. Mỗi service triển khai, mở rộng, thay đổi độc lập và cô lập lỗi tốt. Chi phí đi kèm: network call chậm hơn method call, mỗi endpoint cần bảo mật riêng, cần logging, monitoring, service discovery hoặc service mesh, và transaction liên service phải dùng eventual consistency hoặc saga. Với quy mô hai nhà máy và đội phát triển nhỏ, độ phức tạp này lớn hơn nhu cầu thực tế.
 
 \subsubsection*{Event-driven Architecture}
 
@@ -179,8 +179,8 @@ Theo Bảng~\ref{tab:architecture-style-result}, nhóm chọn \textbf{Service-ba
 
 Đánh đổi còn lại là độ trễ giao tiếp giữa các service, sự phụ thuộc vào thành phần dùng chung và khó giữ nhất quán dữ liệu phân tán. Để giảm các vấn đề này, mỗi service có ranh giới dữ liệu riêng; kiosk chỉ chờ edge tối đa 800 ms rồi fail-open theo kết quả xác minh cục bộ; sự kiện chưa gửi được nằm trong outbox và được gửi lại; edge và core chống trùng theo \texttt{eventId}.
 
-\subsubsection*{Hiện thực và kiểm chứng ở M2}
+\subsubsection*{Hiện thực và kiểm chứng}
 
-Cách hiện thực ở M2 (một codebase, hai profile \texttt{core} và \texttt{edge}) mô tả ở Mục~\ref{sec:logical-architecture}.
+Cách hiện thực (một codebase, hai profile \texttt{core} và \texttt{edge}) mô tả ở Mục~\ref{sec:logical-architecture}.
 
-Kết quả kiểm chứng ở M2 tóm tắt ở Bảng~\ref{tab:fitness-functions}, chi tiết ở Mục~\ref{sec:implementation}. Không kết quả nào cho thấy cần đổi kiểu kiến trúc; quyết định và phần cập nhật ở M2 ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).
+Kết quả kiểm chứng tóm tắt ở Bảng~\ref{tab:fitness-functions}, chi tiết ở Mục~\ref{sec:implementation}. Không kết quả nào cho thấy cần đổi kiểu kiến trúc; quyết định ghi tại ADR-01 (Mục~\ref{adr:ADR-01}).

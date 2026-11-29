@@ -8,13 +8,7 @@
 \section{Quyết định kiến trúc}\label{sec:adr}
 
 Bảng~\ref{tab:adr-list} liệt kê các ADR cùng đặc tính kiến trúc và NFR mà
-mỗi quyết định phục vụ. Ở Milestone~2 có sáu ADR được sửa, ghi ở dòng trạng
-thái: ADR-01 thêm cách hiện thực và kết quả kiểm chứng; ADR-02, ADR-03
-chuyển từ HMAC sang chữ ký Ed25519 để kiosk không giữ khóa ký (06/11/2026,
-GT-01, GT-03); ADR-05 bỏ giả định ``không bắt buộc chạy offline'' vì đề M2
-yêu cầu xử lý mất kết nối (GT-04); ADR-07 thêm chiều từ server trung tâm
-xuống edge; ADR-04 sửa cho khớp cách kiosk gọi cổng trong mã nguồn. Phần
-giải thích chi tiết của từng cơ chế nằm ở Mục~\ref{sec:architecture-styles},
+mỗi quyết định phục vụ. Phần giải thích chi tiết của từng cơ chế nằm ở Mục~\ref{sec:architecture-styles},
 Mục~\ref{sec:logical-architecture}, Mục~\ref{sec:physical},
 Mục~\ref{sec:issue-connection} và Mục~\ref{sec:issue-qr}; ADR chỉ ghi
 quyết định và lý do.
@@ -42,7 +36,7 @@ quyết định và lý do.
 % Thứ tự: quyết định tổng thể (style) trước, rồi theo luồng dữ liệu:
 % mã QR -> kiosk -> cổng -> offline -> hạ tầng -> đồng bộ -> HR -> bảo mật dữ liệu.
 
-\begin{adr}{ADR-01}{Chọn Service-based Architecture}{Chấp nhận. Sửa ở M2: ghi cách hiện thực và kết quả kiểm chứng}
+\begin{adr}{ADR-01}{Chọn Service-based Architecture}{Chấp nhận}
   \adrfield{Bối cảnh}{%
     Hệ thống phục vụ khoảng 1.400 nhân viên ở hai nhà máy. Các yêu cầu chính:
     xử lý lượt quét trong 2 giây vào giờ đổi ca (RB-01), không mất hoặc ghi
@@ -58,7 +52,7 @@ quyết định và lý do.
     (ADR-05--ADR-07); server trung tâm giữ dữ liệu toàn công ty, portal, báo
     cáo và tích hợp HR/Payroll (ADR-08).
 
-    Ở M2, hai service là hai profile của một codebase Spring Boot
+    Trong bản hiện thực, hai service là hai profile của một codebase Spring Boot
     (Mục~\ref{sec:logical-architecture}).}
   \adrfield{Phương án đã cân nhắc}{%
     Modular Monolith (76/100) dễ làm và vận hành hơn nhưng kém hơn ở mức tách
@@ -66,8 +60,7 @@ quyết định và lý do.
     quét cần phản hồi trực tiếp, không phải luồng nào cũng là sự kiện.
     Microservices và Space-based (71/100) quá phức tạp về triển khai và giám
     sát so với quy mô hiện tại. Layered (63/100) đơn giản nhưng yếu khi chạy
-    phân tán và khi WAN gián đoạn. Đổi trọng số ở Mục~\ref{sec:architecture-styles} thì phải cập nhật lại
-    ADR này.}
+    phân tán và khi WAN gián đoạn.}
   \adrfield{Hệ quả}{%
     Được: phần phải chạy tại nhà máy nằm gần kiosk; tích hợp HR/Payroll và
     chuyển sự kiện tách khỏi đường quét. Đánh đổi: phải quản lý
@@ -76,19 +69,20 @@ quyết định và lý do.
     được giảm bằng \texttt{eventId}, hàng đợi bền, TLS/VPN và RBAC
     (ADR-05--ADR-10).}
   \adrfield{Kiểm chứng}{%
-    Kết quả M2 (Mục~\ref{sec:implementation}): QA-01, \texttt{scan-claims} có
-    p95 không quá 14~ms so với ngân sách 800~ms (T50); QA-02, năm kịch bản
-    L0--L4 cho 0 mất, 0 trùng (T48); QA-03, đạt 17/18 ca, ca C12 là giới hạn
-    đã biết F1 (T49); QA-04 mới kiểm một phần; QA-05 chưa kiểm vì HR/Payroll
+    Kết quả của bản hiện thực (Mục~\ref{sec:implementation}): QA-01, khi đo
+    tải, \texttt{scan-claims} có p95 không quá 14~ms so với ngân sách 800~ms;
+    QA-02, năm kịch bản kiểm thử mất kết nối cho 0 mất, 0 trùng; QA-03,
+    kiểm thử bảo mật QR đạt 17/18 ca, ca còn lại là ca giả giờ quét (giới hạn
+    đã biết F1); QA-04 mới kiểm một phần; QA-05 chưa kiểm vì HR/Payroll
     chưa hiện thực. Các kết quả này chưa cho thấy cần đổi kiểu kiến trúc; nếu
     các phép đo sau không đạt, nhóm xem lại ranh giới dịch vụ.}
 \end{adr}
 
-\begin{adr}{ADR-02}{Dùng mã QR động ký Ed25519, đổi mỗi 30 giây}{Chấp nhận. Sửa ở M2: Ed25519 thay cho HMAC-SHA256}
+\begin{adr}{ADR-02}{Dùng mã QR động ký Ed25519, đổi mỗi 30 giây}{Chấp nhận}
   \adrfield{Bối cảnh}{Nhân viên được nhận diện bằng mã QR trên điện thoại
-    (RB-05). Mã cố định bị chụp màn hình là quét hộ được. Ở M1 mã ký bằng
-    HMAC-SHA256; reviewer chỉ ra rằng kiosk phải giữ chính khóa ký, lấy được
-    khóa từ một kiosk là tạo được mã cho mọi nhân viên (GT-01).}
+    (RB-05). Mã cố định bị chụp màn hình là quét hộ được. Nếu ký mã bằng
+    HMAC thì kiosk phải giữ chính khóa ký, lấy được khóa từ một kiosk là tạo
+    được mã cho mọi nhân viên (GT-01).}
   \adrfield{Quyết định}{Dùng mã QR động định dạng v1
     (\texttt{docs/api/qr-format.md}): payload 18 byte gồm
     \texttt{employeeId}, \texttt{timeStep} 30 giây, \texttt{keyVersion} và
@@ -102,7 +96,7 @@ quyết định và lý do.
   \adrfield{Phương án đã cân nhắc}{%
     QR tĩnh: chụp một lần dùng mãi. Thẻ RFID: phải mua thẻ và đầu đọc cho
     1.400 người, trong khi đề bài yêu cầu QR. Điện thoại tự sinh mã kiểu TOTP:
-    phải đưa khóa xuống 1.400 điện thoại cá nhân. HMAC-SHA256 (M1): mọi kiosk
+    phải đưa khóa xuống 1.400 điện thoại cá nhân. HMAC-SHA256: mọi kiosk
     giữ khóa ký. ECDSA P-256: mỗi lần ký cần số ngẫu nhiên tốt, lặp lại là lộ
     khóa; Ed25519 ký tất định và JDK hỗ trợ sẵn. JWT/JWS: chuỗi dài khoảng 195
     ký tự so với 114 của v1, QR dày hơn, và có lớp lỗi tin trường
@@ -123,12 +117,12 @@ quyết định và lý do.
     dữ liệu chỉ có public key.}
 \end{adr}
 
-\begin{adr}{ADR-03}{Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn}{Chấp nhận. Sửa ở M2: kiosk chỉ giữ public key; thêm bước hỏi edge mã đã dùng}
+\begin{adr}{ADR-03}{Kiosk tự xác minh mã QR bằng public key, edge chặn mã đã dùng khi LAN còn}{Chấp nhận}
   \adrfield{Bối cảnh}{Kiosk phải phản hồi trong 2 giây khi khoảng 800 lượt
     quét dồn vào 30 phút đổi ca (RB-01, Mục~\ref{subsec:quantitative-load}).
-    Chờ server quyết định thì phụ thuộc mạng. Cách của M1 có hai rủi ro
-    (ADR-02): mất kiosk là lộ khóa ký, và một mã qua được hai kiosk vì mỗi
-    kiosk chỉ nhớ mã của mình (GT-01, GT-03).}
+    Chờ server quyết định thì phụ thuộc mạng. Nếu kiosk giữ khóa ký và chỉ tự
+    kiểm tra thì có hai rủi ro (ADR-02): mất kiosk là lộ khóa ký, và một mã
+    qua được hai kiosk vì mỗi kiosk chỉ nhớ mã của mình (GT-01, GT-03).}
   \adrfield{Quyết định}{%
     Kiosk tự xác minh mã cục bộ bằng public key lưu sẵn, có cache
     \texttt{nonce} để không nhận một mã hai lần. Sau đó kiosk hỏi edge đúng
@@ -154,13 +148,13 @@ quyết định và lý do.
     24 giờ; khi đồng bộ, trung tâm phát hiện mã dùng hai lần, ghi audit và
     cảnh báo (BR-03). Kiosk mất được phát hiện qua heartbeat (UC-11)
     và bị thu hồi.}
-  \adrfield{Kiểm chứng}{Đo tải T50: \texttt{scan-claims} p95 không quá
+  \adrfield{Kiểm chứng}{Đo tải: \texttt{scan-claims} p95 không quá
     14~ms ở cả hai nhà máy, không lượt nào quá 800~ms; mốc 2 giây cho cả lượt
-    quét chưa đo ở M2. T49: cùng mã ở hai kiosk khi LAN còn thì kiosk thứ hai
+    quét chưa đo. Kiểm thử bảo mật QR: cùng mã ở hai kiosk khi LAN còn thì kiosk thứ hai
     bị từ chối (Mục~\ref{subsec:impl-tests}).}
 \end{adr}
 
-\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Chấp nhận. Sửa ở M2: kiosk gọi lại một lần với cùng \texttt{eventId}}
+\begin{adr}{ADR-04}{Kiosk gọi trực tiếp API cổng xoay trong LAN}{Chấp nhận}
   \adrfield{Bối cảnh}{Sau khi mã hợp lệ, cổng phải mở trong phần còn lại của
     ngân sách 2 giây (RB-01). Cổng xoay có sẵn API nhận lệnh mở trong LAN và
     không được sửa (GT-07, RB-04).}
@@ -181,7 +175,7 @@ quyết định và lý do.
     cấu hình phải đẩy tới từng kiosk; khi cổng chậm, cả lượt quét có thể vượt
     2 giây (800~ms chờ edge cộng hai lần chờ cổng 1 giây). Rủi ro: cổng không
     phản hồi thì kiosk báo bảo vệ, cảnh báo qua UC-11 và bảo vệ mở tay theo
-    UC-12 (BR-07); nhãn ``cổng lỗi'' trên sự kiện chưa hiện thực ở M2
+    UC-12 (BR-07); nhãn ``cổng lỗi'' trên sự kiện chưa hiện thực
     (ADR-05). API thật chưa có đặc tả nên nhóm tự định nghĩa hợp đồng trong
     \texttt{TurnstileGateway}.}
   \adrfield{Kiểm chứng}{QA-01 tính cả thời gian gọi cổng vào ngân sách 2
@@ -190,9 +184,9 @@ quyết định và lý do.
     (Phụ lục~\ref{subsec:physical-demo}).}
 \end{adr}
 
-\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận. Sửa ở M2: đề M2 bắt buộc xử lý mất kết nối; ghi rõ khi nào kiosk coi là mất kết nối}
+\begin{adr}{ADR-05}{Cho kiosk mở cổng khi mất kết nối, lưu sự kiện vào outbox}{Chấp nhận}
   \adrfield{Bối cảnh}{Không được mất bản ghi chấm công (RB-02) và cổng không
-    được ách tắc giờ đổi ca. Đề M2 yêu cầu xử lý mất kết nối khi đang xử lý
+    được ách tắc giờ đổi ca. Đề bài yêu cầu xử lý mất kết nối khi đang xử lý
     giao dịch (GT-04, Mục~\ref{sec:issue-connection}). Kiosk, edge, WAN và
     cổng có thể hỏng độc lập.}
   \adrfield{Quyết định}{Kiosk tiếp tục kiểm tra mã và mở cổng khi không liên
@@ -218,9 +212,9 @@ quyết định và lý do.
     WAN, mất LAN tới edge, cổng lỗi, kiosk mất điện) được xử lý riêng theo
     Bảng~\ref{tab:failure-modes}. Mở cổng thủ công (UC-12) không thay lượt quét
     và không cho nhập bù chấm công. Kiosk mất kết nối quá 24 giờ thì ngừng cho
-    qua (GT-03). Các phần chưa hiện thực ở M2 (nhãn ``cổng lỗi'', giới hạn
+    qua (GT-03). Các phần chưa hiện thực (nhãn ``cổng lỗi'', giới hạn
     dung lượng outbox và cảnh báo 80\%) ghi ở Mục~\ref{subsec:issue1-risks}.}
-  \adrfield{Kiểm chứng}{T48 chạy thật trên Docker Compose: dừng backend
+  \adrfield{Kiểm chứng}{Kiểm thử mất kết nối chạy thật trên Docker Compose: dừng backend
     trong lúc quét, làm mất xác nhận của lô, dừng RabbitMQ, tắt server trung
     tâm khi edge thứ hai vẫn nhận sự kiện. Mọi lượt đều 0 mất, 0 trùng (QA-02,
     Mục~\ref{subsec:impl-tests}).}
@@ -256,12 +250,12 @@ quyết định và lý do.
     dùng được khoảng một phút, sau đó HR cấp mã tạm (UC-02) hoặc bảo vệ hỗ trợ
     (UC-12).}
   \adrfield{Kiểm chứng}{Cách kiểm: ngắt VPN giữa hai nhà máy, kiosk Long An
-    phải vẫn quét và mở cổng, sự kiện chuyển lên đủ khi VPN phục hồi. Demo M2
-    chạy trên một máy nên chưa thử với VPN thật; T48 mới thử tắt server trung
-    tâm (Mục~\ref{subsec:impl-tests}).}
+    phải vẫn quét và mở cổng, sự kiện chuyển lên đủ khi VPN phục hồi. Bản demo
+    chạy trên một máy nên chưa thử với VPN thật; kiểm thử mất kết nối mới thử
+    tắt server trung tâm (Mục~\ref{subsec:impl-tests}).}
 \end{adr}
 
-\begin{adr}{ADR-07}{Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống}{Chấp nhận. Sửa ở M2: thêm chiều server trung tâm $\rightarrow$ edge; consumer thử lại khi cơ sở dữ liệu lỗi tạm thời}
+\begin{adr}{ADR-07}{Dùng RabbitMQ giữa edge và server trung tâm: sự kiện đi lên, cấu hình đi xuống}{Chấp nhận}
   \adrfield{Bối cảnh}{Sự kiện từ hai nhà máy phải về trung tâm qua WAN, mà
     WAN có thể đứt, và lúc đổi ca sự kiện dồn về theo đợt. Không được mất hay
     ghi trùng (RB-02, BR-08). Chiều ngược lại, edge cần public key, danh sách
@@ -298,7 +292,7 @@ quyết định và lý do.
     thì giới hạn theo đĩa và cảnh báo (UC-11); message giao lại khi mất ack
     được bỏ qua nhờ \texttt{eventId}; ảnh chụp cấu hình lỗi bị bỏ, ảnh kế tiếp
     thay thế trong 60 giây.}
-  \adrfield{Kiểm chứng}{T48 dừng RabbitMQ và tắt server trung tâm khi edge
+  \adrfield{Kiểm chứng}{Kiểm thử mất kết nối dừng RabbitMQ và tắt server trung tâm khi edge
     vẫn nhận sự kiện; sau khi khôi phục, số sự kiện ở edge và trung tâm bằng
     nhau, dead-letter queue rỗng (QA-02). Demo chỉ có một RabbitMQ nên Shovel
     qua VPN chưa được thử (Phụ lục~\ref{subsec:physical-demo}).}
@@ -316,8 +310,7 @@ quyết định và lý do.
     và kỳ bị khóa (BR-13); lỗi hoặc chưa xác nhận thì gửi lại cùng
     \texttt{batchId} sau 5, 15, 30 phút rồi mỗi 30 phút. HR/Payroll gọi API để
     lấy lô mới nhất khi đối soát. Thiết kế gọi qua interface
-    \texttt{HrPayrollClient} để thay được bằng mock khi kiểm thử (chưa có mã
-    ở M2). Tự đẩy cho dữ liệu sớm,
+    \texttt{HrPayrollClient} để thay được bằng mock khi kiểm thử (chưa có mã). Tự đẩy cho dữ liệu sớm,
     còn hơn 11 giờ dự phòng trước hạn.}
   \adrfield{Phương án đã cân nhắc}{%
     Chỉ đẩy: HR không tự lấy lại được khi lần đẩy lỗi. Chỉ để HR tự lấy: kịp
@@ -333,7 +326,7 @@ quyết định và lý do.
     A3).}
   \adrfield{Kiểm chứng}{QA-05 với mock HR/Payroll trả lỗi, trả xác nhận lệch
     và nhận trùng \texttt{batchId}: lô được xác nhận trước 12:00, không có bản
-    ghi trùng. Chưa chạy ở M2 vì phần tích hợp chưa hiện thực.}
+    ghi trùng. Chưa chạy vì phần tích hợp chưa hiện thực.}
 \end{adr}
 
 \begin{adr}{ADR-09}{Phân quyền RBAC và audit log chỉ ghi thêm}{Chấp nhận}
@@ -362,7 +355,7 @@ quyết định và lý do.
     chiếu; đổi vai trò cũng được ghi audit và rà soát định kỳ.}
   \adrfield{Kiểm chứng}{QA-04: gọi API bằng tài khoản không đủ quyền hoặc
     ngoài phạm vi phải bị từ chối, mọi thao tác ghi đều có audit, chuỗi băm
-    được kiểm tra định kỳ. Ở M2 mới kiểm một phần (thu hồi kiosk, audit mã
+    được kiểm tra định kỳ. Bản hiện thực mới kiểm một phần (thu hồi kiosk, audit mã
     dùng lại), chưa kiểm RBAC đầy đủ.}
 \end{adr}
 
@@ -393,5 +386,5 @@ quyết định và lý do.
     hai bên.}
   \adrfield{Kiểm chứng}{Review ERD ở Hình~\ref{fig:erd} (Phụ lục): không có
     trường ngoài danh sách đã duyệt. QA-06: truy cập ngoài phạm vi bị từ chối
-    và được ghi nhật ký. Chưa chạy ở M2.}
+    và được ghi nhật ký. Chưa chạy.}
 \end{adr}

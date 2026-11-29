@@ -1,6 +1,6 @@
 % Phụ lục chi tiết (rút gọn báo cáo M2, 29/11/2026). Nội dung chuyển từ phần chính, giữ nguyên \label.
 % Chuyển từ Mục 7.4 (07-physical-architecture.tex): môi trường demo và sơ đồ triển khai demo.
-\section{Môi trường demo (Milestone 2)}\label{subsec:physical-demo}
+\section{Môi trường demo}\label{subsec:physical-demo}
 
 Bản demo dùng một laptop và hai điện thoại cùng một mạng Wi-Fi (GT-08,
 RB-09). Laptop chạy toàn bộ phía server bằng Docker Compose theo
@@ -32,7 +32,7 @@ hai view này là một.
   Edge server và server trung tâm & Một container \texttt{backend} chạy cả hai profile \texttt{core} và \texttt{edge}, đóng cả hai vai. Cổng 8080 chỉ mở trên laptop; điện thoại đi qua proxy. Hai vai dùng chung một PostgreSQL nhưng tách schema \texttt{core} và \texttt{edge}; mã của edge không đọc bảng của core. \\ \hline
   Edge server thứ hai (Long An) & Chỉ chạy khi cần thử chặng edge $\rightarrow$ trung tâm: \texttt{docker compose -{}-profile edge2 up -d} thêm container \texttt{backend-edge2} cùng image, \texttt{SPRING\_PROFILES\_ACTIVE=edge}, mã nhà máy \texttt{LA} và PostgreSQL riêng (\texttt{postgres-edge2}). \\ \hline
   RabbitMQ edge, RabbitMQ trung tâm, VPN & Một RabbitMQ chung cho mọi vai, nên không có Shovel và VPN. Exchange, queue và dead-letter queue giống triển khai thật (ADR-07). \\ \hline
-  HR/Payroll & Không hiện thực ở M2: gửi dữ liệu HR chỉ được mô tả trong báo cáo. \texttt{hr-mock} chỉ giữ chỗ trong compose (profile \texttt{hr}). \\ \hline
+  HR/Payroll & Không hiện thực: gửi dữ liệu HR chỉ được mô tả trong báo cáo. \texttt{hr-mock} chỉ giữ chỗ trong compose (profile \texttt{hr}). \\ \hline
   Máy chủ sao lưu & Không có; dữ liệu nằm trong volume Docker \texttt{pgdata} (và \texttt{pgdata-edge2}). \\ \hline
 \end{xltabular}
 

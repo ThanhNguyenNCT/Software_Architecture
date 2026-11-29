@@ -102,8 +102,8 @@ $\pm 1$ chu kỳ (rủi ro R1, R2, Mục~\ref{subsec:issue2-risks}); nhóm chấ
 \subsection{Cách đo và đánh giá (Fitness Functions)}
 Mỗi đặc tính chủ đạo có một fitness function, kiểm chứng bằng kiểm thử tự động
 và môi trường mô phỏng trên Docker, rồi đối chiếu dữ liệu ở kiosk, edge và
-core. Ba đợt kiểm thử ở M2 là T48 (mất kết nối), T49 (bảo mật QR) và T50 (đo
-tải). Bảng~\ref{tab:fitness-functions} tóm tắt cách đo và kết quả; số liệu chi
+core. Có ba đợt kiểm thử: kiểm thử mất kết nối, kiểm thử bảo mật QR và đo
+tải. Bảng~\ref{tab:fitness-functions} tóm tắt cách đo và kết quả; số liệu chi
 tiết ở Mục~\ref{sec:implementation} và trong thư mục
 \ghsrc{docs/testing}{docs/testing/}.
 
@@ -114,25 +114,25 @@ tiết ở Mục~\ref{sec:implementation} và trong thư mục
 >{\raggedright\arraybackslash}p{5.6cm}|}
 \hline
 \rowcolor{gray!20}
-\textbf{Đặc tính} & \textbf{Cách đo} & \textbf{Kết quả M2} \\
+\textbf{Đặc tính} & \textbf{Cách đo} & \textbf{Kết quả} \\
 \hline
 \endfirsthead
 \hline
 \rowcolor{gray!20}
-\textbf{Đặc tính} & \textbf{Cách đo} & \textbf{Kết quả M2} \\
+\textbf{Đặc tính} & \textbf{Cách đo} & \textbf{Kết quả} \\
 \hline
 \endhead
 \hline
 \endfoot
 \endlastfoot
 Hiệu năng &
-k6 gọi API \texttt{scan-claims}, kịch bản S0--S4: 800 lượt/30 phút ở một
+k6 gọi API \texttt{scan-claims}: chạy khói; 800 lượt/30 phút ở một
 nhà máy; 1.600 lượt/30 phút ở hai nhà máy cùng lúc; 800 lượt/5 phút ở mỗi
-nhà máy (khoảng 6 lần thông lượng trung bình, là giả định tải đỉnh của T50);
+nhà máy (khoảng 6 lần thông lượng trung bình, là giả định tải đỉnh của đợt đo);
 xả 800 sự kiện tồn trong outbox. Ngưỡng p95 dưới 800 ms theo hợp đồng giữa
 kiosk và edge. &
-T50: S0--S4 đều đạt ngưỡng. p95 cao nhất ở S1--S4 là 14 ms; khi xả outbox (S4)
-là 9,6 ms. Tỷ lệ kiểm tra thành công 100\%, \texttt{http\_req\_failed} 0\%,
+Cả năm kịch bản đều đạt ngưỡng. p95 cao nhất ở bốn kịch bản tải là 14 ms; khi
+xả outbox là 9,6 ms. Tỷ lệ kiểm tra thành công 100\%, \texttt{http\_req\_failed} 0\%,
 \texttt{dropped\_iterations} 0. Số sự kiện edge nhận khớp số dự kiến, không mất
 và không trùng. \\
 \hline
@@ -141,53 +141,54 @@ Ngắt kết nối kiosk--edge, làm mất xác nhận khi gửi lô, ngắt edg
 RabbitMQ. Sau khi khôi phục, đối chiếu \texttt{edge.edge\_event},
 \texttt{edge.outbox} và \texttt{core.attendance\_event} theo \texttt{eventId}
 và mã QR. &
-T48: 8 kiểm thử tự động (7 Vitest, 1 JUnit) và 5 lượt mô phỏng L0--L4 với tổng
-710 sự kiện. 0 sự kiện mất, 0 bản ghi nghiệp vụ trùng. Sự kiện trong outbox và
+8 kiểm thử tự động (7 Vitest, 1 JUnit) và 5 lượt mô phỏng với tổng 710 sự
+kiện. 0 sự kiện mất, 0 bản ghi nghiệp vụ trùng. Sự kiện trong outbox và
 hàng đợi được xử lý tiếp khi dịch vụ chạy lại. \\
 \hline
 Tính sẵn sàng &
-Dừng backend trong lúc quét (L1), dừng core (L3), dừng RabbitMQ (L4); xem kiosk
+Dừng backend trong lúc quét, dừng core, dừng RabbitMQ; xem kiosk
 và edge có tiếp tục ghi nhận và đồng bộ lại hay không. &
-L1: kiosk vẫn mở cổng; outbox lên 114, cả lượt có 113 sự kiện
+Dừng backend khi đang quét: kiosk vẫn mở cổng; outbox lên 114, cả lượt có 113 sự kiện
 \texttt{recordedOffline}; sau đó outbox về 0 và 150/150 sự kiện lên core.
-L3: edge Long An nhận 100 sự kiện vào hàng đợi bền, chuyển đủ khi core chạy
-lại. L4: outbox giữ 100 sự kiện chờ gửi, về 0 khi RabbitMQ chạy lại. \\
+Dừng core: edge Long An nhận 100 sự kiện vào hàng đợi bền, chuyển đủ khi core chạy
+lại. Dừng RabbitMQ: outbox giữ 100 sự kiện chờ gửi, về 0 khi RabbitMQ chạy lại. \\
 \hline
 Bảo mật &
 Mã hết hạn, chữ ký giả, sửa nội dung mã, dùng lại mã ở cùng kiosk hoặc nhiều
 kiosk, thu hồi kiosk, thu hồi nhân viên, quản lý phiên bản khóa
 (\texttt{keyVersion}), kiểm tra dữ liệu sự kiện gửi lên edge. &
-T49: 17/18 ca đạt (C1--C14 và W1--W4 chạy sau khi core phát được mã thật); C12 không đạt (lỗi F1).
+17/18 ca đạt (14 ca tấn công và 4 ca chạy với mã do core phát); ca giả giờ quét (lỗi F1) không đạt.
 Kiosk có 23 kiểm thử trong \texttt{qrSecurity.test.ts}; backend có 10 kiểm thử
 \texttt{QrSecurityTests}, 9 đạt, 1 bỏ qua. RBAC và audit mới kiểm một phần
-(thu hồi kiosk, nhân viên ở C8, C9, W1; audit cho C6, C7). \\
+(thu hồi kiosk và thu hồi nhân viên; audit khi cùng một mã được dùng ở hai
+kiosk). \\
 \hline
 Khả năng tương tác &
 Hợp đồng API, độ chính xác dữ liệu gửi nhận, xử lý timeout, gửi lại yêu cầu và
 không tạo bản ghi trùng, với cổng xoay và HR/Payroll. &
-Chưa có số đo. Đã có mock tại \path{code/mocks/turnstile-api/}, nhưng T48--T50
-chưa đo chặng từ kiosk đến lệnh mở cổng (T50 không dựng turnstile-mock).
-Export HR/Payroll chưa hiện thực; \path{code/mocks/hr-api/} mới có README. \\
+Chưa có số đo. Đã có mock tại \path{code/mocks/turnstile-api/}, nhưng ba đợt
+kiểm thử chưa đo chặng từ kiosk đến lệnh mở cổng (đợt đo tải không dựng
+turnstile-mock). Export HR/Payroll chưa hiện thực. \\
 \hline
-\caption{Fitness function và kết quả kiểm chứng ở M2}
+\caption{Fitness function và kết quả kiểm chứng}
 \label{tab:fitness-functions}
 \end{longtable}
 }
 
-T50 chỉ đo phần server: k6 gọi thẳng API edge trong mạng ảo Docker, không qua
+Đợt đo tải chỉ đo phần server: k6 gọi thẳng API edge trong mạng ảo Docker, không qua
 proxy HTTPS, và k6, backend, PostgreSQL, RabbitMQ cùng chạy trên một laptop.
 Số liệu phản ánh khả năng của tầng server trong môi trường mô phỏng, không phải
 hạ tầng thật. Ngưỡng 800 ms là của riêng API, gắn với chính sách fail-open khi
 edge không trả lời kịp; đạt ngưỡng này chưa có nghĩa cả lượt quét đã đạt 2
 giây. Thời gian toàn lượt theo QA-01 (gồm xác minh Ed25519 cục bộ, ghi outbox,
-gọi hệ thống điều khiển cổng và hiển thị kết quả) chưa được đo ở M2 và đang
-theo dõi tại issue \#112.
+gọi hệ thống điều khiển cổng và hiển thị kết quả) chưa được đo.
 
-Kết quả 0 mất, 0 trùng của T48 và các kết quả L1, L3, L4 chỉ đúng trong các
-lượt đã chạy. Các tình huống mất LAN, hỏng edge hoặc lỗi thiết bị điều khiển
+Kết quả 0 mất, 0 trùng của kiểm thử mất kết nối chỉ đúng trong các lượt đã
+chạy. Các tình huống mất LAN, hỏng edge hoặc lỗi thiết bị điều khiển
 cổng cần đánh giá riêng.
 
-Ở T49, C12 không đạt (F1, Mục~\ref{subsec:issue2-risks}). Hai ca C6, C7 đạt theo tiêu
-chí hiện tại nhưng chính là rủi ro R1, R2 ở phần đánh đổi: cửa sổ tối đa khoảng
+Trong kiểm thử bảo mật QR, ca giả giờ quét không đạt (lỗi F1,
+Mục~\ref{subsec:issue2-risks}). Hai ca cùng một mã ở hai kiosk khi một hoặc
+cả hai kiosk offline đạt theo tiêu chí hiện tại nhưng chính là rủi ro R1, R2 ở phần đánh đổi: cửa sổ tối đa khoảng
 90 giây, cổng có thể mở hai lần cho cùng một mã, và việc dùng trùng chỉ bị phát
 hiện ở core qua audit \texttt{ATTENDANCE\_CODE\_REUSED}.
