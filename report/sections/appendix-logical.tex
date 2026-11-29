@@ -97,10 +97,10 @@ với dữ liệu chấm công của kỳ, bao gồm các phiên bản bổ sung
 \texttt{AUDIT\_LOG} ghi tác nhân, thời điểm, hành động và thông tin
 thay đổi; nhật ký chỉ được ghi thêm theo BR-15.
 
-Schema hiện thực ở M2 chỉ gồm phần phục vụ module ghi nhận sự kiện và
+Schema đã hiện thực chỉ gồm phần phục vụ module ghi nhận sự kiện và
 được tách theo profile. Schema \texttt{core} có \texttt{employee},
 \texttt{app\_user}, \texttt{user\_role} (tương ứng \texttt{EMPLOYEE},
-\texttt{USER\_ACCOUNT}), \texttt{signing\_key} (khóa ký QR; M2 ký mã theo
+\texttt{USER\_ACCOUNT}), \texttt{signing\_key} (khóa ký QR; mã được ký theo
 nhân viên và time step nên không cần bảng \texttt{QR\_CREDENTIAL} riêng),
 \texttt{kiosk} (tương ứng \texttt{GATE\_STATION}),
 \texttt{attendance\_event}, \texttt{audit\_log} và

@@ -135,7 +135,7 @@ khi đó là cách gọi thông dụng trong ngành.
   Edge server & Máy chủ đặt tại từng nhà máy. Nó nằm trong LAN cùng kiosk và cổng xoay. \\ \hline
   \texttt{eventId} & Mã định danh duy nhất của một sự kiện ra vào. Server dựa vào mã này để bỏ qua sự kiện gửi trùng. \\ \hline
   Fail-open & Cách xử lý khi không hỏi được edge server: kiosk vẫn quyết định dựa trên kiểm tra cục bộ thay vì chặn mọi lượt qua cổng. Hệ thống giới hạn bằng thời gian chờ 800~ms và tuổi tối đa của cấu hình. \\ \hline
-  HMAC & Mã xác thực thông điệp dùng hàm băm và một khóa bí mật chung; ai kiểm tra được chữ ký thì cũng tạo được chữ ký. Bản M1 dùng HMAC để ký mã QR; M2 thay bằng Ed25519. \\ \hline
+  HMAC & Mã xác thực thông điệp dùng hàm băm và một khóa bí mật chung; ai kiểm tra được chữ ký thì cũng tạo được chữ ký. Hệ thống không dùng HMAC để ký mã QR vì kiosk giữ khóa kiểm tra cũng tạo được mã; xem Ed25519. \\ \hline
   Idempotency & Tính chất gửi lại cùng một yêu cầu nhiều lần cho kết quả như gửi một lần. \\ \hline
   \texttt{keyVersion} & Phiên bản của cặp khóa ký, ghi trong mỗi mã QR. Cho phép thay khóa và thu hồi một khóa cụ thể. \\ \hline
   Kiosk & Thiết bị đặt tại cổng, gồm máy quét QR và màn hình. Kiosk đọc mã và gửi lệnh mở cổng. \\ \hline

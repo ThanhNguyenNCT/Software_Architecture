@@ -6,8 +6,8 @@
 \label{sec:traceability}\label{subsec:nfr-architecture-mechanisms}
 
 Bảng~\ref{tab:nfr-mechanism} nối sáu NFR ở Mục~\ref{sec:non-functional-requirements} với cơ chế kiến trúc đáp ứng nó, ADR ghi quyết định đó (Mục~\ref{sec:adr}) và
-cách kiểm chứng. Ba NFR đầu thuộc module đã hiện thực nên có số liệu đo ở
-M2; số liệu chi tiết ở Mục~\ref{sec:implementation}. Ba NFR sau mới ở mức
+cách kiểm chứng. Ba NFR đầu thuộc module đã hiện thực nên có số liệu đo;
+số liệu chi tiết ở Mục~\ref{sec:implementation}. Ba NFR sau mới ở mức
 thiết kế, cột cuối ghi cách sẽ kiểm.
 
 {\small\setlength{\tabcolsep}{4pt}
@@ -24,15 +24,17 @@ thiết kế, cột cuối ghi cách sẽ kiểm.
     hoạt động, kiosk claim mã ở edge và gọi cổng xoay trong LAN. Mỗi nhà
     máy có edge server riêng nên đường quét không phụ thuộc WAN. &
     ADR-01, 03, 04, 06 &
-    T50 (k6 gọi thẳng edge \texttt{scan-claims} trên một laptop): p95 cao
-    nhất trong S1--S4 là 14~ms (ngưỡng 800~ms), 0\% request lỗi. Thời gian toàn lượt quét
-    (QA-01, $\le$ 2~giây) chưa đo, theo dõi ở issue \#112. \\ \hline
+    Đo tải (k6 gọi thẳng edge \texttt{scan-claims} trên một laptop, từ 800
+    lượt/30 phút ở một nhà máy tới 800 lượt/5 phút ở mỗi nhà máy): p95 cao
+    nhất là 14~ms (ngưỡng 800~ms), 0\% request lỗi. Thời gian toàn lượt quét
+    (QA-01, $\le$ 2~giây) chưa đo. \\ \hline
   NFR-DUR-01 Độ bền dữ liệu &
     Sự kiện ghi vào outbox ở kiosk và ở edge trước khi gửi, kèm
     \texttt{eventId} duy nhất. Edge chuyển lên core qua RabbitMQ; phía nhận
     bỏ bản trùng theo \texttt{eventId}, nên gửi lại không tạo bản ghi trùng. &
     ADR-05, 06, 07 &
-    T48: 8 test tự động (7 Vitest, 1 JUnit) và 5 lượt L0--L4 với 710 sự
+    Kiểm thử mất kết nối: 8 test tự động (7 Vitest, 1 JUnit) và 5 lượt
+    chạy thật (dừng backend, mất phản hồi, dừng RabbitMQ\ldots) với 710 sự
     kiện. Đối chiếu edge và core: 0 sự kiện mất, 0 bản ghi trùng, trong
     các tình huống đã thử. \\ \hline
   NFR-SEC-01 Bảo mật mã QR &
@@ -42,8 +44,8 @@ thiết kế, cột cuối ghi cách sẽ kiểm.
     mã dùng trùng sau khi đồng bộ và ghi audit
     \texttt{ATTENDANCE\_CODE\_REUSED}. &
     ADR-02, 03, 06 &
-    T49: 18 ca (C1--C14, W1--W4), 17 đạt. C12 không đạt (lỗi F1: edge chưa
-    ràng \texttt{scannedAt} với \texttt{timeStep} của mã). Rủi ro còn lại
+    Kiểm thử bảo mật QR: 18 ca, 17 đạt. Ca giả giờ quét không đạt (lỗi F1:
+    edge chưa ràng \texttt{scannedAt} với \texttt{timeStep} của mã). Rủi ro còn lại
     R1, R2: khi ít nhất một kiosk offline, một mã có thể qua hai kiosk
     trong tối đa khoảng 90 giây. \\ \hline
   NFR-AUTH-01 Kiểm soát truy cập, kiểm toán &

@@ -1,0 +1,9 @@
+# Override CHỈ cho kịch bản Playwright (code/e2e). Dùng cùng code/infra/docker-compose.yml:
+#   docker compose -f ../infra/docker-compose.yml -f compose.e2e.yml ...
+# Gửi lại ảnh chụp cấu hình edge mỗi 5 s thay vì 60 s, để ca "nhân viên bị thu hồi" (UC-04, T49 C9)
+# không phải chờ tới mức mã QR đã lấy trước đó hết hạn. Không đổi gì khác; không đặt restart.
+services:
+  backend:
+    environment:
+      TMC_EDGE_CONFIG_REPUBLISH_INTERVAL: 5s
+      TMC_EDGECONFIG_REPUBLISHINTERVAL: 5s

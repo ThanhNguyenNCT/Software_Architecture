@@ -19,11 +19,11 @@ lời gọi server cho mỗi lượt quét.
 \subsection{Giải pháp kiến trúc}\label{subsec:issue2-solution}
 
 \subsubsection*{Mã ký bất đối xứng (ADR-02)}
-M2 thay mã tĩnh bằng QR động. Server trung tâm tạo payload 18 byte gồm mã
+Giải pháp thay mã tĩnh bằng QR động. Server trung tâm tạo payload 18 byte gồm mã
 nhân viên, bước thời gian, phiên bản khóa và nonce ngẫu nhiên, ký bằng private
 key chỉ có ở server trung tâm; mã có dạng \texttt{v1.<payload>.<signature>}.
-Kiosk và edge chỉ giữ public key. M1 dùng HMAC, tức khóa bí mật phải nằm trên
-mọi kiosk; một kiosk bị lấy mất là đủ để ký mã giả cho cả nhà máy. Với
+Kiosk và edge chỉ giữ public key. Nếu dùng HMAC thì khóa bí mật phải nằm trên
+mọi kiosk, và một kiosk bị lấy mất là đủ để ký mã giả cho cả nhà máy. Với
 Ed25519, lấy được kiosk chỉ lấy được public key, không ký được gì. Định dạng
 nhị phân cố định thuật toán theo phiên bản, nên mã ngắn (114 ký tự, so với
 khoảng 195 của JWT) và không có trường \texttt{alg} để tấn công.
@@ -84,14 +84,15 @@ sau.
   Dùng lại ở kiosk khác khi một trong hai offline & Không chặn tại cổng; server trung tâm ghi audit \texttt{ATTENDANCE\_CODE\_REUSED} khi đồng bộ & Trung tâm, sau \\ \hline
 \end{xltabular}
 
-Kiểm thử T49 có 18 ca (C1--C14, W1--W4), 17 đạt; ca không đạt là C12 (F1,
-Mục~\ref{subsec:issue2-risks}), cộng 4 ca W5 chạy tay trên điện thoại. Chi tiết
+Kiểm thử bảo mật QR có 18 ca, 17 đạt; ca không đạt là ca giả giờ quét (lỗi F1,
+Mục~\ref{subsec:issue2-risks}). Ngoài ra có 4 ca chạy tay trên điện thoại,
+dùng ảnh chụp màn hình QR đưa lại vào kiosk. Chi tiết
 ở Mục~\ref{subsubsec:impl-t49} và
-\ghsrc{docs/testing/t49-bao-mat-qr.md}{docs/testing/t49-bao-mat-qr.md}.
+\ghsrc{docs/testing/t49-bao-mat-qr.md}{báo cáo kiểm thử bảo mật QR}.
 
-\subsection{Tích hợp vào kiến trúc (thay đổi so với M1)}\label{subsec:issue2-where}
+\subsection{Tích hợp vào kiến trúc}\label{subsec:issue2-where}
 
-ADR-02 và ADR-03 được sửa ở M2 để chuyển từ HMAC sang Ed25519. Giải pháp
+ADR-02 và ADR-03 ghi lựa chọn Ed25519 thay cho HMAC. Giải pháp
 không thêm container, chỉ chia lại trách nhiệm: nơi giữ bí mật mới ký, nơi
 cần kiểm chỉ giữ public key. Core Service (module \texttt{qr}) là nơi duy
 nhất có private key (\texttt{Ed25519QrSigner}, khóa PKCS\#8 mount qua volume);
@@ -118,4 +119,4 @@ tới 24 giờ (R4). Lộ private key ở server trung tâm thì ký được m�
 khóa bị thu hồi. API key kiosk nằm trong bundle JavaScript của bản demo (R5),
 mở đường cho F1: edge chưa so \texttt{scannedAt} với giờ ký trong mã, nên
 người có API key và một mã thật có thể gửi sự kiện với giờ tùy chọn. Sửa F1
-đổi hợp đồng API nên đang chờ nhóm quyết định.
+đổi hợp đồng API nên chưa làm trong bản này.
