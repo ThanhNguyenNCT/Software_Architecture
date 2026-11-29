@@ -1,38 +1,162 @@
 @import "../../../docs/design/tokens.css";
 @import "tailwindcss";
 
-:root {
-  font-family: var(--font-sans);
-  color: var(--fg);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* Khối @theme từ cuối tokens.css (DESIGN-SYSTEM.md §4.1). Thiếu khối này thì
+   các lớp bg-bg, text-accent-ink, border-line... không sinh ra CSS. */
+@custom-variant dark (&:where(html:not([data-theme="light"]), html:not([data-theme="light"]) *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-subtle: var(--subtle);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-ok: var(--ok);     --color-on-ok: var(--on-ok);     --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);   --color-on-bad: var(--on-bad);   --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn); --color-on-warn: var(--on-warn); --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info); --color-on-info: var(--on-info); --color-info-soft: var(--info-soft);
+  --color-qr-fg: var(--qr-fg);
+  --color-qr-bg: var(--qr-bg);
+  --color-kiosk-bg: var(--kiosk-bg);
+  --color-kiosk-fg: var(--kiosk-fg);
+  --color-kiosk-sub: var(--kiosk-sub);
+  --color-kiosk-line: var(--kiosk-line);
+  --color-kiosk-panel: var(--kiosk-panel);
+  --color-kiosk-ok: var(--kiosk-ok);     --color-kiosk-on-ok: var(--kiosk-on-ok);
+  --color-kiosk-bad: var(--kiosk-bad);   --color-kiosk-on-bad: var(--kiosk-on-bad);
+  --color-kiosk-warn: var(--kiosk-warn); --color-kiosk-on-warn: var(--kiosk-on-warn);
+  --color-kiosk-info: var(--kiosk-info); --color-kiosk-on-info: var(--kiosk-on-info);
+  /* Kiosk: thêm tên lớp cho các biến --kiosk-* đã có (không thêm giá trị mới). */
+  --color-kiosk-bad-glyph: var(--kiosk-bad-glyph);
+  --color-kiosk-badge-ok: var(--kiosk-badge-ok);
+  --color-kiosk-badge-warn: var(--kiosk-badge-warn);
+  --color-kiosk-badge-bad: var(--kiosk-badge-bad);
+  --color-kiosk-viewfinder: var(--kiosk-viewfinder);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--surface-3);
+  --color-accent-foreground: var(--fg);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --text-kiosk: var(--text-kiosk);
+  --text-kiosk-sub: var(--text-kiosk-sub);
+  --radius-md: var(--radius-sm);
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius-md);
+  --radius-device: var(--radius-device);
+  --radius-qr: var(--radius-qr);
+  --shadow-card: var(--shadow-1);
+  --shadow-raised: var(--shadow-2);
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+  }
+
+  body {
+    min-height: 100dvh;
+    /* Màn quét dùng bảng màu --kiosk-* cố định (R6), không theo data-theme. */
+    background: var(--kiosk-bg);
+    color: var(--kiosk-fg);
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
 }
 
-html,
-body,
-#root {
-  min-width: 320px;
-  min-height: 100%;
-  margin: 0;
+/* ---- Khung camera (ScanViewfinder, DESIGN-SYSTEM.md §6.1) ---- */
+
+/* Vạch quét vàng chạy dọc khung; chỉ chuyển động khi người dùng không tắt
+   hiệu ứng (R4). Phần tử phủ cả khung, vạch nằm ở mép trên, nên translateY
+   theo % chiều cao của chính nó = % chiều cao khung. */
+.kiosk-scanline {
+  transform: translateY(50%);
 }
 
-body {
-  min-height: 100vh;
+.kiosk-scanline::before {
+  content: "";
+  position: absolute;
+  inset-inline: 6%;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 82%, transparent);
+  box-shadow: 0 0 8px rgb(242 194 0 / 0.35);
 }
 
-button,
-input {
-  font: inherit;
+@media (prefers-reduced-motion: no-preference) {
+  .kiosk-scanline {
+    animation: kiosk-scan 2.6s var(--ease-out) infinite alternate;
+  }
+
+  .kiosk-enter {
+    animation: kiosk-enter var(--dur-slow) var(--ease-out) both;
+  }
 }
 
-:focus-visible {
-  outline: var(--focus-width) solid var(--focus-ring);
-  outline-offset: var(--focus-offset);
+@keyframes kiosk-scan {
+  from { transform: translateY(4%); }
+  to { transform: translateY(96%); }
+}
+
+/* Panel kết quả trượt vào: translateY 12px + mờ dần, --dur-slow (§3.6). */
+@keyframes kiosk-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Vạch cảnh báo mờ phủ trạng thái chặn (§6.1). */
+.kiosk-hazard-faint {
+  background-image: var(--hazard);
+  opacity: 0.05;
 }
