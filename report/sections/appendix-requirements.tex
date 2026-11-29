@@ -68,15 +68,19 @@ vận hành.
 \input{sections/uc/UC-41}
 \input{sections/uc/UC-42}
 
-\section{Truy vết use case -- component}\label{sec:uc-component}\label{subsec:trace-uc-component}
+\section{Truy vết use case -- component}\label{sec:uc-component}
 
 Bảng~\ref{tab:uc-component-traceability} cho biết mỗi use case chạy ở đâu và
-component nào đảm nhận. Cột \emph{Nơi xử lý} lấy từ đặc tả use case; tên
+component nào đảm nhận. Cột \emph{Nơi xử lý} suy ra từ luồng chính của đặc
+tả use case: Kiosk là máy tại trạm cổng, Edge là edge server nhà máy, Trung
+tâm là server trung tâm. Tên
 component lấy đúng Bảng~\ref{tab:component-mapping} và
 Hình~\ref{fig:component}. REST API, session security, Audit log và lớp
 persistence là phụ thuộc chung, chỉ ghi khi là thành phần chính. Component
 có dấu * mới có trong thiết kế. Use case có dấu $^{\dagger}$ có mã nguồn
-chạy được (Mục~\ref{sec:implementation}).
+chạy được cho luồng chính hoặc phần luồng chính nằm trên đường quét
+(Mục~\ref{sec:implementation}). Ở bản hiện thực, kiosk và cổng lấy từ dữ liệu
+mẫu và cấu hình lúc build, nên UC-10 và UC-13 chưa được đánh dấu.
 
 {\small\setlength{\tabcolsep}{4pt}
 \begin{xltabular}{\textwidth}{|p{1.3cm}|>{\raggedright\arraybackslash}p{2.45cm}|>{\raggedright\arraybackslash}p{1.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.6cm}|}
@@ -89,13 +93,13 @@ chạy được (Mục~\ref{sec:implementation}).
   \endhead
   \multicolumn{6}{|l|}{\textit{Nhóm 1. Người dùng và mã QR}} \\ \hline
   UC-01$^{\dagger}$ & Hiển thị mã QR động & Trung tâm & QR issuance & Identity; Role-based screens and API client & -- \\ \hline
-  UC-02 & Cấp và in QR tạm tại điểm quét & Điểm quét, Trung tâm & QR issuance & Identity; Role-based screens and API client & Máy in tại điểm quét \\ \hline
+  UC-02 & Cấp và in mã QR tạm tại điểm quét & Điểm quét, Trung tâm & QR issuance & Identity; Role-based screens and API client & Máy in tại điểm quét \\ \hline
   UC-03 & Quản lý hồ sơ nhân viên & Trung tâm & Identity & Role-based screens and API client & -- \\ \hline
   UC-04$^{\dagger}$ & Cấp, khóa, thu hồi chứng danh QR & Trung tâm, Edge, Kiosk & QR issuance; Identity & Configuration snapshot publisher và applier; Device API; Local QR verifier & -- \\ \hline
   UC-05$^{\dagger}$ & Đăng nhập / đăng xuất & Trung tâm & REST API, session security & Identity; Role-based screens and API client & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 2. Trạm cổng}} \\ \hline
-  UC-10$^{\dagger}$ & Đăng ký kiosk và cổng & Trung tâm, Edge, Kiosk & Kiosk admin & Configuration snapshot publisher và applier; Device API & -- \\ \hline
-  UC-13$^{\dagger}$ & Gán kiosk cho nhà máy & Trung tâm, Edge, Kiosk & Kiosk admin & Configuration snapshot publisher và applier; Device API & -- \\ \hline
+  UC-10 & Đăng ký kiosk và cổng & Trung tâm, Edge, Kiosk & Kiosk admin & Configuration snapshot publisher và applier; Device API & -- \\ \hline
+  UC-13 & Gán kiosk và cổng cho nhà máy & Trung tâm, Edge, Kiosk & Kiosk admin & Configuration snapshot publisher và applier; Device API & -- \\ \hline
   UC-11 & Theo dõi trạng thái trạm cổng & Edge, Trung tâm & Device API & Reporting*; Role-based screens and API client & -- \\ \hline
   UC-12 & Mở cổng thủ công & Kiosk & Turnstile Gateway & Audit log & Turnstile \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 3. Ghi nhận sự kiện}} \\ \hline
@@ -106,11 +110,11 @@ chạy được (Mục~\ref{sec:implementation}).
   \multicolumn{6}{|l|}{\textit{Nhóm 4. Báo cáo và audit}} \\ \hline
   UC-30 & Xem báo cáo chấm công & Trung tâm & Reporting* & Role-based screens and API client & -- \\ \hline
   UC-31 & Đối soát chấm công & Trung tâm & Reporting* & Attendance consumer; Role-based screens and API client & -- \\ \hline
-  UC-33 & Gửi dữ liệu sang HR/Payroll & Trung tâm & HR Integration Adapter* & Reporting* & HR/\allowbreak Payroll \\ \hline
+  UC-33 & Gửi dữ liệu chấm công sang HR/Payroll & Trung tâm & HR Integration Adapter* & Reporting* & HR/\allowbreak Payroll \\ \hline
   UC-34 & Tra cứu audit log & Trung tâm & Audit log & Identity; Role-based screens and API client & -- \\ \hline
-  UC-35 & Yêu cầu kiểm tra chấm công & Trung tâm & Reporting* & Role-based screens and API client & -- \\ \hline
+  UC-35 & Nhân viên yêu cầu kiểm tra chấm công & Trung tâm & Reporting* & Role-based screens and API client & -- \\ \hline
   \multicolumn{6}{|l|}{\textit{Nhóm 5. Quản trị hệ thống}} \\ \hline
-  UC-40 & Quản lý vai trò và quyền & Trung tâm & Identity & REST API, session security; Role-based screens and API client & -- \\ \hline
+  UC-40 & Quản lý vai trò và quyền (RBAC) & Trung tâm & Identity & REST API, session security; Role-based screens and API client & -- \\ \hline
   UC-41 & Cấu hình ca làm việc & Trung tâm & Attendance consumer & Role-based screens and API client & -- \\ \hline
   UC-42 & Cấu hình hệ thống và tích hợp & Trung tâm, Edge, Kiosk & Kiosk admin & Configuration snapshot publisher; HR Integration Adapter*; Role-based screens and API client & HR/\allowbreak Payroll \\ \hline
 \end{xltabular}}

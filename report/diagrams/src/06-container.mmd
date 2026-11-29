@@ -1,3 +1,7 @@
+---
+config:
+  layout: elk
+---
 %% Container view M2 (thay hình xuất từ 06-container.drawio của M1). * = chỉ mô tả trong báo cáo, chưa hiện thực.
 flowchart LR
   employee["Employee"]
@@ -9,14 +13,13 @@ flowchart LR
 
   subgraph central["Central site"]
     portal["Web Portal<br/>React + TypeScript<br/>login, dynamic QR, reports*, admin*"]
-    core["Core Service<br/>identity, qr issuance, attendance consumer,<br/>edgesync publisher, kiosk revoke API,<br/>audit, reporting*"]
+    core["Core Service<br/>identity, qr issuance, attendance consumer,<br/>edgesync publisher, kiosk revoke API,<br/>audit, reporting*, HR Integration Adapter*"]
     centralDb[("PostgreSQL<br/>schema core")]
-    hrAdapter["HR Integration Adapter*<br/>monthly batch, retry, pull API"]
   end
 
   mq{{"RabbitMQ<br/>tmc.attendance: events, edge to core<br/>tmc.edge-config: snapshot, core to edge"}}
 
-  subgraph factory["Each factory: Edge Service (same codebase, profile edge)"]
+  subgraph factory["Each factory"]
     edge["Edge Service<br/>gate: kiosk API, scan claim, revocation replica<br/>attendance: event store + outbox<br/>edgesync applier"]
     edgeDb[("PostgreSQL<br/>schema edge")]
     kiosk["Kiosk PWA<br/>React + TypeScript<br/>local Ed25519 verify, IndexedDB outbox,<br/>Turnstile Gateway"]
@@ -34,8 +37,7 @@ flowchart LR
 
   portal -->|"REST, session + CSRF"| core
   core --> centralDb
-  core -.-> hrAdapter
-  hrAdapter -.->|"batch, ack, pull API"| hrSystem
+  core -.->|"monthly batch, ack, pull API*"| hrSystem
   core <-->|"AMQP"| mq
   mq <-->|"AMQP"| edge
   edge --> edgeDb
@@ -49,6 +51,5 @@ flowchart LR
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#111,stroke-dasharray: 5 5;
   class portal,kiosk client;
   class core,edge service;
-  class hrAdapter planned;
   class centralDb,edgeDb,mq data;
   class hrSystem,turnstile external;

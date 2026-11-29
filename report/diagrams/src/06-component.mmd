@@ -32,6 +32,7 @@ flowchart LR
         coreApi -.-> reporting
         reporting -.-> hrAdapter
         kioskAdmin --> audit
+        kioskAdmin --> configPublish
         coreAttendance --> audit
         qrIssue --> coreDb
         configPublish --> coreDb
@@ -62,6 +63,7 @@ flowchart LR
     end
     broker["RabbitMQ"]
     gateDevice["Turnstile mock or device"]
+    hrSystem["External HR / Payroll"]
 
     portal -->|"HTTPS REST"| coreApi
     configPublish -->|"tmc.edge-config"| broker
@@ -71,6 +73,7 @@ flowchart LR
     attendance -->|"tmc.attendance"| broker
     broker --> coreAttendance
     turnstile -->|"LAN HTTP"| gateDevice
+    hrAdapter -.->|"batch, pull API"| hrSystem
 
     classDef planned fill:#f3f4f6,stroke:#6b7280,color:#111,stroke-dasharray: 5 5;
     class reporting,hrAdapter planned;

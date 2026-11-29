@@ -83,7 +83,8 @@ thứ hai (profile \texttt{edge2}) chỉ bật khi cần thử chặng edge
 $\rightarrow$ trung tâm. Mỗi profile dùng schema PostgreSQL
 riêng (\texttt{core}, \texttt{edge}) và không đọc bảng của profile kia.
 Trên hình, các thành phần đánh dấu * (báo cáo, dashboard, HR Integration
-Adapter) mới có trong thiết kế, chưa hiện thực.
+Adapter) mới có trong thiết kế, chưa hiện thực. HR Integration Adapter là
+module trong Core Service, gọi ra HR/Payroll bên ngoài.
 
 PostgreSQL lưu dữ liệu nghiệp vụ; RabbitMQ chuyển sự kiện chấm công từ
 edge lên trung tâm và ảnh chụp cấu hình từ core xuống edge. Các kết nối
@@ -112,7 +113,7 @@ sự kiện và chuyển tiếp qua broker.
 
 \widediagram{06-container.png}{Sơ đồ container (C4 -- Level 2); * là phần chỉ có trong thiết kế}{fig:container}
 
-\widediagram{06-component.png}{Sơ đồ component (C4 -- Level 3)}{fig:component}
+\widediagram{06-component.png}{Sơ đồ component (C4 -- Level 3); * là phần chỉ có trong thiết kế}{fig:component}
 
 Bảng~\ref{tab:component-mapping} đối chiếu các component trên hình với
 module và lớp chính trong mã nguồn. Backend nằm dưới package
@@ -137,7 +138,7 @@ Component Reporting và HR Integration Adapter chưa có mã (Mục~\ref{subsec:
   Configuration snapshot publisher & core & \texttt{edgesync}, \texttt{qr}, \texttt{gate}, \texttt{identity} & \texttt{EdgeConfigPublisher} và các \texttt{EdgeConfigContributor} \\ \hline
   Device API (kiosk REST API) & edge & \texttt{gate}, \texttt{qr}, \texttt{attendance} & \texttt{KioskApiKeyFilter}, \texttt{KioskDeviceController}, \texttt{KioskKeysController}, \texttt{KioskEventsController} \\ \hline
   Kiosk admin (thu hồi kiosk) & core & \texttt{gate} & \texttt{AdminKioskController}, \texttt{KioskAdminService}, \texttt{KioskContributor} \\ \hline
-  Gate và scan claim & edge & \texttt{gate} & \texttt{ScanClaimService}, \texttt{RevocationService} \\ \hline
+  Gate and scan claim & edge & \texttt{gate} & \texttt{ScanClaimService}, \texttt{RevocationService} \\ \hline
   QR verification & edge & \texttt{qr} & \texttt{VerifyQrCode}, \texttt{QrVerifier}, \texttt{EdgePublicKeySet} \\ \hline
   Event processor (intake, outbox) & edge & \texttt{attendance} & \texttt{IngestEventBatch}, \texttt{JdbcEventStore}, \texttt{RelayOutbox}, \texttt{OutboxRelayJob}, \texttt{RabbitEventPublisher} \\ \hline
   Configuration snapshot applier & edge & \texttt{edgesync}, \texttt{qr}, \texttt{gate} & \texttt{EdgeConfigListener}, \texttt{PublicKeyReplica}, \texttt{GateConfigReplica} \\ \hline

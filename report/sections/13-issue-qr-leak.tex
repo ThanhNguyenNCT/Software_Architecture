@@ -120,10 +120,11 @@ khóa bị thu hồi. API key kiosk nằm trong bundle JavaScript của bản de
 mở đường cho F1: edge chưa so \texttt{scannedAt} với giờ ký trong mã, nên
 người có API key và một mã thật có thể gửi sự kiện với giờ tùy chọn. Sửa F1
 đổi hợp đồng API nên chưa làm trong bản này. Hướng sửa: edge từ chối sự kiện
-có $\lfloor \texttt{scannedAt} / 30\,\mathrm{s} \rfloor$ lệch quá $\pm 1$ bước
+GRANTED có $\lfloor \texttt{scannedAt} / 30\,\mathrm{s} \rfloor$ lệch quá $\pm 1$ bước
 so với \texttt{timeStep} trong mã, đúng cửa sổ mà kiosk đã dùng khi xác minh,
-nên sự kiện offline gửi muộn vẫn hợp lệ. Hợp đồng thêm một loại lỗi cho sự
-kiện bị từ chối vì lý do này. Kiểm thử đang \texttt{@Disabled} cho F1
+nên sự kiện offline gửi muộn vẫn hợp lệ; sự kiện DENIED (ví dụ mã hết hạn)
+không áp quy tắc này. Hợp đồng ghi thêm quy tắc, sự kiện vi phạm bị trả
+\texttt{validation-failed}. Kiểm thử đang \texttt{@Disabled} cho F1
 (Mục~\ref{subsec:impl-tests}) sẽ được bật lại để xác nhận bản sửa. Trong lúc
 chưa sửa, giảm rủi ro bằng cách không nhúng API key vào bundle khi triển khai
-thật: kiosk nhận key khi kích hoạt (UC-10) và lưu cục bộ.
+thật: kiosk nhận chứng chỉ thiết bị khi kích hoạt (UC-10) và lưu cục bộ.
