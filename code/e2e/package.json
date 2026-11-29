@@ -1,0 +1,20 @@
+{
+  "name": "tmc-e2e-demo",
+  "version": "1.0.0",
+  "description": "Kịch bản demo end-to-end M2 bằng Playwright (web-portal → kiosk → cổng mô phỏng)",
+  "scripts": {
+    "demo": "bash scripts/run-demo.sh",
+    "test": "playwright test",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "qrcode": "^1.5.4",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}
