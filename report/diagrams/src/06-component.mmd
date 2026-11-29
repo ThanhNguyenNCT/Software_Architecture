@@ -1,28 +1,48 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    primaryColor: "#ffffff"
+    primaryBorderColor: "#111111"
+    lineColor: "#111111"
+    fontSize: "13px"
+  flowchart:
+    curve: step
+---
+%% Component view M2. Tên component khớp Bảng tab:component-mapping (Mục 6). * = chỉ có trong thiết kế.
 flowchart LR
     subgraph Portal["Web Portal"]
-        portal["Employee and admin UI"]
+        portal["Role-based screens and API client"]
     end
     subgraph Core["Core Service profile"]
-        coreApi["REST API and session security"]
-        identity["identity module"]
-        qrIssue["qr issuance"]
-        audit["audit log"]
-        configPublish["configuration snapshot publisher"]
-        coreAttendance["attendance event consumer"]
+        coreApi["REST API, session security"]
+        identity["Identity"]
+        qrIssue["QR issuance"]
+        audit["Audit log"]
+        configPublish["Configuration snapshot publisher"]
+        coreAttendance["Attendance consumer"]
+        kioskAdmin["Kiosk admin"]
+        reporting["Reporting*"]
+        hrAdapter["HR Integration Adapter*"]
         coreDb[("PostgreSQL core schema")]
         coreApi --> identity
         coreApi --> qrIssue
+        coreApi --> kioskAdmin
+        coreApi -.-> reporting
+        reporting -.-> hrAdapter
+        kioskAdmin --> audit
         coreAttendance --> audit
         qrIssue --> coreDb
         configPublish --> coreDb
         coreAttendance --> coreDb
     end
     subgraph Edge["Edge Service profile"]
-        deviceApi["kiosk REST API"]
-        gate["gate and scan claim"]
-        qrVerify["qr verification"]
-        attendance["attendance intake and outbox"]
-        configApply["configuration snapshot applier"]
+        deviceApi["Device API"]
+        gate["Gate and scan claim"]
+        qrVerify["QR verification"]
+        attendance["Event processor (intake, outbox)"]
+        configApply["Configuration snapshot applier"]
         edgeDb[("PostgreSQL edge schema")]
         deviceApi --> gate
         gate --> qrVerify
@@ -31,9 +51,9 @@ flowchart LR
         attendance --> edgeDb
         configApply --> edgeDb
     end
-    subgraph Kiosk["Kiosk logic"]
-        scan["scan workflow"]
-        qrLocal["local QR verifier"]
+    subgraph Kiosk["Kiosk PWA"]
+        scan["Scan workflow"]
+        qrLocal["Local QR verifier"]
         outbox[("IndexedDB outbox")]
         turnstile["Turnstile Gateway"]
         scan --> qrLocal
@@ -51,3 +71,10 @@ flowchart LR
     attendance -->|"tmc.attendance"| broker
     broker --> coreAttendance
     turnstile -->|"LAN HTTP"| gateDevice
+
+    classDef planned fill:#f3f4f6,stroke:#6b7280,color:#111,stroke-dasharray: 5 5;
+    class reporting,hrAdapter planned;
+    style Portal fill:#fdf2fa,stroke:#e9a6d6
+    style Core fill:#effbf8,stroke:#7fd6c4
+    style Kiosk fill:#eefaff,stroke:#8fd3ef
+    style Edge fill:#fff6ec,stroke:#f2b98a

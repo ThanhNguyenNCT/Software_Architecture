@@ -9,6 +9,8 @@ Bảng~\ref{tab:nfr-mechanism} nối sáu NFR ở Mục~\ref{sec:non-functional-
 cách kiểm chứng. Ba NFR đầu thuộc module đã hiện thực nên có số liệu đo;
 số liệu chi tiết ở Mục~\ref{sec:implementation}. Ba NFR sau mới ở mức
 thiết kế, cột cuối ghi cách sẽ kiểm.
+Truy vết use case -- component (yêu cầu chức năng) nằm ở
+Bảng~\ref{tab:uc-component-traceability}, Phụ lục~\ref{sec:uc-component}.
 
 {\small\setlength{\tabcolsep}{4pt}
 \begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}X|}
@@ -26,8 +28,9 @@ thiết kế, cột cuối ghi cách sẽ kiểm.
     ADR-01, 03, 04, 06 &
     Đo tải (k6 gọi thẳng edge \texttt{scan-claims} trên một laptop, từ 800
     lượt/30 phút ở một nhà máy tới 800 lượt/5 phút ở mỗi nhà máy): p95 cao
-    nhất là 14~ms (ngưỡng 800~ms), 0\% request lỗi. Thời gian toàn lượt quét
-    (QA-01, $\le$ 2~giây) chưa đo. \\ \hline
+    nhất là 14~ms (ngưỡng 800~ms), 0\% request lỗi. End-to-end (Playwright):
+    thời gian toàn lượt quét p95 311~ms (QA-01, $\le$ 2~giây), đo với một
+    kiosk, chưa kèm tải đồng thời. \\ \hline
   NFR-DUR-01 Độ bền dữ liệu &
     Sự kiện ghi vào outbox ở kiosk và ở edge trước khi gửi, kèm
     \texttt{eventId} duy nhất. Edge chuyển lên core qua RabbitMQ; phía nhận

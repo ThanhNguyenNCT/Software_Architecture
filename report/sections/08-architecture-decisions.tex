@@ -70,8 +70,9 @@ quyết định và lý do.
     (ADR-05--ADR-10).}
   \adrfield{Kiểm chứng}{%
     Kết quả của bản hiện thực (Mục~\ref{sec:implementation}): QA-01, khi đo
-    tải, \texttt{scan-claims} có p95 không quá 14~ms so với ngân sách 800~ms;
-    QA-02, năm kịch bản kiểm thử mất kết nối cho 0 mất, 0 trùng; QA-03,
+    tải, \texttt{scan-claims} có p95 không quá 14~ms so với ngân sách 800~ms,
+    và cả lượt quét trên kiosk có p95 311~ms so với ngưỡng 2~giây (một kiosk,
+    không có tải đồng thời); QA-02, năm kịch bản kiểm thử mất kết nối cho 0 mất, 0 trùng; QA-03,
     kiểm thử bảo mật QR đạt 17/18 ca, ca còn lại là ca giả giờ quét (giới hạn
     đã biết F1); QA-04 mới kiểm một phần; QA-05 chưa kiểm vì HR/Payroll
     chưa hiện thực. Các kết quả này chưa cho thấy cần đổi kiểu kiến trúc; nếu
@@ -149,8 +150,9 @@ quyết định và lý do.
     cảnh báo (BR-03). Kiosk mất được phát hiện qua heartbeat (UC-11)
     và bị thu hồi.}
   \adrfield{Kiểm chứng}{Đo tải: \texttt{scan-claims} p95 không quá
-    14~ms ở cả hai nhà máy, không lượt nào quá 800~ms; mốc 2 giây cho cả lượt
-    quét chưa đo. Kiểm thử bảo mật QR: cùng mã ở hai kiosk khi LAN còn thì kiosk thứ hai
+    14~ms ở cả hai nhà máy, không lượt nào quá 800~ms. Bộ end-to-end đo cả
+    lượt quét, gồm xác minh chữ ký cục bộ: p95 311~ms, dưới mốc 2 giây (một
+    kiosk, không có tải đồng thời). Kiểm thử bảo mật QR: cùng mã ở hai kiosk khi LAN còn thì kiosk thứ hai
     bị từ chối (Mục~\ref{subsec:impl-tests}).}
 \end{adr}
 

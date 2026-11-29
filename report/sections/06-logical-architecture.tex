@@ -97,7 +97,7 @@ Hình~\ref{fig:component} phân rã các container có xử lý nghiệp vụ. T
 Web Portal, các màn hình theo vai trò sử
 dụng API client để gọi giao diện dịch vụ. Trong Core Service, REST API
 áp dụng kiểm tra quyền trước khi chuyển yêu cầu tới các component
-Identity, QR, Attendance, Reporting và HR Batch. Các
+Identity, QR issuance, Attendance consumer, Kiosk admin, Reporting và HR Integration Adapter. Các
 component nghiệp vụ ghi audit khi có thao tác cần truy vết và truy cập
 dữ liệu qua lớp persistence.
 
@@ -106,7 +106,7 @@ hợp lệ được kiểm tra nonce trong cache của kiosk và, khi có mạng
 claim tại edge để chống dùng lại giữa các kiosk trong nhà máy. Sự kiện
 được ghi vào outbox bền vững trước lệnh mở cổng. Từ outbox, kiosk đồng
 bộ sự kiện tới edge khi kết nối khả dụng. Tại
-Edge Service, Device API xác thực thiết bị và tiếp nhận batch; event
+Edge Service, Device API xác thực thiết bị và tiếp nhận batch; Event
 processor kiểm tra định dạng, chống trùng theo \texttt{eventId}, lưu
 sự kiện và chuyển tiếp qua broker.
 
@@ -117,7 +117,7 @@ sự kiện và chuyển tiếp qua broker.
 Bảng~\ref{tab:component-mapping} đối chiếu các component trên hình với
 module và lớp chính trong mã nguồn. Backend nằm dưới package
 \texttt{vn.edu.hcmut.tmc}; kiosk nằm dưới \texttt{code/kiosk/src}.
-Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module}).
+Component Reporting và HR Integration Adapter chưa có mã (Mục~\ref{subsec:views-module}).
 
 {\small
 \renewcommand{\arraystretch}{1.2}
@@ -145,7 +145,7 @@ Component Reporting và HR Batch chưa có mã (Mục~\ref{subsec:views-module})
   Local QR verifier & kiosk & \texttt{src/qr} & phân tích QR v1, xác minh Ed25519, kiểm tra time step \\ \hline
   IndexedDB outbox & kiosk & \texttt{src/outbox} & lưu sự kiện, nonce, cấu hình; đồng bộ batch \\ \hline
   Turnstile Gateway & kiosk & \texttt{src/scan} & \texttt{turnstile.ts}: gọi API mở cổng trong LAN (mock ở demo) \\ \hline
-  Reporting, HR Batch & core & -- & chưa hiện thực, chỉ có trong thiết kế \\ \hline
+  Reporting, HR Integration Adapter & core & -- & chưa hiện thực, chỉ có trong thiết kế \\ \hline
 \end{xltabular}}
 
 \subsection{Các luồng xử lý chính}

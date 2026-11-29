@@ -149,7 +149,7 @@ chỉ nói chuyện qua hai exchange này, không đọc bảng của nhau; đó
   \hline
   \rowcolor{gray!20}\textbf{Thành phần} & \textbf{Trước và thay đổi (mã nguồn, ADR)} \\ \hline
   \endhead
-  Kiosk app & Trước: tự kiểm tra mã, không gọi mạng. Thay đổi: thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn) và ghi \texttt{nonce} cùng sự kiện trong một giao dịch IndexedDB (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05). \\ \hline
+  Kiosk PWA & Trước: tự kiểm tra mã, không gọi mạng. Thay đổi: thêm bước hỏi edge (800~ms, mở khi lỗi có giới hạn) và ghi \texttt{nonce} cùng sự kiện trong một giao dịch IndexedDB (\texttt{code/kiosk/src/scan}, \texttt{src/outbox}; ADR-03, ADR-05). \\ \hline
   Device API của edge & \textbf{Mới:} \texttt{POST /api/kiosk/scan-claims} (module \texttt{gate}). \texttt{POST /api/kiosk/events:batch} idempotent (module \texttt{attendance}). \\ \hline
   Outbox ở edge & Trước: mới có thiết kế (ADR-07). Thay đổi: hiện thực trong module \texttt{attendance} (\texttt{RelayOutbox}). \\ \hline
   Edge $\rightarrow$ trung tâm & Exchange \texttt{tmc.attendance}, queue \texttt{core.attendance-events} và dead-letter queue. \\ \hline

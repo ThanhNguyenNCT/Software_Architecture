@@ -7,7 +7,7 @@
 % Trước khi nộp (T67) còn phải: xóa mọi \placeholderfig còn lại (không tự ẩn) và
 % các subsection chỉ có \todo (tắt todo sẽ thành tiêu đề rỗng).
 \newif\ifshowtodos
-\showtodostrue
+\showtodosfalse
 \newcommand{\todo}[1]{\ifshowtodos{\color{red}\textbf{[TODO]} #1}\fi}
 
 % --- Ô giữ chỗ cho hình chưa vẽ: \placeholderfig{Tên hình}{label}

@@ -24,7 +24,8 @@ Nhóm đi qua bốn bước:
     đường quét phải ở trong LAN nhà máy (RB-01, ADR-03, ADR-04). Thành phần
     dùng chung cho cả công ty đặt ở server trung tâm. Chỉ thành phần nhân
     viên dùng từ bên ngoài mới đặt ở vùng DMZ. Kết quả là
-    Bảng~\ref{tab:container-node}.
+    Bảng~\ref{tab:container-node}; tên trong ngoặc là tên artifact triển
+    khai trên sơ đồ deployment.
   \item Xác định kết nối và giao thức giữa các node. Kết nối đồng bộ trên
     Hình~\ref{fig:container} dùng HTTP/HTTPS; kết nối bất đồng bộ giữa edge
     và trung tâm dùng AMQP qua RabbitMQ (ADR-07). Kết quả là danh sách kết
@@ -45,12 +46,12 @@ ghi ở ADR-06.
   \hline
   \rowcolor{gray!20}\textbf{Container} & \textbf{Vai trò} & \textbf{Node} \\ \hline
   \endhead
-  Kiosk app & Đọc mã, xác minh mã bằng public key, hỏi edge mã đã dùng chưa, gọi cổng xoay, giữ outbox (UC-20, UC-22) & Kiosk tại mỗi làn \\ \hline
-  \texttt{edge-service} & Nhận sự kiện từ kiosk, chặn một mã dùng ở hai kiosk khi LAN còn, cấp public key, danh sách thu hồi và cấu hình cho kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
+  Kiosk PWA (Kiosk app) & Đọc mã, xác minh mã bằng public key, hỏi edge mã đã dùng chưa, gọi cổng xoay, giữ outbox (UC-20, UC-22) & Kiosk tại mỗi làn \\ \hline
+  Edge Service (\texttt{edge-service}) & Nhận sự kiện từ kiosk, chặn một mã dùng ở hai kiosk khi LAN còn, cấp public key, danh sách thu hồi và cấu hình cho kiosk, chuyển sự kiện lên trung tâm & Edge server, mỗi nhà máy một máy \\ \hline
   PostgreSQL edge & Sự kiện của nhà máy, bảng outbox phía edge (ADR-07) và bản sao cấu hình nhận từ trung tâm & Edge server \\ \hline
   RabbitMQ edge & Hàng đợi sự kiện chờ chuyển lên trung tâm; nhận ảnh chụp cấu hình từ trung tâm & Edge server \\ \hline
-  \texttt{core-service} & Người dùng và RBAC, ký mã QR bằng khóa riêng Ed25519, phát ảnh chụp cấu hình xuống edge, báo cáo, đối soát, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
-  \texttt{web-portal} & Giao diện cho sáu actor; nhân viên xem mã QR & Server trung tâm \\ \hline
+  Core Service (\texttt{core-service}) & Người dùng và RBAC, ký mã QR bằng khóa riêng Ed25519, phát ảnh chụp cấu hình xuống edge, báo cáo, đối soát, audit, gửi HR/Payroll & Server trung tâm (Bình Dương) \\ \hline
+  Web Portal (\texttt{web-portal}) & Giao diện cho sáu actor; nhân viên xem mã QR & Server trung tâm \\ \hline
   PostgreSQL trung tâm & Dữ liệu toàn công ty, audit log & Server trung tâm \\ \hline
   RabbitMQ trung tâm & Nhận sự kiện từ hai edge; gửi ảnh chụp cấu hình xuống hai edge & Server trung tâm \\ \hline
   Reverse proxy & Kết thúc TLS, giới hạn số yêu cầu, chuyển yêu cầu từ internet vào \texttt{web-portal} & Máy trong DMZ tại Bình Dương \\ \hline

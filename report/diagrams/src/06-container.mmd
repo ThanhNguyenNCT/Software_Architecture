@@ -19,7 +19,7 @@ flowchart LR
   subgraph factory["Each factory: Edge Service (same codebase, profile edge)"]
     edge["Edge Service<br/>gate: kiosk API, scan claim, revocation replica<br/>attendance: event store + outbox<br/>edgesync applier"]
     edgeDb[("PostgreSQL<br/>schema edge")]
-    kiosk["Gate Kiosk PWA<br/>React + TypeScript<br/>local Ed25519 verify, IndexedDB outbox,<br/>Turnstile Gateway"]
+    kiosk["Kiosk PWA<br/>React + TypeScript<br/>local Ed25519 verify, IndexedDB outbox,<br/>Turnstile Gateway"]
   end
 
   hrSystem["External HR / Payroll System"]

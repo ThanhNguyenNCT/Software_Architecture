@@ -103,7 +103,7 @@ $\pm 1$ chu kỳ (rủi ro R1, R2, Mục~\ref{subsec:issue2-risks}); nhóm chấ
 Mỗi đặc tính chủ đạo có một fitness function, kiểm chứng bằng kiểm thử tự động
 và môi trường mô phỏng trên Docker, rồi đối chiếu dữ liệu ở kiosk, edge và
 core. Có ba đợt kiểm thử: kiểm thử mất kết nối, kiểm thử bảo mật QR và đo
-tải. Bảng~\ref{tab:fitness-functions} tóm tắt cách đo và kết quả; số liệu chi
+tải; ngoài ra bộ end-to-end (Playwright) đo cả lượt quét trên kiosk. Bảng~\ref{tab:fitness-functions} tóm tắt cách đo và kết quả; số liệu chi
 tiết ở Mục~\ref{sec:implementation} và trong thư mục
 \ghsrc{docs/testing}{docs/testing/}.
 
@@ -130,11 +130,13 @@ k6 gọi API \texttt{scan-claims}: chạy khói; 800 lượt/30 phút ở một
 nhà máy; 1.600 lượt/30 phút ở hai nhà máy cùng lúc; 800 lượt/5 phút ở mỗi
 nhà máy (khoảng 6 lần thông lượng trung bình, là giả định tải đỉnh của đợt đo);
 xả 800 sự kiện tồn trong outbox. Ngưỡng p95 dưới 800 ms theo hợp đồng giữa
-kiosk và edge. &
+kiosk và edge. Bộ end-to-end đo cả lượt quét trên kiosk: 30 lượt, từ lúc
+kiosk nhận mã tới lúc hiện kết quả, ngưỡng 2 s. &
 Cả năm kịch bản đều đạt ngưỡng. p95 cao nhất ở bốn kịch bản tải là 14 ms; khi
 xả outbox là 9,6 ms. Tỷ lệ kiểm tra thành công 100\%, \texttt{http\_req\_failed} 0\%,
 \texttt{dropped\_iterations} 0. Số sự kiện edge nhận khớp số dự kiến, không mất
-và không trùng. \\
+và không trùng. Cả lượt quét: p50 290 ms, p95 311 ms, max 326 ms (đã gồm
+120 ms trễ của mock cổng), đo với một kiosk, không có tải đồng thời. \\
 \hline
 Độ bền và toàn vẹn dữ liệu &
 Ngắt kết nối kiosk--edge, làm mất xác nhận khi gửi lô, ngắt edge--core, dừng
@@ -149,7 +151,8 @@ Tính sẵn sàng &
 Dừng backend trong lúc quét, dừng core, dừng RabbitMQ; xem kiosk
 và edge có tiếp tục ghi nhận và đồng bộ lại hay không. &
 Dừng backend khi đang quét: kiosk vẫn mở cổng; outbox lên 114, cả lượt có 113 sự kiện
-\texttt{recordedOffline}; sau đó outbox về 0 và 150/150 sự kiện lên core.
+\texttt{recordedOffline} (sự kiện còn lại quét khi kiosk vẫn online nhưng chưa
+kịp gửi lên); sau đó outbox về 0 và 150/150 sự kiện lên core.
 Dừng core: edge Long An nhận 100 sự kiện vào hàng đợi bền, chuyển đủ khi core chạy
 lại. Dừng RabbitMQ: outbox giữ 100 sự kiện chờ gửi, về 0 khi RabbitMQ chạy lại. \\
 \hline
@@ -166,9 +169,11 @@ kiosk). \\
 Khả năng tương tác &
 Hợp đồng API, độ chính xác dữ liệu gửi nhận, xử lý timeout, gửi lại yêu cầu và
 không tạo bản ghi trùng, với cổng xoay và HR/Payroll. &
-Chưa có số đo. Đã có mock tại \path{code/mocks/turnstile-api/}, nhưng ba đợt
-kiểm thử chưa đo chặng từ kiosk đến lệnh mở cổng (đợt đo tải không dựng
-turnstile-mock). Export HR/Payroll chưa hiện thực. \\
+Với cổng xoay: bộ end-to-end chạy kiosk qua mock tại
+\path{code/mocks/turnstile-api/} (trễ 120 ms); cổng mở với mã hợp lệ và từ
+chối mã đã dùng, thời gian gọi cổng nằm trong số đo cả lượt quét ở hàng
+Hiệu năng. Chưa thử riêng timeout và gọi lại khi cổng lỗi. Export HR/Payroll
+chưa hiện thực. \\
 \hline
 \caption{Fitness function và kết quả kiểm chứng}
 \label{tab:fitness-functions}
@@ -181,7 +186,10 @@ Số liệu phản ánh khả năng của tầng server trong môi trường mô
 hạ tầng thật. Ngưỡng 800 ms là của riêng API, gắn với chính sách fail-open khi
 edge không trả lời kịp; đạt ngưỡng này chưa có nghĩa cả lượt quét đã đạt 2
 giây. Thời gian toàn lượt theo QA-01 (gồm xác minh Ed25519 cục bộ, ghi outbox,
-gọi hệ thống điều khiển cổng và hiển thị kết quả) chưa được đo.
+gọi hệ thống điều khiển cổng và hiển thị kết quả) được đo riêng bằng bộ
+end-to-end: p95 311 ms, dưới ngưỡng 2 giây. Phép đo này dùng một kiosk quét
+lần lượt, nên vế tải 800 giao dịch/30 phút của QA-01 chưa được kiểm cùng lúc
+với thời gian toàn lượt.
 
 Kết quả 0 mất, 0 trùng của kiểm thử mất kết nối chỉ đúng trong các lượt đã
 chạy. Các tình huống mất LAN, hỏng edge hoặc lỗi thiết bị điều khiển
