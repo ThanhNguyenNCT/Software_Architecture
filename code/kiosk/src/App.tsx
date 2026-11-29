@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
   CameraOff,
-  CheckCircle2,
   CircleAlert,
+  CloudUpload,
   Loader2,
+  RefreshCw,
   ShieldCheck,
   Sun,
   Wifi,
@@ -13,6 +14,10 @@ import {
 } from "lucide-react";
 
 import { startQrCamera } from "./camera/qrCamera";
+import { KioskClock } from "./ui/KioskClock";
+import { BlockedPanel, ResultPanel, type ScanMessage } from "./ui/ResultPanel";
+import { ScanViewfinder } from "./ui/ScanViewfinder";
+import { StatusChip } from "./ui/StatusChip";
 import {
   createScreenWakeLock,
   parseKioskParams,
@@ -42,12 +47,6 @@ import {
 } from "./outbox";
 
 type Direction = "IN" | "OUT";
-
-type ScanMessage = {
-  title: string;
-  detail: string;
-  success: boolean;
-};
 
 // Chuyển mã lỗi kỹ thuật/HTTP thành thông báo tiếng Việt cho người dùng.
 function getDenialMessage(reason: string): string {
@@ -208,7 +207,7 @@ export default function App() {
       setScanMessage({
         title: "Kiosk chưa sẵn sàng",
         detail: "Bộ phận xác minh QR chưa được khởi tạo. Vui lòng thử lại.",
-        success: false,
+        tone: "denied",
       });
       return false;
     }
@@ -230,7 +229,7 @@ export default function App() {
         title: "Bạn vừa chấm công",
         detail: `Bạn vừa chấm công lúc ${formatGrantTime(recentGrantAt)}.`,
         // Mã chưa được xác minh chữ ký ở nhánh này, nên không dùng khung xanh "thành công".
-        success: false,
+        tone: "notice",
       });
       // Đánh dấu mã này đã được camera nhận để tránh lặp thông báo mỗi frame.
       return true;
@@ -242,7 +241,7 @@ export default function App() {
     setScanMessage({
       title: "Đang xác minh mã QR...",
       detail: "Vui lòng giữ nguyên mã QR trong giây lát.",
-      success: false,
+      tone: "verifying",
     });
 
     void (async () => {
@@ -270,19 +269,19 @@ export default function App() {
                   result.event.direction === "IN" ? "Vào" : "Ra"
                 }`
               : "Không nhận được xác nhận mở cổng. Sự kiện vẫn được lưu.",
-            success: true,
+            tone: result.gateOpened ? "granted" : "granted-offline",
           });
         } else if (result.outcome === "denied") {
           setScanMessage({
             title: "Không thể xác nhận mã QR",
             detail: getDenialMessage(result.reason),
-            success: false,
+            tone: "denied",
           });
         } else {
           setScanMessage({
             title: "Kiosk chưa thể ghi nhận chấm công",
             detail: getDenialMessage(result.reason),
-            success: false,
+            tone: "denied",
           });
         }
       } catch (err) {
@@ -292,7 +291,7 @@ export default function App() {
             err,
             "Đã xảy ra lỗi không xác định. Vui lòng thử lại.",
           ),
-          success: false,
+          tone: "denied",
         });
       } finally {
         scanningRef.current = false;
@@ -587,217 +586,189 @@ export default function App() {
   const kioskId = KIOSK_PARAMS.ok ? KIOSK_PARAMS.kioskId : "?";
   const wakeLockText = cameraRunning ? getWakeLockText(wakeLockState) : null;
 
+  // Trạng thái chặn: khởi tạo lỗi, hoặc đã khởi tạo nhưng cấu hình không dùng được.
+  const initFailed = !initialized && Boolean(error);
+  const blocked = initFailed || (initialized && !configUsable);
+  const blockedDetail = initFailed
+    ? error
+    : "Kiosk chưa có cấu hình xác thực hợp lệ. Camera sẽ được bật khi cấu hình sẵn sàng.";
+
   return (
-    <main className="min-h-screen bg-bg px-4 py-4 text-fg sm:px-6 lg:px-8">
-      <div className="mx-auto flex min-h-[calc(100vh-2rem)] w-full max-w-7xl flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink">
-              TMC · ATTENDANCE
-            </p>
-            <h1 className="mt-1 text-xl font-bold sm:text-2xl">Kiosk chấm công</h1>
+    <main className="flex min-h-dvh flex-col bg-kiosk-bg text-kiosk-fg">
+      <header className="sticky top-0 z-(--z-sticky) border-b border-kiosk-line bg-kiosk-bg/95 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+          <div className="flex items-center gap-3">
+            <span
+              className="size-10 shrink-0 rounded-md bg-(image:--hazard) ring-1 ring-black/40"
+              aria-hidden="true"
+            />
+            <div className="leading-tight">
+              <p className="font-mono text-xs font-semibold tracking-[0.18em] text-accent-ink">
+                TMC · ATTENDANCE
+              </p>
+              <h1 className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+                Kiosk chấm công
+              </h1>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-line bg-surface px-3 py-2 font-semibold">
-              Trạm {kioskId}
-            </span>
-            <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2">
-              {online ? (
-                <Wifi className="h-4 w-4 text-ok" />
-              ) : (
-                <WifiOff className="h-4 w-4 text-warn" />
-              )}
-              {online ? "Trực tuyến" : "Mất Wi-Fi"}
-            </span>
-            <span className="rounded-full border border-line bg-surface px-3 py-2">
-              {outboxCount} sự kiện chờ gửi
-            </span>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <StatusChip tone="neutral">
+              <span className="font-normal">Trạm</span>
+              <span className="font-mono font-bold text-kiosk-fg">{kioskId}</span>
+            </StatusChip>
+            {online ? (
+              <StatusChip tone="ok" icon={Wifi}>Trực tuyến</StatusChip>
+            ) : (
+              <StatusChip tone="bad" icon={WifiOff}>Mất Wi-Fi</StatusChip>
+            )}
+            <StatusChip tone={outboxCount > 0 ? "warn" : "neutral"} icon={CloudUpload}>
+              <span className="font-mono tabular-nums">{outboxCount}</span> sự kiện chờ gửi
+            </StatusChip>
             {wakeLockText && (
-              <span
-                className={`flex items-center gap-2 rounded-full border px-3 py-2 ${
-                  wakeLockState === "active"
-                    ? "border-line bg-surface"
-                    : "border-warn/30 bg-warn-soft text-warn"
-                }`}
-              >
-                <Sun className="h-4 w-4" aria-hidden="true" />
+              <StatusChip tone={wakeLockState === "active" ? "neutral" : "warn"} icon={Sun}>
                 {wakeLockText}
-              </span>
+              </StatusChip>
+            )}
+            <span className="ml-2 hidden border-l border-kiosk-line pl-4 sm:inline">
+              <KioskClock />
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <section className="grid flex-1 grid-cols-1 gap-4 p-4 sm:gap-5 sm:p-6 lg:gap-8 lg:p-8 [@media(orientation:landscape)]:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
+        <div className="flex min-h-0 flex-col">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <p className="font-display text-base font-bold text-kiosk-fg sm:text-lg">
+                Camera quét mã
+              </p>
+              <p className="mt-1 hidden text-base text-(color:--kiosk-sub)/80 sm:block">
+                Đưa mã QR vào khung hình để chấm công
+              </p>
+            </div>
+            <StatusChip tone={cameraRunning ? "ok" : "neutral"} icon={cameraRunning ? Camera : CameraOff}>
+              {cameraRunning ? "Camera đang bật" : "Camera đang tắt"}
+            </StatusChip>
+          </div>
+
+          <ScanViewfinder
+            videoRef={videoRef}
+            running={cameraRunning}
+            facingLabel={KIOSK_PARAMS.facing === "user" ? "Camera trước" : "Camera sau"}
+          />
+
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 min-[340px]:grid-cols-[1.4fr_1fr]">
+            <button
+              type="button"
+              onClick={handleStartCamera}
+              disabled={cameraRunning || loading || !initialized || !configUsable}
+              className="flex h-(--touch-kiosk) cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-primary whitespace-nowrap px-5 text-base font-bold text-primary-foreground sm:text-lg transition-[filter,transform] duration-(--dur-fast) hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
+            >
+              {loading ? (
+                <Loader2 className="size-6 motion-safe:animate-spin" aria-hidden="true" />
+              ) : (
+                <Camera className="size-6" aria-hidden="true" />
+              )}
+              {loading ? "Đang bật camera..." : "Bật camera"}
+            </button>
+            <button
+              type="button"
+              onClick={stopCamera}
+              disabled={!cameraRunning}
+              className="flex h-(--touch-kiosk) cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-white/[0.04] whitespace-nowrap px-5 text-base font-semibold text-kiosk-fg sm:text-lg ring-1 ring-inset ring-kiosk-line transition-[background-color,transform] duration-(--dur-fast) hover:bg-white/[0.08] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100"
+            >
+              <CameraOff className="size-6" aria-hidden="true" />
+              Tắt camera
+            </button>
+          </div>
+        </div>
+
+        <aside className="flex min-h-0 flex-col">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <p className="font-display text-base font-bold text-kiosk-fg sm:text-lg">
+                Kết quả chấm công
+              </p>
+              <p className="mt-1 flex items-center gap-2 text-base text-(color:--kiosk-sub)/80">
+                {!initialized && !error ? (
+                  <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                ) : blocked ? (
+                  <CircleAlert className="size-4 shrink-0 text-kiosk-badge-bad" aria-hidden="true" />
+                ) : (
+                  <ShieldCheck className="size-4 shrink-0 text-accent-ink" aria-hidden="true" />
+                )}
+                {status}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex min-h-[240px] flex-1 flex-col">
+            {blocked ? (
+              <BlockedPanel title={status} detail={blockedDetail} />
+            ) : (
+              <div role="status" aria-live="polite" className="flex flex-1 flex-col">
+                <ResultPanel message={scanMessage} />
+              </div>
             )}
           </div>
-        </header>
 
-        <section className="my-auto grid flex-1 grid-cols-1 gap-5 py-5 [@media(orientation:landscape)]:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] [@media(orientation:landscape)]:items-stretch">
-          <div className="flex min-h-0 flex-col">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-widest text-subtle">
-                  Camera quét mã
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Đưa mã QR vào khung hình để chấm công
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full border border-line bg-surface px-3 py-1 text-xs">
-                {cameraRunning ? "Camera đang bật" : "Camera đang tắt"}
-              </span>
+          {!initialized && !error && (
+            <p className="mt-3 rounded-lg bg-kiosk-panel p-4 text-base text-(color:--kiosk-sub) ring-1 ring-inset ring-kiosk-line">
+              Đang khởi tạo kiosk và kiểm tra cấu hình.
+            </p>
+          )}
+
+          {error && !initFailed && (
+            <div className="mt-3 flex items-start gap-3 rounded-lg bg-kiosk-badge-warn/10 p-4 text-base text-kiosk-fg ring-1 ring-inset ring-kiosk-badge-warn/35">
+              <CircleAlert className="mt-0.5 size-5 shrink-0 text-kiosk-badge-warn" aria-hidden="true" />
+              <p>{error}</p>
             </div>
+          )}
 
-            <div className="relative min-h-[230px] flex-1 overflow-hidden rounded-xl border border-line bg-black sm:min-h-[300px]">
-              <video
-                ref={videoRef}
-                autoPlay
-                muted
-                playsInline
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-              {!cameraRunning && (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80">
-                  <Camera className="h-12 w-12" />
-                  <p className="text-sm">Camera sẽ hiển thị tại đây</p>
-                </div>
-              )}
-              <span className="pointer-events-none absolute right-3 top-3 z-10 rounded bg-black/70 px-2 py-1 text-xs text-white">
-                {KIOSK_PARAMS.facing === "user" ? "Camera trước" : "Camera sau"}
-              </span>
-              <div className="pointer-events-none absolute inset-6 rounded-xl border-2 border-dashed border-white/70">
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded bg-black/70 px-3 py-1 text-xs text-white">
-                  Đặt mã QR vào giữa khung
-                </span>
+          {syncError && (
+            <div className="mt-3 rounded-lg bg-kiosk-badge-warn/10 p-4 ring-1 ring-inset ring-kiosk-badge-warn/35">
+              <div className="flex items-start gap-3 text-base text-kiosk-fg">
+                <CircleAlert className="mt-0.5 size-5 shrink-0 text-kiosk-badge-warn" aria-hidden="true" />
+                <p>{syncError}</p>
               </div>
-            </div>
-
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
-                onClick={handleStartCamera}
-                disabled={cameraRunning || loading || !initialized || !configUsable}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent-ink px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={handleRetrySync}
+                className="mt-3 flex h-(--touch-kiosk) w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-white/[0.06] px-5 text-base font-semibold text-kiosk-fg ring-1 ring-inset ring-kiosk-line transition-colors duration-(--dur-fast) hover:bg-white/[0.1]"
               >
-                {loading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Camera className="h-5 w-5" />
-                )}
-                {loading ? "Đang bật camera..." : "Bật camera"}
-              </button>
-              <button
-                type="button"
-                onClick={stopCamera}
-                disabled={!cameraRunning}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-5 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <CameraOff className="h-5 w-5" />
-                Tắt camera
+                <RefreshCw className="size-5" aria-hidden="true" />
+                Thử đồng bộ lại
               </button>
             </div>
-          </div>
+          )}
 
-          <aside className="flex min-h-0 flex-col rounded-xl border border-line bg-surface p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-widest text-subtle">
-                  Kết quả chấm công
-                </p>
-                <p className="mt-1 text-sm text-muted">{status}</p>
-              </div>
-              <ShieldCheck className="h-7 w-7 shrink-0 text-accent-ink" />
+          <dl className="mt-4 hidden grid-cols-2 gap-3 sm:grid">
+            <div className="rounded-lg bg-kiosk-panel p-4 ring-1 ring-inset ring-kiosk-line">
+              <dt className="text-sm text-(color:--kiosk-sub)/80">Xác minh QR</dt>
+              <dd className="mt-1.5 font-semibold leading-snug">Chữ ký · Thời hạn · Nhân viên</dd>
             </div>
-
-            <div className="flex flex-1 flex-col justify-center py-5" aria-live="polite">
-              {scanMessage ? (
-                <div
-                  className={`rounded-xl border p-5 ${
-                    scanMessage.success
-                      ? "border-ok/40 bg-ok/10"
-                      : "border-warn/40 bg-warn-soft"
+            <div className="rounded-lg bg-kiosk-panel p-4 ring-1 ring-inset ring-kiosk-line">
+              <dt className="text-sm text-(color:--kiosk-sub)/80">Sự kiện chờ đồng bộ</dt>
+              <dd className="mt-1 flex items-baseline gap-2">
+                <span
+                  className={`font-mono text-2xl font-bold tabular-nums ${
+                    outboxCount > 0 ? "text-kiosk-badge-warn" : "text-kiosk-fg"
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    {scanMessage.success ? (
-                      <CheckCircle2 className="mt-1 h-8 w-8 shrink-0 text-ok" />
-                    ) : (
-                      <CircleAlert className="mt-1 h-8 w-8 shrink-0 text-warn" />
-                    )}
-                    <div>
-                      <h2 className="text-2xl font-bold leading-tight sm:text-3xl">
-                        {scanMessage.title}
-                      </h2>
-                      <p className="mt-3 text-base leading-relaxed text-muted">
-                        {scanMessage.detail}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-8 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-line bg-bg">
-                    <Camera className="h-8 w-8 text-subtle" />
-                  </div>
-                  <h2 className="mt-5 text-2xl font-bold sm:text-3xl">
-                    Sẵn sàng quét QR
-                  </h2>
-                  <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">
-                    Kết quả xác minh và hướng dẫn tiếp theo sẽ hiển thị tại đây.
-                  </p>
-                </div>
-              )}
+                  {outboxCount}
+                </span>
+                <span className="font-semibold">sự kiện</span>
+              </dd>
             </div>
+          </dl>
+        </aside>
+      </section>
 
-            {!initialized && (
-              <p className="rounded-lg border border-line bg-bg p-3 text-sm text-muted">
-                Đang khởi tạo kiosk và kiểm tra cấu hình.
-              </p>
-            )}
-
-            {initialized && !configUsable && (
-              <p className="rounded-lg border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
-                Kiosk chưa có cấu hình xác thực hợp lệ. Camera sẽ được bật khi cấu hình sẵn sàng.
-              </p>
-            )}
-
-            {error && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-warn/30 bg-warn-soft p-3 text-left text-sm text-warn">
-                <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
-
-            {syncError && (
-              <div className="mt-3 rounded-lg border border-warn/30 bg-warn-soft p-3">
-                <div className="flex items-start gap-2 text-sm text-warn">
-                  <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
-                  <p>{syncError}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRetrySync}
-                  className="mt-3 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold"
-                >
-                  Thử đồng bộ lại
-                </button>
-              </div>
-            )}
-
-            <div className="mt-auto grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-              <div className="rounded-lg bg-bg p-3">
-                <p className="text-xs text-muted">Xác minh QR</p>
-                <p className="mt-1 font-semibold">Chữ ký · Thời hạn · Nhân viên</p>
-              </div>
-              <div className="rounded-lg bg-bg p-3">
-                <p className="text-xs text-muted">Sự kiện chờ đồng bộ</p>
-                <p className="mt-1 font-semibold">{outboxCount} sự kiện</p>
-              </div>
-            </div>
-          </aside>
-        </section>
-
-        <footer className="border-t border-line pt-3 text-center text-xs text-subtle">
-          TMC Attendance System · Kiosk PWA
-        </footer>
-      </div>
+      <footer className="border-t border-kiosk-line px-4 py-3 text-center text-xs text-(color:--kiosk-sub)/70 sm:px-6 lg:px-8">
+        TMC Attendance System · Kiosk PWA
+      </footer>
     </main>
   );
-
 }
